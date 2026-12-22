@@ -1,6 +1,6 @@
 {
   "schema": "closed-world-module-registry/v1.0",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "pseudocode_spec": "library/entropy/E3_PSEUDOCODE_NOTES.md",
   "expected_outcomes_spec": "library/LIBRARY_PPT.md",
   "covered_roots": [
@@ -9,7 +9,8 @@
     "handshake",
     "station",
     "ui",
-    "installer"
+    "installer",
+    "browser_extension"
   ],
   "root_code_exts": [
     ".py",
@@ -46,7 +47,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -64,7 +65,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -82,7 +83,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -100,7 +101,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S3"
       ],
@@ -118,7 +119,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -136,7 +137,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2"
       ],
@@ -153,7 +154,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -172,7 +173,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2"
       ],
@@ -189,7 +190,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2"
       ],
@@ -206,7 +207,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -224,7 +225,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2"
       ],
@@ -241,7 +242,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -259,7 +260,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -277,7 +278,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S2",
@@ -296,7 +297,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -315,7 +316,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S5"
       ],
@@ -332,7 +333,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S5"
       ],
@@ -349,7 +350,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S5"
       ],
@@ -372,7 +373,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S5"
       ],
@@ -391,7 +392,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S5"
       ],
@@ -408,7 +409,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3",
@@ -428,7 +429,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S3",
         "S4",
@@ -448,7 +449,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S2",
@@ -467,7 +468,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -485,7 +486,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -503,7 +504,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -521,7 +522,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -539,7 +540,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -557,7 +558,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.8.0",
+      "version": "1.9.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -566,6 +567,81 @@
         "PS03"
       ],
       "rationale": "Pure-stdlib Gold PC control route connecting cloud Gemini to the user's locally installed Antigravity CLI (agy -p --output-format stream-json) via non-blocking async task delegation (status, start, incremental NDJSON poll with conversation_id capture, list, cancel), reusing M27 Job Object & RingBuffer, unlocking local Antigravity plugins/CUA/browser tools without duplicating them, and hard-blocking --dangerously-skip-permissions unless explicitly enabled via M21 local hot-tuning."
+    },
+    {
+      "id": "M30",
+      "name": "Shared Pure-Stdlib RFC 6455 WebSocket Core",
+      "files": [
+        "station/ws_core.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.9.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib RFC 6455 WebSocket framing, loopback-only client (StdlibWsClient for Silver CDP M31), and loopback-only anti-CSWSH server (LoopbackWsServer validating 127.0.0.1 peer, loopback Host, and browser-extension Origin for Gold MV3 bridge M32) shared orthogonally with zero pip dependencies."
+    },
+    {
+      "id": "M31",
+      "name": "Silver Browser Control Direct CDP Controller",
+      "files": [
+        "station/browser_cdp.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.9.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib Silver browser control route connecting directly to isolated Chrome/Edge remote debugging CDP over M30 StdlibWsClient (dedicated profile & port 9246, zero extension required, native Chromium JPEG screenshots), exporting shared 3-layer SSRF guard (validate_browser_url blocking dangerous schemes, cloud metadata IPs, control-plane ports, and private/loopback networks by default) and zero-instruction-weight untrusted web envelope (wrap_untrusted_web_content)."
+    },
+    {
+      "id": "M32",
+      "name": "Gold Browser Control MV3 Extension Loopback Bridge",
+      "files": [
+        "station/browser_ext_bridge.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.9.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib Gold browser control loopback WebSocket server bridge (default 127.0.0.1:18098 with coexistence fallback) over M30 LoopbackWsServer, authenticated with an orthogonal persisted local pairing token (bext_* decoupled from bpc_* Disconnect rotations), enforcing M31 3-layer SSRF guard & untrusted web envelope, and respecting human Pause state in the extension popup."
+    },
+    {
+      "id": "M33",
+      "name": "Dedicated Lightweight MV3 Chrome/Edge Browser Extension",
+      "files": [
+        "browser_extension/manifest.json",
+        "browser_extension/background.js",
+        "browser_extension/popup.html",
+        "browser_extension/popup.js"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.9.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Zero-secret warm-paper minimalist MV3 extension for Chrome/Edge enabling real logged-in browser control with Blue Tab-Group authorization ('Gemini Core'), silent DOM observation/interaction (zero chrome.debugger banner by default), opt-in Unrestricted Mode & On-Demand CDP Mode, and a 1-click Pause kill-free human toggle."
     }
   ]
 }

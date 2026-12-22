@@ -33,7 +33,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote as _urlquote, urlsplit as _urlsplit
 
-CLIENT_SDK_VERSION = "1.8.0"
+CLIENT_SDK_VERSION = "1.9.0"
 
 _TIER_RANK: dict[str, int] = {
     "self": 3,
@@ -213,6 +213,9 @@ def _is_idempotent_mcp_call(method: str, params: Any) -> bool:
         if tname == "AgyDelegate":
             op = str((params.get("arguments") or {}).get("op") or "status").strip().lower()
             return op in ("status", "list", "poll")
+        if tname == "Browser":
+            op = str((params.get("arguments") or {}).get("op") or "status").strip().lower()
+            return op in ("status", "tabs", "observe")
     return False
 
 

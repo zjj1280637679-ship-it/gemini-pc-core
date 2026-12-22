@@ -1,12 +1,12 @@
 # Gemini PC Core · L0 当前态（STATE）
 
-> **更新时间**：`2026-12-22` · **版本**：`v1.8.0` · **当前状态**：`Public OSS Release (零第三方依赖 · 公网穿透免注册+4大免费注册单线直连 · 电脑控制银路线13内置工具+金路线agy CLI委派 · 仅本机待命启动 · 断连自动换钥 · 全量操作审计日志 · 单次票据本地控制台隔离)`  
+> **更新时间**：`2026-12-22` · **版本**：`v1.9.0` · **当前状态**：`Public OSS Release (零第三方依赖 · 公网穿透×电脑控制×网页控制 3×2 银/金完整体系 · 仅本机待命启动 · 断连自动换钥 · 全量操作审计日志 · 单次票据本地控制台隔离)`  
 > **核心契约与方法论**：[README.md](./README.md) · [README.zh-CN.md](./README.zh-CN.md) · [docs/METHODOLOGY.md](./docs/METHODOLOGY.md) · [SECURITY.md](./SECURITY.md)  
 > **控制面**：`http://127.0.0.1:18095/`（严格回环六重防 DNS Rebinding · 中英双语切换 · 零第三方 `pip` 依赖）
 
 ## 一、运行架构与诚实三阶验证基线（V5 Anti-Early-Stop）
 
-- **三支柱零依赖内核**：只保留「公网穿透（7 条隔离通道，物理零互导，默认 `--start-line none` 静态待命 + 一键物理断连 `disconnect-all`）⇄ 握手契约零信任总线（`HandshakeBus` + 纯传输层零信任 + `M01–M29` 37 文件闭世界防漂移 + `M21` 37 项热调 / `M22` `ApiHub`）⇄ Gemini 原生 PC 工位（银路线 13 内置零依赖 Windows 工具 `M13/M26/M27/M28` + 金路线本地 `agy` CLI 委派 `M29` + `M23` 独立按线分桶客户端 SDK，取消人工白名单改为原生接入弹窗 + 持久化接入日志主权闭环）」，外挂插件槽 `K_plug = ∅`。
+- **三支柱零依赖内核**：只保留「公网穿透（7 条隔离通道，物理零互导，默认 `--start-line none` 静态待命 + 一键物理断连 `disconnect-all`）⇄ 握手契约零信任总线（`HandshakeBus` + 纯传输层零信任 + `M01–M33` 44 文件闭世界防漂移 + `M21` 41 项热调 / `M22` `ApiHub`）⇄ Gemini 原生 PC 与网页工位（银路线 13 内置零依赖 Windows 工具 `M13/M26/M27/M28` + 金路线本地 `agy` CLI 委派 `M29` + 银/金双轨网页控制 `M30/M31/M32/M33` + `M23` 独立按线分桶客户端 SDK，取消人工白名单改为原生接入弹窗 + 持久化接入日志主权闭环）」，外挂插件槽 `K_plug = ∅`。
 - **六轴固有 × 多重反事实世界动态依赖排序（`F10` · 覆盖 `W0–W6` 7 个异构世界，杜绝本机特例预设）**：
   - 排序严格解耦为「固有六轴（`cold`/`upgrade`）× 当前世界可执行性与有效摩擦（`effective.feasibility_v5` / `effective_cold`）」，统一公式 `(feasibility_rank↓, effective_cold↓, upgrade↓, tier_rank↑)` 在 `W0–W6` 中自然产生 **5 个不同 #1 赢家**（`cloudflared` / `ssh_backup` / `tailscale_funnel` / `custom_domain` / `ngrok`）。
   - **6 分免注册直连冷启动**：`cloudflared Quick`（固有 `S_cold=6, S_upg=4`）+ `ssh_backup`（Windows 内置 OpenSSH 纯银单质：`provider="auto"` 帕累托异源双槽 `a.pinggy.io:443` 60分钟 \> `localhost.run:22` 稳定性优先排序 + 热备换域不打断主槽 + 分级主动轮换 `2700s/600s` + 客户端良币晋升与 60s 温和回迁 + `M04` 线上真实送达追踪 + 12s 优雅扫描收集窗，固有 `S_cold=6, S_upg=3`）。
@@ -16,7 +16,7 @@
   - 桌面快捷方式：通过 `[Environment]::GetFolderPath('Desktop')` 写入 7 帧 HiDPI `.ico` 快捷方式，零黑框独立启动。
   - 零密钥分发产物：`build_installer.ps1` 白名单编译生成 `dist/GeminiPCCore_Setup.exe`、`dist/GeminiPCCore_Installer.zip`、`dist/Install_GeminiPCCore.ps1`（含原生 C# `GeminiPCCore_Tray.exe`，硬门禁 `FORBIDDEN_COUNT = 0`）。
 - **V5 反早停三阶验证真值（拒绝低阶假绿，详见 [verification_report.json](./library/verification_report.json)）**：
-  - **Tier 1 · 沙盒双向等价（`sandbox_bidir_v5 = T`）**：`python -m verify` 全量通过（双坐标系与 `C0` 闭世界 `M01–M29` 注册表 / `PS01–PS06` 伪代码治理 / `CLIENT_SDK_VERSION == VERSION` 审计 `0` 故障 + `17/17` 正向 4 阶段串行 + `5/5` 多轮解耦并发竞态 + `0` 双向偏差 + `0` 反向传播故障）+ 全量自动化单测（含银/金双轨电脑控制 14 工具、Win32 8.3 双边对称保护、全量工具审计日志、断连自动/手动换钥、外部未鉴权上游闭拒、本地单次票据会话与双语安装/卸载）+ `node --check ui/app.js` 退出 `0` + 图书馆 AST、公开链接与路径泄漏 `0` 异常。
+  - **Tier 1 · 沙盒双向等价（`sandbox_bidir_v5 = T`）**：`python -m verify` 全量通过（双坐标系与 `C0` 闭世界 `M01–M33` 注册表 / `PS01–PS06` 伪代码治理 / `CLIENT_SDK_VERSION == VERSION` 审计 `0` 故障 + `17/17` 正向 4 阶段串行 + `5/5` 多轮解耦并发竞态 + `0` 双向偏差 + `0` 反向传播故障）+ 全量自动化单测（含银/金双轨电脑控制与网页控制 15 工具、三层 SSRF 防护与 MV3 扩展桥接、Win32 8.3 双边对称保护、全量工具审计日志、断连自动/手动换钥、外部未鉴权上游闭拒、本地单次票据会话与双语安装/卸载）+ `node --check ui/app.js` 及扩展 JS 语法退出 `0` + 图书馆 AST、公开链接与路径泄漏 `0` 异常。
   - **Tier 2 · 真公网稳态驻留（`live_public_tier2_v5 = SUSP` · 离线 CI）**：按 F8 分层契约解耦，离线 CI 绝不擅自开公网隧道；需真公网实测时请显式运行 `python -m verify --include-live --dwell-samples 3`（单次实测快照保存在 [verification_report.json](./library/verification_report.json)）。
   - **Tier 3 · 裸机无 Python 实机抽检（`terminal_expectation_v5 = SUSP`）**：`S5` 需要未预装 Python 的干净 Windows 实体机完成一次完整冷安装抽检；在实机完成前，账本诚实保持 `SUSP` 并输出 `early_stop_gaps`，严禁早停假绿。
 

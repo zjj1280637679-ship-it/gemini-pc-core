@@ -1,5 +1,14 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.9.0] - 2026-12-22
+
+### Added & Improved
+- **补全网页控制双轨支柱（银路线直接远程调试 CDP + 金路线专属 MV3 浏览器扩展，零第三方 `pip` 依赖）**：
+  - **共享纯标准库 RFC 6455 WebSocket 内核（`station/ws_core.py` · `M30`）**：单一纯标准库实现完整 RFC 6455 帧编解码、回环客户端（供银路线 CDP）与回环防跨站服务端（校验 `127.0.0.1` + 回环 `Host` + 扩展 `Origin`，供金路线扩展桥接），零重复实现。
+  - **银路线 · 直接 CDP 远程调试（`station/browser_cdp.py` · `M31`）**：零扩展直连 Chrome/Edge 隔离配置与独立端口（默认 `9246`），支持启动/关闭独立浏览器、标签页管理、语义快照（`e1`/`e2` 句柄）、正文/链接/表格抽取、原生 JPEG 截图、DOM 交互、JS 执行与原始 CDP；内置三层 SSRF 防护（禁用危险协议、云元数据 IP、控制面端口与默认拦截内网/回环）及零权重 `<untrusted_web_content>` 隔离信封。
+  - **金路线 · 专属轻量 MV3 浏览器扩展（`station/browser_ext_bridge.py` · `M32` + `browser_extension/` · `M33`）**：无需重启浏览器或命令行开调试端口，直接操控用户真实已登录 Chrome/Edge；默认「蓝色标签组（`Gemini Core`）」精准授权 + 静默 DOM 模式（无调试器黄条），按需开启全标签模式与 CDP 深度调试，并提供一键「暂停远程操控」按钮尊重人类优先权；采用独立持久化本地配对令牌（与公网主密钥正交解耦，一键断连换主密钥不会踢掉本机扩展）。
+  - **统一第 15 工具 `Browser` 与 CLI/热调/打包集成**：`route="auto"` 在已连接扩展时优先走金路线、未连接时无缝兜底银路线；新增 `python run_core.py browser-token [--rotate]`、本地回环 `/api/browser/extension`（公网代理硬拒 `403`）、`browser` 热调分组 4 项参数（总计 41 项 / 8 分组）及安装包内置 `browser_extension/` 目录。
+
 ## [1.8.0] - 2026-12-22
 
 ### Added & Improved

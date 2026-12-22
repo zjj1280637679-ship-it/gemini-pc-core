@@ -52,6 +52,7 @@ PUBLIC_ADMIN_DENY_PREFIXES: tuple[str, ...] = (
     "/api/tuning",
     "/api/topology",
     "/api/agent-log",
+    "/api/browser",
     "/api/panel",
     "/api/ui",
     "/status",

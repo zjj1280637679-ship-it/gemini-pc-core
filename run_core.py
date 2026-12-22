@@ -52,6 +52,7 @@ SUBCOMMANDS = frozenset(
         "topology",
         "agent-log",
         "rotate-key",
+        "browser-token",
         "open",
     }
 )
@@ -1062,6 +1063,29 @@ def _add_serve_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--print-status-json", action="store_true", help="Print sanitized startup status JSON to stdout")
 
 
+def _cmd_browser_token(args: argparse.Namespace) -> int:
+    found = _require_daemon(args)
+    if found is None:
+        return 1
+    port, _, token = found
+    if args.rotate:
+        sc, data = _api_request(port, token, "POST", "/api/browser/extension/rotate-token", {})
+    else:
+        sc, data = _api_request(port, token, "GET", "/api/browser/extension")
+    if args.json:
+        _print_json(data)
+        return 0 if sc == 200 else 1
+    if sc != 200:
+        print(f"Error (HTTP {sc}): {data.get('error', data)}", file=sys.stderr)
+        return 1
+    print(f"Browser Extension Bridge (127.0.0.1:{data.get('ws_port', 18098)})")
+    if data.get("extension_dir"):
+        print(f"  Extension Dir : {data['extension_dir']}")
+    print(f"  Connected     : {data.get('connected', False)}")
+    print(f"  Pairing Token : {data.get('pairing_token', '')}")
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="gemini-pc-core",
@@ -1139,6 +1163,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_rot = sub.add_parser("rotate-key", help="Rotate the built-in local access key immediately (POST /api/station/rotate-builtin-key)")
     _add_client_common_args(p_rot)
     p_rot.set_defaults(func=_cmd_rotate_key)
+
+    # 11b. browser-token
+    p_btok = sub.add_parser(
+        "browser-token",
+        help="Show or rotate the local Gold MV3 browser extension pairing token (GET/POST /api/browser/extension)",
+    )
+    p_btok.add_argument("--rotate", action="store_true", help="Rotate the local browser extension pairing token")
+    _add_client_common_args(p_btok)
+    p_btok.set_defaults(func=_cmd_browser_token)
 
     # 12. open
     p_open = sub.add_parser("open", help="Open the local Web UI with a single-use authentication ticket")

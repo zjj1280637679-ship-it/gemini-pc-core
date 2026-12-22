@@ -818,7 +818,7 @@ class CoreRuntime:
                 "apply_tuning": self._apply_station_tuning,
                 "snapshot": self.station.snapshot,
             },
-            subscribed_tuning_groups=("station", "proxy"),
+            subscribed_tuning_groups=("station", "proxy", "browser"),
             status_fn=lambda: {
                 "active_engine": self.active_engine,
                 "builtin_running": bool(self._builtin_mcp is not None and self._builtin_mcp.port > 0),
@@ -910,6 +910,61 @@ class CoreRuntime:
                 }
                 if self._builtin_mcp is not None
                 else {"installed": False, "active_tasks": 0}
+            ),
+        )
+        self.hub.register_node(
+            node_id="station.ws_core",
+            module_id="M30",
+            kind="station",
+            title_zh="共享纯标准库 RFC 6455 WebSocket 内核",
+            title_en="Shared Pure-Stdlib RFC 6455 WebSocket Core",
+            actions={},
+            status_fn=lambda: {"protocol": "rfc6455", "zero_pip_deps": True},
+        )
+        self.hub.register_node(
+            node_id="station.browser_cdp",
+            module_id="M31",
+            kind="station",
+            title_zh="银路线直接 CDP 网页调试控制",
+            title_en="Silver Direct CDP Browser Control",
+            actions={
+                "status": lambda: (
+                    self._builtin_mcp.browser_cdp.status()
+                    if self._builtin_mcp is not None
+                    else {"ok": True, "route": "cdp", "running": False}
+                ),
+            },
+            subscribed_tuning_groups=("browser",),
+            status_fn=lambda: (
+                {
+                    "cdp_port": int(self._builtin_mcp.browser_cdp.cdp_port),
+                    "allow_private_urls": bool(self._builtin_mcp.browser_cdp.allow_private_urls),
+                }
+                if self._builtin_mcp is not None
+                else {"cdp_port": int(self.tuning.get("browser.cdp_port")), "allow_private_urls": False}
+            ),
+        )
+        self.hub.register_node(
+            node_id="station.browser_ext",
+            module_id="M32",
+            kind="station",
+            title_zh="金路线 MV3 浏览器扩展回环桥接",
+            title_en="Gold MV3 Browser Extension Loopback Bridge",
+            actions={
+                "status": lambda: (
+                    self._builtin_mcp.browser_ext.status()
+                    if self._builtin_mcp is not None
+                    else {"ok": True, "route": "extension", "connected": False}
+                ),
+            },
+            subscribed_tuning_groups=("browser",),
+            status_fn=lambda: (
+                {
+                    "connected": bool(self._builtin_mcp.browser_ext.is_connected()),
+                    "ws_port": int(self._builtin_mcp.browser_ext.bound_port or self._builtin_mcp.browser_ext.ws_port),
+                }
+                if self._builtin_mcp is not None
+                else {"connected": False, "ws_port": int(self.tuning.get("browser.ext_ws_port"))}
             ),
         )
         self.hub.register_node(
@@ -1101,6 +1156,51 @@ class CoreRuntime:
             relation="tuning_push",
             trust_direction="control",
             description="Push station.agy_* default mode, timeout, and skip-permission guards to M29.",
+        )
+        self.hub.register_edge(
+            edge_id="e_station_browser_cdp",
+            source="station.builtin",
+            target="station.browser_cdp",
+            contract="silver_cdp_browser_control",
+            relation="station_dispatch",
+            trust_direction="control",
+            description="Dispatch Silver direct remote debugging Browser ops to M31.",
+        )
+        self.hub.register_edge(
+            edge_id="e_station_browser_ext",
+            source="station.builtin",
+            target="station.browser_ext",
+            contract="gold_mv3_extension_bridge",
+            relation="station_dispatch",
+            trust_direction="control",
+            description="Dispatch Gold MV3 browser extension ops over loopback WS to M32.",
+        )
+        self.hub.register_edge(
+            edge_id="e_browser_cdp_ws",
+            source="station.browser_cdp",
+            target="station.ws_core",
+            contract="rfc6455_ws_client",
+            relation="transport_share",
+            trust_direction="control",
+            description="Share pure-stdlib RFC 6455 WebSocket client framing (M30).",
+        )
+        self.hub.register_edge(
+            edge_id="e_browser_ext_ws",
+            source="station.browser_ext",
+            target="station.ws_core",
+            contract="rfc6455_ws_loopback_server",
+            relation="transport_share",
+            trust_direction="control",
+            description="Share pure-stdlib RFC 6455 loopback WebSocket server framing (M30).",
+        )
+        self.hub.register_edge(
+            edge_id="e_tuning_browser",
+            source="core.tuning",
+            target="station.browser_cdp",
+            contract="hot_tuning_broadcast",
+            relation="tuning_push",
+            trust_direction="control",
+            description="Push browser.cdp_port, browser.default_route, and SSRF allow_private_urls to M31/M32.",
         )
 
     def configure_line(self, line_name: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1395,6 +1495,8 @@ class CoreRuntime:
                 self._builtin_mcp = BuiltinWindowsMcpServer(
                     access_token=self._builtin_access_token,
                     staging_dir=self.state_dir / "staging_uploads",
+                    state_dir=self.state_dir,
+                    ext_ws_port=(0 if self.control_port == 0 else int(self.tuning.get("browser.ext_ws_port"))),
                     protected_dirs=[self.state_dir / "state"],
                     write_protected_dirs=wp_dirs,
                     write_protected_files=wp_files,
@@ -1584,6 +1686,16 @@ class CoreRuntime:
                 "version": str(agy_st.get("version") or ""),
                 "default_mode": str(agy_st.get("default_mode") or "accept-edits"),
                 "active_tasks": int(agy_st.get("active_tasks") or 0),
+            }
+            ext_st = self._builtin_mcp.browser_ext.status()
+            station_snap["browser"] = {
+                "default_route": str(self._builtin_mcp.default_browser_route),
+                "cdp_port": int(self._builtin_mcp.browser_cdp.cdp_port),
+                "ext_connected": bool(ext_st.get("connected")),
+                "ext_ws_port": int(ext_st.get("ws_port") or 0),
+                "ext_authorized_tabs": int(ext_st.get("authorized_tabs_count") or 0),
+                "ext_paused": bool(ext_st.get("paused")),
+                "extension_dir": str(ROOT_DIR / "browser_extension"),
             }
         channels_ok = len(verified_lines) > 0
         verified_endpoints = [
@@ -2647,6 +2759,40 @@ class ControlPlaneServer:
 
         if method == "POST" and clean_path == "/api/station/rotate-builtin-key":
             send_json_framed(handler, 200, self.runtime.rotate_builtin_key())
+            return
+
+        if method == "GET" and clean_path == "/api/browser/extension":
+            builtin = self.runtime._ensure_builtin_started()
+            st = builtin.browser_ext.status()
+            send_json_framed(
+                handler,
+                200,
+                {
+                    "ok": True,
+                    "ws_port": int(st.get("ws_port") or 0),
+                    "connected": bool(st.get("connected")),
+                    "extension_dir": str(ROOT_DIR / "browser_extension"),
+                    "pairing_token": builtin.browser_ext.pairing_token,
+                    "status": st,
+                },
+                extra_headers={"Cache-Control": "no-store"},
+            )
+            return
+
+        if method == "POST" and clean_path == "/api/browser/extension/rotate-token":
+            builtin = self.runtime._ensure_builtin_started()
+            new_tok = builtin.browser_ext.rotate_token()
+            send_json_framed(
+                handler,
+                200,
+                {
+                    "ok": True,
+                    "rotated": True,
+                    "ws_port": int(builtin.browser_ext.bound_port or builtin.browser_ext.ws_port),
+                    "pairing_token": new_tok,
+                },
+                extra_headers={"Cache-Control": "no-store"},
+            )
             return
 
         if method == "POST" and clean_path == "/api/station/set-upstream-bearer":

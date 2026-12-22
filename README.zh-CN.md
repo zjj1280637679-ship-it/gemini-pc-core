@@ -26,7 +26,7 @@
 每个正式版本均由 GitHub Actions 在 `windows-latest` 上通过全量测试后自动打包并附带 SHA-256 校验文件：
 
 - **[打开 GitHub Releases 正式发布页](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)**
-- **推荐大多数 Windows 用户直接下载**：[**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe)（约 `395 KB` 单文件安装程序，无需管理员权限；若本机缺少 Python 3.10+ 会自动拉取官方嵌入式 Python 3.12）。
+- **推荐大多数 Windows 用户直接下载**：[**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe)（约 `430 KB` 单文件安装程序，无需管理员权限；若本机缺少 Python 3.10+ 会自动拉取官方嵌入式 Python 3.12）。
 - **校验文件完整性**：可对照 [**`SHA256SUMS.txt`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/SHA256SUMS.txt) 核对哈希，或在命令行运行 `.\GeminiPCCore_Setup.exe --verify-only`。
 
 ---
@@ -44,9 +44,9 @@
 2. **连接** — 通过桌面快捷方式或系统托盘打开本地控制台，点击**「一键连接公网」**获取临时公网入口。
 3. **复制邀请函** — 点击**「复制邀请函给 Gemini」**，直接粘贴到云端 Gemini 对话中即可开始协助；用完点击**「断开公网」**。
 
-### 本地 Windows 操控能力（内置零依赖兜底层 + 可选连接 Antigravity CLI）
+### 本地电脑与网页操控能力（共 15 项工具，零第三方 `pip` 依赖）
 
-程序内置纯 Python 标准库实现的本地 MCP 服务（无需安装 Node.js、Pillow 或任何第三方 `pip` 包），按两层清晰组织 **14 项操控能力**：
+程序内置纯 Python 标准库实现的本地 MCP 服务（无需安装 Node.js、Playwright、Pillow 或任何第三方 `pip` 包），完整覆盖电脑控制与网页控制 **15 项能力**：
 
 1. **内置原生 Windows 兜底层（13 项工具，开箱即用零外部配置）**：
 
@@ -65,6 +65,11 @@
 2. **进阶路线：连接本地 Antigravity CLI（`AgyDelegate`）**：
    - 若本机已安装 **Antigravity CLI（`agy`）**，云端 Gemini 可通过 `AgyDelegate`（`status` / `start` / `poll` / `list` / `cancel`）将复杂多步工程、进阶桌面自动化或浏览器工作流异步委派给本地 `agy`，直接复用你本机已装好的插件与技能，无需在内核里重复堆砌功能。
    - 默认不放行跳过权限确认参数，仅可在本地高级参数里手动显式开启。
+
+3. **双轨网页控制（`Browser` 工具：直接远程调试兜底 + 专属轻量 MV3 浏览器扩展）**：
+   - **直接远程调试（零扩展兜底）**：使用纯标准库 RFC 6455 WebSocket 直连隔离配置的 Chrome/Edge 远程调试端口（默认 `9246`，`Browser(op="launch", route="cdp")`），不干扰个人浏览器配置；支持页面语义快照（`e1`/`e2` 句柄）、正文/链接/表格提取、原生 JPEG 截图、点击/输入/滚动、JS 执行与原始 CDP 指令。
+   - **专属轻量 MV3 浏览器扩展（进阶路线）**：在 Chrome/Edge 扩展页（`chrome://extensions` → 加载已解压的扩展程序）加载安装包自带的 `browser_extension/` 目录（`%LOCALAPPDATA%\GeminiPCCore\app\browser_extension`），运行 `python run_core.py browser-token` 获取独立本地配对令牌后即可直接操控真实已登录标签页；默认采用「蓝色标签组（`Gemini Core`）」精准授权 + 静默 DOM 模式（无调试器黄条），按需开启 CDP 深度调试，并可随时一键「暂停远程操控」。
+   - **网页安全防护**：双路线共用三层 SSRF 防护（默认屏蔽非 `http/https` 协议、云元数据 IP、控制面端口与本机/内网地址）及零权重网页文本隔离信封。
 
 ---
 
@@ -103,6 +108,7 @@ python run_core.py status
 python run_core.py connect
 python run_core.py disconnect
 python run_core.py rotate-key
+python run_core.py browser-token
 python run_core.py agent-log
 ```
 

@@ -41,6 +41,8 @@ from typing import Any
 from core.config_redact import atomic_write_text
 from core.framing import STREAM_CHUNK_BYTES, read_bounded_body, send_json_framed
 from station.agy_cli import AgyCliManager
+from station.browser_cdp import CdpBrowserController
+from station.browser_ext_bridge import DEFAULT_EXT_WS_PORT, ExtensionBrowserBridge
 from station.desktop_ops import DesktopController
 from station.file_ops import (
     TxSnapshotStore,
@@ -363,6 +365,66 @@ TOOLS_CATALOG: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "Browser",
+        "description": (
+            "Dual-route browser control (zero pip deps): Gold route uses the dedicated MV3 browser extension "
+            "(Blue Tab-Group auth, silent DOM + opt-in CDP on real Chrome/Edge); Silver route connects directly "
+            "to an isolated Chrome/Edge remote debugging CDP port over stdlib WebSocket. Enforces 3-layer SSRF guard."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "op": {
+                    "type": "string",
+                    "enum": [
+                        "status",
+                        "launch",
+                        "close_browser",
+                        "tabs",
+                        "open_tab",
+                        "close_tab",
+                        "activate_tab",
+                        "goto",
+                        "observe",
+                        "act",
+                        "eval_js",
+                        "cdp_raw",
+                        "detach_cdp",
+                    ],
+                    "default": "status",
+                },
+                "route": {"type": "string", "enum": ["auto", "extension", "cdp"], "default": "auto"},
+                "url": {"type": "string"},
+                "tab_id": {"type": ["string", "integer"]},
+                "mode": {"type": "string", "enum": ["snapshot", "text", "links", "tables", "screenshot"], "default": "snapshot"},
+                "max_elements": {"type": "integer", "default": 100},
+                "include_screenshot": {"type": "boolean", "default": False},
+                "quality": {"type": "integer", "default": 75},
+                "action": {
+                    "type": "string",
+                    "enum": ["click", "double_click", "hover", "type", "fill", "select", "press_key", "scroll", "back", "forward", "reload"],
+                },
+                "ref": {"type": "string"},
+                "selector": {"type": "string"},
+                "x": {"type": "number"},
+                "y": {"type": "number"},
+                "text": {"type": "string"},
+                "value": {"type": "string"},
+                "key": {"type": "string"},
+                "clear": {"type": "boolean", "default": True},
+                "delta_x": {"type": "number", "default": 0},
+                "delta_y": {"type": "number", "default": 500},
+                "ignore_cache": {"type": "boolean", "default": False},
+                "expression": {"type": "string"},
+                "method": {"type": "string"},
+                "params": {"type": "object"},
+                "browser": {"type": "string", "enum": ["auto", "chrome", "edge"], "default": "auto"},
+                "headless": {"type": "boolean", "default": False},
+                "port": {"type": "integer"},
+            },
+        },
+    },
 ]
 
 _DEFAULT_DESKTOP = DesktopController()
@@ -392,6 +454,9 @@ def execute_builtin_tool(
     shell_manager: ShellTaskManager | None = None,
     desktop: DesktopController | None = None,
     agy_manager: AgyCliManager | None = None,
+    browser_cdp: CdpBrowserController | None = None,
+    browser_ext: ExtensionBrowserBridge | None = None,
+    default_browser_route: str = "auto",
 ) -> dict[str, Any]:
     """Execute one built-in native Windows tool cleanly and safely."""
     args = arguments if isinstance(arguments, dict) else {}
@@ -798,6 +863,9 @@ def execute_builtin_tool(
                         shell_manager=sh_mgr,
                         desktop=desk,
                         agy_manager=agy_mgr,
+                        browser_cdp=browser_cdp,
+                        browser_ext=browser_ext,
+                        default_browser_route=default_browser_route,
                     )
                 results.append({"step": idx, "tool": st_tool, "result": res_s})
                 if not res_s.get("ok"):
@@ -862,6 +930,42 @@ def execute_builtin_tool(
         if op == "cancel":
             return agy_mgr.cancel(str(args.get("task_id") or ""))
         return {"ok": False, "error": f"unknown_agy_op:{op}"}
+
+    if name == "Browser":
+        op = str(args.get("op") or "status").strip().lower()
+        req_route = str(args.get("route") or default_browser_route or "auto").strip().lower()
+        if req_route not in ("auto", "extension", "cdp"):
+            return {"ok": False, "error": f"invalid_browser_route:{req_route}"}
+        if op == "status" and req_route == "auto":
+            ext_st = browser_ext.status() if browser_ext is not None else {"ok": True, "route": "extension", "connected": False}
+            cdp_st = browser_cdp.status() if browser_cdp is not None else {"ok": True, "route": "cdp", "running": False}
+            active_route = "extension" if ext_st.get("connected") else ("cdp" if cdp_st.get("running") else "none")
+            return {
+                "ok": True,
+                "active_route": active_route,
+                "default_route": default_browser_route,
+                "extension": ext_st,
+                "cdp": cdp_st,
+            }
+        # Lifecycle ops `launch` and `close_browser` belong to the Silver isolated CDP profile
+        if op in ("launch", "close_browser"):
+            if browser_cdp is None:
+                return {"ok": False, "error": "browser_cdp_unavailable"}
+            return browser_cdp.dispatch(op, args)
+        if req_route == "extension":
+            if browser_ext is None:
+                return {"ok": False, "error": "browser_extension_bridge_unavailable"}
+            return browser_ext.dispatch(op, args)
+        if req_route == "cdp":
+            if browser_cdp is None:
+                return {"ok": False, "error": "browser_cdp_unavailable"}
+            return browser_cdp.dispatch(op, args)
+        # route == "auto": prefer Gold extension when connected, else fallback to Silver CDP
+        if browser_ext is not None and browser_ext.is_connected():
+            return browser_ext.dispatch(op, args)
+        if browser_cdp is not None:
+            return browser_cdp.dispatch(op, args)
+        return {"ok": False, "error": "browser_subsystem_unavailable"}
 
     if name == "FileTransfer":
         op = str(args.get("op") or "").strip().lower()
@@ -1767,6 +1871,8 @@ class BuiltinWindowsMcpServer:
         *,
         access_token: str | None = None,
         staging_dir: Path | str | None = None,
+        state_dir: Path | str | None = None,
+        ext_ws_port: int | None = None,
         protected_dirs: list[Path | str] | None = None,
         write_protected_dirs: list[Path | str] | None = None,
         write_protected_files: list[Path | str] | None = None,
@@ -1784,13 +1890,15 @@ class BuiltinWindowsMcpServer:
         self.idem_ttl_s: float = 120.0
         self.idem_max_entries: int = 128
         self.idem_wait_s: float = 15.0
-        tx_hist_dir = (
-            Path(staging_dir).parent / "tx_history"
-            if staging_dir
-            else Path(tempfile.gettempdir()) / "gemini_pc_core_tx_history"
+        base_state = (
+            Path(state_dir)
+            if state_dir is not None
+            else (Path(staging_dir).parent if staging_dir else Path(tempfile.gettempdir()) / "gemini_pc_core_state")
         )
+        tx_hist_dir = base_state / "tx_history"
         eff_protected = list(protected_dirs or [])
         eff_protected.append(tx_hist_dir)
+        eff_protected.append(base_state / "state")
         self.file_transfer = BuiltinFileTransferManager(
             staging_dir=staging_dir,
             protected_dirs=eff_protected,
@@ -1801,9 +1909,13 @@ class BuiltinWindowsMcpServer:
         self.shell_manager = ShellTaskManager()
         self.desktop = DesktopController()
         self.agy_manager = AgyCliManager()
+        self.default_browser_route: str = "auto"
+        self.browser_cdp = CdpBrowserController(state_dir=base_state)
+        eff_ws_port = DEFAULT_EXT_WS_PORT if ext_ws_port is None else int(ext_ws_port)
+        self.browser_ext = ExtensionBrowserBridge(state_dir=base_state, ws_port=eff_ws_port)
 
     def apply_tuning(self, values: dict[str, Any]) -> None:
-        """Hot-apply bounded station idempotency, file transfer & Gold agy CLI limits."""
+        """Hot-apply bounded station idempotency, file transfer, Gold agy CLI & Browser limits."""
         if "station.idempotency_ttl_s" in values:
             self.idem_ttl_s = max(10.0, float(values["station.idempotency_ttl_s"]))
         if "station.idempotency_max_entries" in values:
@@ -1822,6 +1934,12 @@ class BuiltinWindowsMcpServer:
             upload_mib = max(2.0, min(64.0, float(values["proxy.upload_max_body_mib"])))
             self.file_transfer.max_chunk_bytes = max(65536, int(upload_mib * 1024 * 1024) - 65536)
         self.agy_manager.apply_tuning(values)
+        if "browser.default_route" in values:
+            br = str(values["browser.default_route"] or "auto").strip().lower()
+            if br in ("auto", "extension", "cdp"):
+                self.default_browser_route = br
+        self.browser_cdp.apply_tuning(values)
+        self.browser_ext.apply_tuning(values)
 
     @property
     def access_token(self) -> str:
@@ -1883,6 +2001,15 @@ class BuiltinWindowsMcpServer:
             daemon=True,
         )
         self._thread.start()
+        try:
+            self.browser_ext.start()
+        except OSError:
+            # Coexistence fallback (F9): if default 18098 is already held by another instance, bind ephemeral port
+            try:
+                self.browser_ext.ws_port = 0
+                self.browser_ext.start()
+            except OSError:
+                pass
         return self.port
 
     def stop(self) -> None:
@@ -1896,6 +2023,14 @@ class BuiltinWindowsMcpServer:
             pass
         try:
             self.agy_manager.cancel_all()
+        except Exception:
+            pass
+        try:
+            self.browser_ext.stop()
+        except Exception:
+            pass
+        try:
+            self.browser_cdp.close_browser()
         except Exception:
             pass
         if self._httpd is not None:
@@ -1938,6 +2073,7 @@ class BuiltinWindowsMcpServer:
 
         if method == "GET" and path == "/health":
             agy_st = self.agy_manager.status()
+            ext_st = self.browser_ext.status()
             send_json_framed(
                 handler,
                 200,
@@ -1950,6 +2086,12 @@ class BuiltinWindowsMcpServer:
                         "files": {"ok": True},
                         "shell": {"ok": True},
                         "agy": {"ok": True, "installed": bool(agy_st.get("installed"))},
+                        "browser": {
+                            "ok": True,
+                            "ext_connected": bool(ext_st.get("connected")),
+                            "ext_ws_port": int(ext_st.get("ws_port") or 0),
+                            "cdp_port": int(self.browser_cdp.cdp_port),
+                        },
                     },
                 },
                 drain_before_send=True,
@@ -2104,6 +2246,9 @@ class BuiltinWindowsMcpServer:
                         shell_manager=self.shell_manager,
                         desktop=self.desktop,
                         agy_manager=self.agy_manager,
+                        browser_cdp=self.browser_cdp,
+                        browser_ext=self.browser_ext,
+                        default_browser_route=self.default_browser_route,
                     )
                     send_json_framed(
                         handler,
@@ -2216,6 +2361,9 @@ class BuiltinWindowsMcpServer:
                         shell_manager=self.shell_manager,
                         desktop=self.desktop,
                         agy_manager=self.agy_manager,
+                        browser_cdp=self.browser_cdp,
+                        browser_ext=self.browser_ext,
+                        default_browser_route=self.default_browser_route,
                     )
                 except Exception:
                     with self._idem_lock:

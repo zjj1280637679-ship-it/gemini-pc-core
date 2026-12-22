@@ -26,7 +26,7 @@
 Every release is automatically tested and packaged by GitHub Actions on `windows-latest` with SHA-256 checksums:
 
 - **[Open GitHub Releases Page (Latest)](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)**
-- **Recommended for most Windows users**: Download [**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe) (`~395 KB`, single-file installer, no admin/UAC prompt; automatically downloads official embedded Python 3.12 if Python 3.10+ is missing).
+- **Recommended for most Windows users**: Download [**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe) (`~430 KB`, single-file installer, no admin/UAC prompt; automatically downloads official embedded Python 3.12 if Python 3.10+ is missing).
 - **Verify integrity**: Compare against [**`SHA256SUMS.txt`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/SHA256SUMS.txt) or run `.\GeminiPCCore_Setup.exe --verify-only`.
 
 ---
@@ -44,9 +44,9 @@ Every release is automatically tested and packaged by GitHub Actions on `windows
 2. **Connect** — Open the local control panel from the Desktop icon or system tray and click **Connect** to open a temporary public endpoint.
 3. **Copy Invitation** — Click **Copy Invitation for Gemini** and paste it into your cloud Gemini chat. When finished, click **Disconnect**.
 
-### PC Control Capabilities (Built-in Fallback + Optional Antigravity CLI)
+### PC & Browser Control Capabilities (15 Tools, Zero `pip` Dependencies)
 
-Gemini PC Core includes a self-contained local MCP server (Python standard library only — no Node.js, Pillow, or external `pip` packages) exposing **14 tools** across two clean tiers:
+Gemini PC Core includes a self-contained local MCP server (Python standard library only — no Node.js, Playwright, Pillow, or external `pip` packages) exposing **15 tools** across PC Control and Browser Control:
 
 1. **Built-in Native Windows Fallback (13 tools, zero external setup)**:
 
@@ -65,6 +65,11 @@ Gemini PC Core includes a self-contained local MCP server (Python standard libra
 2. **Optional Local Antigravity CLI Route (`AgyDelegate`)**:
    - If you have the **Antigravity CLI (`agy`)** installed locally, cloud Gemini can call `AgyDelegate` (`status` / `start` / `poll` / `list` / `cancel`) to delegate complex multi-step engineering, desktop automation, or browser tasks directly to your local `agy` agent — reusing all plugins and skills you already installed locally without duplicating them inside Gemini PC Core.
    - Local safety guard: skipping permissions is blocked by default and can only be unlocked explicitly in local Advanced Settings.
+
+3. **Dual-Route Browser Control (`Browser` tool — Direct CDP Fallback + Dedicated MV3 Extension)**:
+   - **Direct Remote Debugging (Zero Extension Fallback)**: Uses a pure-stdlib RFC 6455 WebSocket client to drive an isolated Chrome/Edge profile on port `9246` (`Browser(op="launch", route="cdp")`) without touching your personal browser profile. Supports semantic DOM snapshots (`e1`/`e2` refs), text/link/table extraction, native JPEG screenshots, clicks/typing/scrolling, JS evaluation, and raw CDP commands.
+   - **Dedicated MV3 Extension (Real Logged-in Browser Route)**: Load the bundled `browser_extension/` folder (`%LOCALAPPDATA%\GeminiPCCore\app\browser_extension`) in Chrome or Edge (`chrome://extensions` → Load unpacked), get your local pairing token via `python run_core.py browser-token`, and authorize specific tabs via the **"Gemini Core" Blue Tab Group** (silent DOM mode by default with zero debugger banner, opt-in On-Demand CDP, and a 1-click Pause button).
+   - **Built-in Web Safety**: Both routes enforce a 3-layer SSRF guard (blocking non-HTTP/HTTPS schemes, cloud metadata IPs, core control ports, and private/loopback URLs by default) and isolate web text inside zero-instruction-weight envelopes.
 
 ---
 
@@ -103,6 +108,7 @@ python run_core.py status
 python run_core.py connect
 python run_core.py disconnect
 python run_core.py rotate-key
+python run_core.py browser-token
 python run_core.py agent-log
 ```
 

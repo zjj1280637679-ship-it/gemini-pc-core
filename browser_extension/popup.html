@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Gemini PC Core Browser Bridge</title>
+  <style>
+    :root {
+      --bg: #FBF6EC;
+      --card: #FFFDF8;
+      --border: #E5D9C3;
+      --ink: #1F2328;
+      --muted: #57606A;
+      --accent: #D96B27;
+      --green: #1F7A52;
+      --green-bg: #EBF5EF;
+      --amber-bg: #FFF4E6;
+      --red: #B42318;
+    }
+    body {
+      margin: 0;
+      padding: 14px;
+      width: 320px;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .title { font-weight: 700; font-size: 14px; }
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #EFE6D6; color: var(--muted); }
+    .pill.online { background: var(--green-bg); color: var(--green); }
+    .pill.paused { background: var(--amber-bg); color: var(--accent); }
+    .pill.offline { background: #FDECEB; color: var(--red); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; cursor: pointer; }
+    .toggle-row + .toggle-row { border-top: 1px dashed var(--border); margin-top: 4px; padding-top: 8px; }
+    .meta { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .url { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 4px 0 8px; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+    button { border: 0; border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-primary { width: 100%; background: var(--green); color: #FFFDF8; }
+    .btn-warn { width: 100%; background: var(--accent); color: #FFFDF8; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--ink); padding: 4px 8px; font-size: 11px; }
+    .list { max-height: 130px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .item { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--bg); padding: 6px 8px; border-radius: 7px; font-size: 12px; }
+    .item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .msg { font-size: 11px; color: var(--accent); min-height: 15px; margin-bottom: 6px; }
+    details { font-size: 12px; color: var(--muted); }
+    summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%; box-sizing: border-box; margin: 6px 0; padding: 7px 8px;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <span class="title" id="hdrTitle">Gemini PC Core 浏览器桥接</span>
+    <span id="statusPill" class="pill">离线</span>
+  </div>
+
+  <div id="feedback" class="msg"></div>
+
+  <div class="card">
+    <div id="curTitle" style="font-weight: 600;">当前标签页</div>
+    <div id="curUrl" class="url">-</div>
+    <button id="toggleCurBtn" class="btn-primary" type="button">加入蓝色授权组</button>
+  </div>
+
+  <div class="card">
+    <label class="toggle-row">
+      <div>
+        <div style="font-weight: 600;" id="lblPause">暂停远程操控</div>
+        <div class="meta" id="descPause">开启后立即拦截一切网页指令，随时恢复</div>
+      </div>
+      <input id="pauseChk" type="checkbox" />
+    </label>
+    <label class="toggle-row">
+      <div>
+        <div style="font-weight: 600;" id="lblUnrestricted">全标签放行模式</div>
+        <div class="meta" id="descUnrestricted">放开所有普通网页标签，无需逐个加入蓝色组</div>
+      </div>
+      <input id="unrestrictedChk" type="checkbox" />
+    </label>
+    <label class="toggle-row">
+      <div>
+        <div style="font-weight: 600;" id="lblCdp">按需 CDP 深度调试</div>
+        <div class="meta" id="descCdp">仅在需要执行 JS/原始 CDP 时挂载调试器</div>
+      </div>
+      <input id="cdpChk" type="checkbox" />
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <span style="font-weight: 600;"><span id="lblAuthTabs">已授权标签页</span> (<span id="authCount">0</span>)</span>
+      <button id="revokeAllBtn" class="btn-outline" type="button">全部取消</button>
+    </div>
+    <div id="authList" class="list"></div>
+  </div>
+
+  <div class="card">
+    <details id="connDetails">
+      <summary id="lblConn">本地配对设置（127.0.0.1）</summary>
+      <input id="wsPortInput" type="number" min="1024" max="65000" value="18098" />
+      <input id="tokenInput" type="password" placeholder="粘贴本地扩展配对令牌 (bext_...)" />
+      <button id="saveConnBtn" class="btn-warn" type="button">保存并重连</button>
+    </details>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

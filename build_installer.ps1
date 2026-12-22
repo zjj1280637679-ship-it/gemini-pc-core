@@ -64,8 +64,15 @@ try {
         'station\shell_ops.py',
         'station\desktop_ops.py',
         'station\agy_cli.py',
+        'station\ws_core.py',
+        'station\browser_cdp.py',
+        'station\browser_ext_bridge.py',
         'station\gemini_pc_adapter.py',
         'station\gpc_client.py',
+        'browser_extension\manifest.json',
+        'browser_extension\background.js',
+        'browser_extension\popup.html',
+        'browser_extension\popup.js',
         'ui\index.html',
         'ui\app.js',
         'assets\gemini_pc_core.svg',
@@ -113,8 +120,8 @@ try {
     }
 
     # 2. Strict zero-secret value & filename audit (FORBIDDEN_COUNT must be 0!)
-    $forbiddenNames = @('config.json', 'local_secrets.json', 'ingress_prefs.json', 'runtime_tuning.json', 'agent_access_log.json', 'cli_session.token', 'runtime.json', 'endpoint.json', 'secret.txt', '.env', 'core.lock')
-    $secretRegex = [regex]'(\b(?:gpc|pcb|bpc|thk|wtk|edk|sshtok|cdtk|rhk)_[A-Za-z0-9_\-]{16,}\b|\bcore_[A-Za-z0-9_\-]{24,}\b|\bAIza[0-9A-Za-z_\-]{20,}\b|\bghp_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|\bsk-[A-Za-z0-9]{16,}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+    $forbiddenNames = @('config.json', 'local_secrets.json', 'ingress_prefs.json', 'runtime_tuning.json', 'agent_access_log.json', 'browser_ext_token.json', 'cli_session.token', 'runtime.json', 'endpoint.json', 'secret.txt', '.env', 'core.lock')
+    $secretRegex = [regex]'(\b(?:gpc|pcb|bpc|thk|wtk|edk|sshtok|cdtk|rhk|bext)_[A-Za-z0-9_\-]{16,}\b|\bcore_[A-Za-z0-9_\-]{24,}\b|\bAIza[0-9A-Za-z_\-]{20,}\b|\bghp_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|\bsk-[A-Za-z0-9]{16,}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
     $allFiles = Get-ChildItem -LiteralPath $stageDir -Recurse -File | Sort-Object FullName
     $manifestFiles = @()
     $forbiddenCount = 0

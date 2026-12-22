@@ -481,6 +481,9 @@ def build_gemini_agent_skill_doc(
 **Gold Route (Local Antigravity CLI Delegation):**
 - `AgyDelegate`: Check `op: "status"`, `start` an async `agy -p --output-format stream-json` task (automatically leveraging the user's locally installed Antigravity plugins, Rust CUA, browser bridge & skills), `poll` incremental events + `conversation_id`, `list`, or `cancel`.
 
+**Browser Control (Dual-Route: Gold MV3 Extension + Silver Direct CDP):**
+- `Browser`: Unified browser control (`route: "auto" | "extension" | "cdp"`). `auto` prefers the connected MV3 extension on real Chrome/Edge (Blue Tab-Group auth, silent DOM + opt-in CDP) and falls back to Silver direct remote debugging (`op: "launch"`, isolated profile, zero extension). Supports `status`, `launch`, `close_browser`, `tabs`, `open_tab`, `close_tab`, `activate_tab`, `goto`, `observe` (`snapshot`/`text`/`links`/`tables`/`screenshot`), `act`, `eval_js`, `cdp_raw`, and `detach_cdp` with 3-layer SSRF protection.
+
 ## 3. Standalone Python Client Helper (`GpcClient` via `X-Core-Bootstrap: client_sdk`)
 Fill `ENDPOINTS` and `RENEW_VERIFY_KEY` from the invitation message you received (if an endpoint uses a custom header or Pinggy, keep `edge_header`/`edge_key` in the dict):
 
@@ -521,6 +524,9 @@ Fill `ENDPOINTS` and `RENEW_VERIFY_KEY` from the invitation message you received
 
 **金路线（连接本地 Antigravity CLI）：**
 - `AgyDelegate`：查询本地 `agy` 状态（`op: "status"`）、异步委派复杂多步工程/高级桌面/浏览器任务（`op: "start"`，自动复用用户本机已安装的 Antigravity 插件与工具链）、增量轮询事件与 `conversation_id`（`op: "poll"`）、列举（`list`）或取消（`cancel`）。
+
+**网页控制（银路线直接远程调试 CDP + 金路线专属 MV3 扩展插件）：**
+- `Browser`：统一网页操控（`route: "auto" | "extension" | "cdp"`）。`auto` 在已连接专属 MV3 扩展时自动走金路线操控真实 Chrome/Edge（蓝色标签组授权、静默 DOM + 按需 CDP），未连接扩展时无缝回退银路线直接远程调试（`op: "launch"` 启动隔离配置，零扩展依赖）。支持 `status` / `launch` / `close_browser` / `tabs` / `open_tab` / `close_tab` / `activate_tab` / `goto` / `observe`（`snapshot`/`text`/`links`/`tables`/`screenshot`）/ `act` / `eval_js` / `cdp_raw` / `detach_cdp`，内置三层 SSRF 防护与零权重隔离信封。
 
 ## 3. 独立 Python 客户端接入代码（经 `X-Core-Bootstrap: client_sdk` 拉取并校验）
 将收到的邀请函中的入口、令牌与 `RENEW_VERIFY_KEY` 填入下方占位符即可（若入口附带自定义头，可在字典中添加 `edge_header` / `edge_key`）：

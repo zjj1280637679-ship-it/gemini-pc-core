@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini PC Core Browser Bridge",
+  "version": "1.9.0",
+  "description": "Lightweight Gold-route Chrome/Edge bridge for Gemini PC Core: Blue Tab-Group authorization, silent DOM control, and opt-in on-demand CDP.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "tabGroups",
+    "scripting",
+    "activeTab",
+    "debugger"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Gemini PC Core Browser Bridge",
+    "default_popup": "popup.html"
+  }
+}

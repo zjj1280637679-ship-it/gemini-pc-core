@@ -1,6 +1,6 @@
 # Gemini PC Core 文档索引（docs/INDEX）
 
-> **当前版本**：`v1.8.0` · 零第三方 `pip` 依赖的本地 Windows 操控内核与单文件安装包。  
+> **当前版本**：`v1.9.0` · 零第三方 `pip` 依赖的本地 Windows 操控内核与单文件安装包。  
 > **推荐入口**：[README.zh-CN.md](../README.zh-CN.md) · [README.md](../README.md) · [SECURITY.md](../SECURITY.md) · [CHANGELOG.md](../CHANGELOG.md)
 
 | 文档 | 说明 |
@@ -12,6 +12,6 @@
 | [STATE.md](../STATE.md) | 当前版本运行状态与验证基线摘要 |
 | [METHODOLOGY.md](./METHODOLOGY.md) | 仓库内部工程方法论与自动化校验体系说明 |
 | [library/LIBRARY_PPT.md](../library/LIBRARY_PPT.md) | 核心产品目标与非妥协用户预期 |
-| [library/MODULE_REGISTRY.json](../library/MODULE_REGISTRY.json) | 全部 29 个核心模块（37 个源码/脚本文件）清单 |
+| [library/MODULE_REGISTRY.json](../library/MODULE_REGISTRY.json) | 全部 33 个核心模块（44 个源码/脚本与浏览器扩展文件）清单 |
 | [library/entropy/INDEX.md](../library/entropy/INDEX.md) | 内部形式化约束、伪代码演进与源码结构映射 |
 | [changes/INDEX.md](./changes/INDEX.md) | 早期变更记录归档 |

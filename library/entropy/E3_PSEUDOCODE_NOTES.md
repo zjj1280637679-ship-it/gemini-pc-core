@@ -10,7 +10,7 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.8.0`
+- `version`: `v1.9.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16, M24, M25`
 
@@ -143,7 +143,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.8.0`
+- `version`: `v1.9.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -224,9 +224,9 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.8.0`
+- `version`: `v1.9.0`
 - `outcomes`: `S1, S5`
-- `modules`: `M13, M17, M18, M19, M20, M26, M27, M28, M29`
+- `modules`: `M13, M17, M18, M19, M20, M26, M27, M28, M29, M30, M31, M32, M33`
 
 ```text
 ALGORITHM DetachedDesktopCarrierAnd3StepUX():
@@ -259,7 +259,11 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
   //    - 银路线原生 GUI：M28 (station/desktop_ops.py) 提供单调 obs_epoch、多屏 DPI/资源/端口/进程诊断、无遮挡零 pip 纯标准库 PNG 截图、按需 .NET UIA 树、SendInput 键鼠/剪贴板与 <=15s 锁存看门狗（断连/退出自动释放）；
   //    - 组合批处理：Batch 单次往返最多 20 步，支持 continue_on_error 与文件事务 auto_rollback（禁嵌套）；
   //    - 金路线连接本地 Antigravity CLI：M29 (station/agy_cli.py) 通过 AgyDelegate (status/start/poll/list/cancel) 异步调用本地 agy -p --output-format stream-json，复用用户本机已安装的 Antigravity 插件与工具链，默认硬禁 --dangerously-skip-permissions（仅允许本机 M21 热调显式解锁）。
-  serve_builtin_mcp(tools=[Info, Observe, FileRead, FileEdit, FileSearch, FileWrite, Rollback, Shell, ShellTask, ShellTaskKill, Act, Batch, FileTransfer, AgyDelegate], idempotency_cache=(128, 120s), files_api=True, protected_dirs=[state_dir + "/state", state_dir + "/tx_history"])
+  //    - 网页控制双轨支柱（M30 共享纯标准库 RFC 6455 WebSocket 内核）：
+  //      * 银路线直接 CDP（M31 station/browser_cdp.py）：隔离配置端口 9246 + 三层 SSRF 防护（禁危险协议/云元数据 IP/控制面端口/默认禁私网）+ 零权重 <untrusted_web_content> 信封 + 原生 JPEG 截图；
+  //      * 金路线专属 MV3 扩展（M32 station/browser_ext_bridge.py + M33 browser_extension/）：回环防跨站 WS (默认 18098，冲突自动顺延)、独立本地配对令牌 bext_*（与主密钥正交隔离）、蓝色标签组授权、静默 DOM + 按需 CDP 双模式与人工 Pause 优先尊重；
+  //      * 统一收口为第 15 工具 Browser (route="auto"|"extension"|"cdp")。
+  serve_builtin_mcp(tools=[Info, Observe, FileRead, FileEdit, FileSearch, FileWrite, Rollback, Shell, ShellTask, ShellTaskKill, Act, Batch, FileTransfer, AgyDelegate, Browser], idempotency_cache=(128, 120s), files_api=True, protected_dirs=[state_dir + "/state", state_dir + "/tx_history"])
 
   // 4. 严格三步极简 UI + Windows 默认语言对齐与持久化切换 + 配比器第 ③ 步诚实感知（F13）+ 静音双语托盘
   // 默认语言：M15 通过 Windows 原生 kernel32.GetUserDefaultUILanguage()（Primary LANGID 0x04 -> "zh"，其余 -> "en"）判定系统默认语言，
@@ -319,7 +323,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.8.0`
+- `version`: `v1.9.0`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -424,9 +428,9 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.8.0`
+- `version`: `v1.9.0`
 - `outcomes`: `S3, S4`
-- `modules`: `M01..M29`
+- `modules`: `M01..M33`
 
 ```text
 ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
@@ -468,7 +472,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.8.0`
+- `version`: `v1.9.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -675,3 +679,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.8.0` | `PS04` | 客户端 SDK 与技能文档适配 14 工具与只读幂等白名单 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.8.0"` 并将只读工具调用（`ShellTask`、`Rollback(list)`、`AgyDelegate(status/list/poll)`）纳入 `_is_idempotent_mcp_call()` 安全切线/回切集合；`M14`（`station/gemini_pc_adapter.py`）在鉴权后中英文技能文档同步展示银路线 13 工具与金路线 `AgyDelegate`。 |
 | `v1.8.0` | `PS05` | 人工批准闭世界扩编至 M01–M29（29 模块 / 37 文件） | `S3, S4` | 经用户明确批准，闭世界注册表 `library/MODULE_REGISTRY.json` 正式扩编为 `M01–M29`（29 模块 / 37 文件），同步升级 `README.md`、`README.zh-CN.md`、`CHANGELOG.md`、`STATE.md`、`docs/INDEX.md`、`assets/architecture_hero.svg` 完整呈现银/金双轨电脑控制能力。 |
 | `v1.8.0` | `PS06` | 热调扩至 37 项并注册 M26–M29 ApiHub 拓扑节点 | `S2, S3, S4, S5` | `M21`（`core/tuning.py`）在 `station` 分组新增 3 项热调参数（`station.agy_default_mode`、`station.agy_default_timeout_s`、`station.agy_allow_skip_permissions`，总计 37 项 / 7 分组）并增加 `agy_default_mode` 枚举不变量校验；`M15`/`M22`（`core/api_hub.py`）注册 `station.file_ops`/`shell_ops`/`desktop_ops`/`agy_cli` 节点与显式 `station_dispatch`/`tuning_push` 契约边。 |
+| `v1.9.0` | `PS01` | 浏览器扩展本地配对端点与 CLI browser-token | `S2, S3, S4, S5` | `M15`（`server.py`）在 `overview().station.browser` 暴露零密钥双轨浏览器状态，并通过 6 重回环零信任暴露 `GET /api/browser/extension` 与 `POST /api/browser/extension/rotate-token`；`M16`（`run_core.py`）新增 `browser-token [--rotate]` 子命令实现纯命令行一键配对扩展。 |
+| `v1.9.0` | `PS02` | bext_* 单源脱敏与 /api/browser 公网 403 | `S2, S3, S4, S5` | `M03`（`core/config_redact.py`）将 `bext` 纳入 `SECRET_TOKEN_PREFIXES` 单源词表实现全链路与中继禁泄防线；`M04`（`ingress/proxy_listener.py`）将 `/api/browser` 纳入 `PUBLIC_ADMIN_DENY_PREFIXES` 公网硬拒 `403`。 |
+| `v1.9.0` | `PS03` | 补全网页控制双轨支柱 M30–M33 与第 15 工具 Browser | `S1, S5` | 经用户明确批准：新增共享纯标准库 RFC 6455 WebSocket 内核 `M30`（`station/ws_core.py`：客户端 + 回环防跨站服务端）、银路线直接 CDP 控制 `M31`（`station/browser_cdp.py`：隔离配置 + 三层 SSRF 防护 + `<untrusted_web_content>` 信封 + 原生 JPEG 截图）、金路线 MV3 扩展桥接 `M32`（`station/browser_ext_bridge.py`：正交 `bext_*` 配对令牌 + 人工 Pause 尊重）及专属轻量 MV3 扩展包 `M33`（`browser_extension/` 4 文件：蓝色标签组授权 + 静默 DOM + 按需 CDP）；`M13` 暴露第 15 工具 `Browser`（`auto` 金优先、银兜底）且 `M20`（`build_installer.ps1`）将 `M30–M33` 纳入白名单并同步 `bext` 零密钥扫描。 |
+| `v1.9.0` | `PS04` | 客户端 SDK 与技能文档适配 Browser 只读幂等白名单 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.9.0"` 并将 `Browser(status/tabs/observe)` 纳入 `_is_idempotent_mcp_call()` 安全切线集合；`M14`（`station/gemini_pc_adapter.py`）在鉴权后中英文技能文档同步说明双轨网页控制能力。 |
+| `v1.9.0` | `PS05` | 人工批准闭世界扩编至 M01–M33（33 模块 / 44 文件） | `S3, S4` | 经用户明确批准，闭世界注册表 `library/MODULE_REGISTRY.json` 纳入 `browser_extension` 覆盖根并正式扩编为 `M01–M33`（33 模块 / 44 文件），同步升级中英文公开文档、架构图与更新日志，正式完成「公网穿透 × 电脑控制 × 网页控制」完整 3×2 银/金纯单质体系。 |
+| `v1.9.0` | `PS06` | 热调扩至 41 项 / 8 分组并注册 M30–M32 拓扑边 | `S2, S3, S4, S5` | `M21`（`core/tuning.py`）新增 `browser` 分组 4 项热调参数（`browser.default_route`/`cdp_port`/`ext_ws_port`/`allow_private_urls`，总计 41 项 / 8 分组）及 `default_route` 不变量；`M15`/`M22`（`core/api_hub.py`）注册 `station.ws_core`/`browser_cdp`/`browser_ext` 节点与 `station_dispatch`/`transport_share`/`tuning_push` 边；`M18`（`ui/app.js`）同步 `browser` 分组双语标签。 |

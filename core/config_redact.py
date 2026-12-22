@@ -20,6 +20,7 @@ SECRET_TOKEN_PREFIXES: tuple[str, ...] = (
     "sshtok",
     "cdtk",
     "rhk",
+    "bext",
 )
 # Longer prefixes require >=24 suffix chars to avoid false positives on snake_case identifiers
 LONG_SECRET_TOKEN_PREFIXES: tuple[str, ...] = ("core",)

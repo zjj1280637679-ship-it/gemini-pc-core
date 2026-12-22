@@ -611,6 +611,67 @@ TUNING_SCHEMA: tuple[TuningParamSpec, ...] = (
         desc_zh="右下角 Agent 接入弹窗自动关闭的倒计时秒数（鼠标悬停暂停）。",
         desc_en="Auto-dismiss countdown in seconds for the bottom-right Agent entry popup (pauses on hover).",
     ),
+    # --- browser (4, M31/M32) ---
+    TuningParamSpec(
+        key="browser.default_route",
+        group="browser",
+        type="str",
+        default="auto",
+        min=3,
+        max=16,
+        unit="",
+        module="M31",
+        hot_apply_mode="immediate",
+        label_zh="网页控制默认路线",
+        label_en="Browser Default Route",
+        desc_zh="Browser 工具的默认执行路线（auto=有扩展优先金路线否则兜底银路线 CDP / extension / cdp）。",
+        desc_en="Default route for the Browser tool (auto=prefer Gold extension when connected else Silver CDP / extension / cdp).",
+    ),
+    TuningParamSpec(
+        key="browser.cdp_port",
+        group="browser",
+        type="int",
+        default=9246,
+        min=9200,
+        max=65000,
+        unit="port",
+        module="M31",
+        hot_apply_mode="immediate",
+        label_zh="银路线隔离 CDP 调试端口",
+        label_en="Silver Isolated CDP Port",
+        desc_zh="银路线直接远程调试 Chrome/Edge 隔离配置所使用的回环端口。",
+        desc_en="Loopback remote debugging port used by the Silver isolated Chrome/Edge profile.",
+    ),
+    TuningParamSpec(
+        key="browser.ext_ws_port",
+        group="browser",
+        type="int",
+        default=18098,
+        min=1024,
+        max=65000,
+        unit="port",
+        module="M32",
+        hot_apply_mode="immediate",
+        label_zh="金路线浏览器扩展回环 WS 端口",
+        label_en="Gold Browser Extension WS Port",
+        desc_zh="专属 MV3 浏览器扩展连接本机回环 WebSocket 桥接的监听端口。",
+        desc_en="Loopback WebSocket port listened on for the dedicated MV3 browser extension.",
+    ),
+    TuningParamSpec(
+        key="browser.allow_private_urls",
+        group="browser",
+        type="bool",
+        default=False,
+        min=None,
+        max=None,
+        unit="",
+        module="M31",
+        hot_apply_mode="immediate",
+        label_zh="允许网页工具访问本机/内网开发地址",
+        label_en="Allow Local/Private Dev URLs in Browser",
+        desc_zh="默认关闭以防 SSRF；开启后允许 Browser 访问 localhost/内网调试站点（仍永久屏蔽控制面端口与云元数据 IP）。",
+        desc_en="Disabled by default for SSRF safety; when enabled allows localhost/LAN dev URLs (control-plane ports and cloud metadata IPs remain permanently blocked).",
+    ),
 )
 
 TUNING_SPEC_MAP: dict[str, TuningParamSpec] = {spec.key: spec for spec in TUNING_SCHEMA}
@@ -677,6 +738,8 @@ def validate_cross_invariants(values: dict[str, Any]) -> None:
         raise ValueError("cross_invariant:upload_max_body_mib_lt_mcp_max_body_mib")
     if str(values.get("station.agy_default_mode") or "") not in ("accept-edits", "auto", "plan"):
         raise ValueError("cross_invariant:invalid_agy_default_mode")
+    if str(values.get("browser.default_route") or "") not in ("auto", "extension", "cdp"):
+        raise ValueError("cross_invariant:invalid_browser_default_route")
 
 
 class RuntimeTuningStore:

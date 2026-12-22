@@ -109,6 +109,7 @@
       grpStation: "内置工位",
       grpClient: "云端客户端",
       grpUi: "通知与交互",
+      grpBrowser: "网页控制",
       boolEnabled: "已启用",
       boolDisabled: "已关闭",
       modeImmediate: "立即生效",
@@ -215,6 +216,7 @@
       grpStation: "Built-in Station",
       grpClient: "Cloud Client",
       grpUi: "Notifications & UI",
+      grpBrowser: "Browser Control",
       boolEnabled: "Enabled",
       boolDisabled: "Disabled",
       modeImmediate: "immediate",
@@ -2102,6 +2104,7 @@
       station: "grpStation",
       client: "grpClient",
       ui: "grpUi",
+      browser: "grpBrowser",
     };
     return map[groupKey] ? t(map[groupKey]) : String(groupKey || "other");
   }
