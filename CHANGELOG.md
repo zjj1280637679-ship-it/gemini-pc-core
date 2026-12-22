@@ -1,5 +1,10 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.9.1] - 2026-12-22
+
+### Fixed
+- **安装器同步拷贝 MV3 浏览器扩展目录（`installer/install.ps1`）**：将 `browser_extension` 补入安装脚本拷贝列表，确保运行 `GeminiPCCore_Setup.exe` 安装/升级后 `%LOCALAPPDATA%\GeminiPCCore\app\browser_extension` 开箱就绪，可直接加载至 Chrome / Edge。
+
 ## [1.9.0] - 2026-12-22
 
 ### Added & Improved

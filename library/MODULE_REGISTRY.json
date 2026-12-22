@@ -1,6 +1,6 @@
 {
   "schema": "closed-world-module-registry/v1.0",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "pseudocode_spec": "library/entropy/E3_PSEUDOCODE_NOTES.md",
   "expected_outcomes_spec": "library/LIBRARY_PPT.md",
   "covered_roots": [
@@ -47,7 +47,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3"
@@ -65,7 +65,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S3",
         "S4"
@@ -83,7 +83,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S3",
         "S4"
@@ -101,7 +101,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S3"
       ],
@@ -119,7 +119,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3"
@@ -137,7 +137,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2"
       ],
@@ -154,7 +154,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3"
@@ -173,7 +173,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2"
       ],
@@ -190,7 +190,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2"
       ],
@@ -207,7 +207,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3"
@@ -225,7 +225,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2"
       ],
@@ -242,7 +242,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S3",
         "S4"
@@ -260,7 +260,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -278,7 +278,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S2",
@@ -297,7 +297,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S3",
         "S4"
@@ -316,7 +316,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S5"
       ],
@@ -333,7 +333,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S5"
       ],
@@ -350,7 +350,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S5"
       ],
@@ -373,7 +373,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S5"
       ],
@@ -392,7 +392,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S5"
       ],
@@ -409,7 +409,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3",
@@ -429,7 +429,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S3",
         "S4",
@@ -449,7 +449,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S2",
@@ -468,7 +468,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3"
@@ -486,7 +486,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S2",
         "S3"
@@ -504,7 +504,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -522,7 +522,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -540,7 +540,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -558,7 +558,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -576,7 +576,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -594,7 +594,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -612,7 +612,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"
@@ -633,7 +633,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.0",
+      "version": "1.9.1",
       "outcome_refs": [
         "S1",
         "S5"

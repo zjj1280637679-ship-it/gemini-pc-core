@@ -1,8 +1,8 @@
 {
   "schema": "distilled-code-library/v2.0",
   "project": "Gemini PC Core",
-  "version": "1.9.0",
-  "generated_at_epoch": 1797937808,
+  "version": "1.9.1",
+  "generated_at_epoch": 1797937931,
   "philosophy": {
     "center": "expected_outcomes_x_executive_ppt",
     "anti_truth_machine": true,
@@ -31,11 +31,11 @@
     "coord2_entropy_tokens_est": {
       "E1_pitch_ppt": 362,
       "E2_formal_equations": 11237,
-      "E3_pseudocode_notes": 42830,
+      "E3_pseudocode_notes": 43276,
       "E4_production_code_map": 3468
     },
     "L3_source_files_count": 60,
-    "L3_total_code_lines": 42396
+    "L3_total_code_lines": 42398
   },
   "integrity": {
     "broken_anchors_count": 0,
@@ -46,7 +46,7 @@
     "leaked_paths": [],
     "pyproject_version_matches": true,
     "pyproject_zero_dependencies": true,
-    "client_sdk_version": "1.9.0",
+    "client_sdk_version": "1.9.1",
     "client_sdk_version_matches": true,
     "module_registry_passed": true,
     "pseudocode_governance_passed": true
@@ -54,7 +54,7 @@
   "packaging": {
     "exists": true,
     "path": "pyproject.toml",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "version_matches": true,
     "zero_dependencies": true,
     "requires_python": ">=3.10",
@@ -69,8 +69,8 @@
     "exists": true,
     "path": "library/MODULE_REGISTRY.json",
     "schema": "closed-world-module-registry/v1.0",
-    "version": "1.9.0",
-    "expected_version": "1.9.0",
+    "version": "1.9.1",
+    "expected_version": "1.9.1",
     "version_matches": true,
     "modules_count": 33,
     "all_module_ids": [
@@ -204,7 +204,7 @@
   "pseudocode_governance": {
     "passed": true,
     "path": "library/entropy/E3_PSEUDOCODE_NOTES.md",
-    "expected_version": "1.9.0",
+    "expected_version": "1.9.1",
     "sections_found": [
       "PS01",
       "PS02",
@@ -214,12 +214,12 @@
       "PS06"
     ],
     "section_versions": {
-      "PS01": "v1.9.0",
-      "PS02": "v1.9.0",
-      "PS03": "v1.9.0",
-      "PS04": "v1.9.0",
-      "PS05": "v1.9.0",
-      "PS06": "v1.9.0"
+      "PS01": "v1.9.1",
+      "PS02": "v1.9.1",
+      "PS03": "v1.9.1",
+      "PS04": "v1.9.1",
+      "PS05": "v1.9.1",
+      "PS06": "v1.9.1"
     },
     "missing_sections": [],
     "ledger_has_current_version": true,
@@ -272,9 +272,9 @@
   },
   "bidirectional_verification": {
     "schema": "dual-coord-bidirectional-verification/v2.0",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "version_matches": true,
-    "generated_at_epoch": 1797937504,
+    "generated_at_epoch": 1797937930,
     "overall_passed": true,
     "sandbox_bidir_v5": "T",
     "live_public_tier2_v5": "SUSP",
@@ -632,7 +632,7 @@
       "path": "library/entropy/E3_PSEUDOCODE_NOTES.md",
       "entropy": "high_entropy",
       "abstraction": "abstract",
-      "tokens_est": 42830,
+      "tokens_est": 43276,
       "sections": [
         "PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活",
         "PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连",
@@ -642,7 +642,7 @@
         "PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑",
         "伪代码段落演进与修改理由台账"
       ],
-      "verified_anchors": 197
+      "verified_anchors": 202
     },
     "E4_production_code_map": {
       "exists": true,
@@ -6811,7 +6811,7 @@
       {
         "path": "tests/test_pure_silver_purity.py",
         "language": "python",
-        "lines": 7582,
+        "lines": 7584,
         "summary": "Pure-silver element purity tests (v1.2.0 · F6 & F13).",
         "symbols": [
           {
@@ -6888,7 +6888,7 @@
             "qualname": "TestPureSilverPurity",
             "kind": "class",
             "line_start": 105,
-            "line_end": 7578,
+            "line_end": 7580,
             "doc": ""
           },
           {
@@ -7217,7 +7217,7 @@
             "qualname": "TestPureSilverPurity.test_v190_silver_cdp_and_gold_mv3_browser_control",
             "kind": "method",
             "line_start": 7248,
-            "line_end": 7578,
+            "line_end": 7580,
             "doc": "v1.9.0: Verify M30 RFC 6455 WS core (anti-CSWSH + large frames), M31 Silver CDP + 3-layer SSRF + envelope,"
           }
         ]

@@ -10,7 +10,7 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.9.0`
+- `version`: `v1.9.1`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16, M24, M25`
 
@@ -143,7 +143,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.9.0`
+- `version`: `v1.9.1`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -224,7 +224,7 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.9.0`
+- `version`: `v1.9.1`
 - `outcomes`: `S1, S5`
 - `modules`: `M13, M17, M18, M19, M20, M26, M27, M28, M29, M30, M31, M32, M33`
 
@@ -323,7 +323,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.9.0`
+- `version`: `v1.9.1`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -428,7 +428,7 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.9.0`
+- `version`: `v1.9.1`
 - `outcomes`: `S3, S4`
 - `modules`: `M01..M33`
 
@@ -472,7 +472,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.9.0`
+- `version`: `v1.9.1`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -685,3 +685,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.9.0` | `PS04` | 客户端 SDK 与技能文档适配 Browser 只读幂等白名单 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.9.0"` 并将 `Browser(status/tabs/observe)` 纳入 `_is_idempotent_mcp_call()` 安全切线集合；`M14`（`station/gemini_pc_adapter.py`）在鉴权后中英文技能文档同步说明双轨网页控制能力。 |
 | `v1.9.0` | `PS05` | 人工批准闭世界扩编至 M01–M33（33 模块 / 44 文件） | `S3, S4` | 经用户明确批准，闭世界注册表 `library/MODULE_REGISTRY.json` 纳入 `browser_extension` 覆盖根并正式扩编为 `M01–M33`（33 模块 / 44 文件），同步升级中英文公开文档、架构图与更新日志，正式完成「公网穿透 × 电脑控制 × 网页控制」完整 3×2 银/金纯单质体系。 |
 | `v1.9.0` | `PS06` | 热调扩至 41 项 / 8 分组并注册 M30–M32 拓扑边 | `S2, S3, S4, S5` | `M21`（`core/tuning.py`）新增 `browser` 分组 4 项热调参数（`browser.default_route`/`cdp_port`/`ext_ws_port`/`allow_private_urls`，总计 41 项 / 8 分组）及 `default_route` 不变量；`M15`/`M22`（`core/api_hub.py`）注册 `station.ws_core`/`browser_cdp`/`browser_ext` 节点与 `station_dispatch`/`transport_share`/`tuning_push` 边；`M18`（`ui/app.js`）同步 `browser` 分组双语标签。 |
+| `v1.9.1` | `PS01` | 契约对齐 | `S2, S3, S4, S5` | 保持 7 通道隔离、单线注册直连、`/api/browser/extension` 与 CLI `browser-token` 契约不变。 |
+| `v1.9.1` | `PS02` | 契约对齐 | `S2, S3, S4, S5` | 保持 `bext_*` 单源脱敏与 `/api/browser` 公网 `403` 边界不变。 |
+| `v1.9.1` | `PS03` | 修复安装脚本同步拷贝 browser_extension 扩展目录 | `S1, S5` | `M19`（`installer/install.ps1`）将 `browser_extension` 加入 `$copyDirs` 安装拷贝清单，确保单文件安装包运行后 `%LOCALAPPDATA%\GeminiPCCore\app\browser_extension` 开箱就绪并补齐回归单测。 |
+| `v1.9.1` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.9.1 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.9.1"`。 |
+| `v1.9.1` | `PS05` | 闭世界治理对齐 v1.9.1 | `S3, S4` | 保持 `M01–M33`（33 模块 / 44 文件）闭世界零扩张并同步 `CHANGELOG.md`/`STATE.md`/`docs/INDEX.md`。 |
+| `v1.9.1` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 41 项 / 8 分组热调与 `M22` `ApiHub` 拓扑不变。 |

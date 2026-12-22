@@ -301,7 +301,7 @@ if (Test-Path -LiteralPath $existingStop) {
 New-Item -ItemType Directory -Path $appDir -Force | Out-Null
 New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
 
-$copyDirs = @('core', 'handshake', 'ingress', 'station', 'ui', 'assets')
+$copyDirs = @('core', 'handshake', 'ingress', 'station', 'ui', 'assets', 'browser_extension')
 foreach ($d in $copyDirs) {
     $srcD = Join-Path $srcAppDir $d
     $dstD = Join-Path $appDir $d

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gemini PC Core Browser Bridge",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Lightweight Gold-route Chrome/Edge bridge for Gemini PC Core: Blue Tab-Group authorization, silent DOM control, and opt-in on-demand CDP.",
   "permissions": [
     "storage",

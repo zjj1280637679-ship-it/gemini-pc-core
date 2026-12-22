@@ -7551,8 +7551,10 @@ class TestPureSilverPurity(unittest.TestCase):
                 mock_cdp_http.server_close()
                 mock_cdp_ws.stop()
 
-        # 5. M33 MV3 extension bundle static checks + public proxy /api/browser 403
+        # 5. M33 MV3 extension bundle static checks + installer copy regression + public proxy /api/browser 403
         ext_dir = Path(__file__).resolve().parent.parent / "browser_extension"
+        inst_ps1 = (Path(__file__).resolve().parent.parent / "installer" / "install.ps1").read_text(encoding="utf-8")
+        self.assertIn("'browser_extension'", inst_ps1, "installer/install.ps1 MUST copy browser_extension into app/")
         mf = json.loads((ext_dir / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(mf.get("manifest_version"), 3)
         popup_html = (ext_dir / "popup.html").read_text(encoding="utf-8")
