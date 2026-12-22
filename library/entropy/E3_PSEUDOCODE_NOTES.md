@@ -10,7 +10,7 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.7.0`
+- `version`: `v1.8.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16, M24, M25`
 
@@ -143,7 +143,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.7.0`
+- `version`: `v1.8.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -224,9 +224,9 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.7.0`
+- `version`: `v1.8.0`
 - `outcomes`: `S1, S5`
-- `modules`: `M13, M17, M18, M19, M20`
+- `modules`: `M13, M17, M18, M19, M20, M26, M27, M28, M29`
 
 ```text
 ALGORITHM DetachedDesktopCarrierAnd3StepUX():
@@ -253,7 +253,13 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
   // 用户主权边界（v1.4.0 明确决策）：
   //   - 取消 Act(launch_app) 应用白名单与用户文件/目录业务黑名单；M13 仅守 OS 物理稳定与自身 state/ 控制面完整性（真单句柄 os.open+fstat、st_nlink==1、禁软链/重解析点/ADS/UNC/保留设备名/protected_dirs）；
   //   - 改由实时 agent_presence 原生托盘小弹窗报告（WS_EX_NOACTIVATE|WS_EX_TOPMOST，含「知道了 / 断开公网 / 关闭程序」三键）+ 控制台顶栏 #agent-presence-badge 交付人类主权！
-  serve_builtin_mcp(tools=[Info, Observe, FileRead, FileSearch, FileWrite, Shell, Act, FileTransfer], idempotency_cache=(128, 120s), files_api=True, protected_dirs=[state_dir + "/state"])
+  // 3. 银/金双轨电脑控制工位（默认 builtin，14 工具零第三方 pip 自足 = 银路线内置兜底层 M26/M27/M28 + 金路线本地 agy CLI 委派 M29）：
+  //    - 银路线无头基础：M26 (station/file_ops.py) 提供精确 FileEdit、多模式 FileSearch (files/text/symbols) 与 TxSnapshotStore 预写事务回滚 Rollback（写保护+路径防火墙全复核）；
+  //      M27 (station/shell_ops.py) 统一共享 Job Object 进程树与 RingBuffer，支撑同步/异步 Shell + ShellTask + ShellTaskKill；
+  //    - 银路线原生 GUI：M28 (station/desktop_ops.py) 提供单调 obs_epoch、多屏 DPI/资源/端口/进程诊断、无遮挡零 pip 纯标准库 PNG 截图、按需 .NET UIA 树、SendInput 键鼠/剪贴板与 <=15s 锁存看门狗（断连/退出自动释放）；
+  //    - 组合批处理：Batch 单次往返最多 20 步，支持 continue_on_error 与文件事务 auto_rollback（禁嵌套）；
+  //    - 金路线连接本地 Antigravity CLI：M29 (station/agy_cli.py) 通过 AgyDelegate (status/start/poll/list/cancel) 异步调用本地 agy -p --output-format stream-json，复用用户本机已安装的 Antigravity 插件与工具链，默认硬禁 --dangerously-skip-permissions（仅允许本机 M21 热调显式解锁）。
+  serve_builtin_mcp(tools=[Info, Observe, FileRead, FileEdit, FileSearch, FileWrite, Rollback, Shell, ShellTask, ShellTaskKill, Act, Batch, FileTransfer, AgyDelegate], idempotency_cache=(128, 120s), files_api=True, protected_dirs=[state_dir + "/state", state_dir + "/tx_history"])
 
   // 4. 严格三步极简 UI + Windows 默认语言对齐与持久化切换 + 配比器第 ③ 步诚实感知（F13）+ 静音双语托盘
   // 默认语言：M15 通过 Windows 原生 kernel32.GetUserDefaultUILanguage()（Primary LANGID 0x04 -> "zh"，其余 -> "en"）判定系统默认语言，
@@ -313,7 +319,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.7.0`
+- `version`: `v1.8.0`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -418,9 +424,9 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.7.0`
+- `version`: `v1.8.0`
 - `outcomes`: `S3, S4`
-- `modules`: `M01..M25`
+- `modules`: `M01..M29`
 
 ```text
 ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
@@ -462,7 +468,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.7.0`
+- `version`: `v1.8.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -663,3 +669,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.7.0` | `PS04` | 客户端 SDK 与邀请函适配 Dev Tunnels / zrok 跳过头 | `S1, S2, S3` | `M01`（`core/decision_kernel.py`）导出 `DEVTUNNEL_HOST_SUFFIXES` 与 `ZROK_HOST_SUFFIXES`；`M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.7.0"` 并严格按域名后缀附加 `X-Tunnel-Skip-AntiPhishing-Page: true` 与 `skip_zrok_interstitial: 1`；`M14`（`station/gemini_pc_adapter.py`）同步邀请函与引导加载器请求头。 |
 | `v1.7.0` | `PS05` | 人工批准闭世界扩编至 M01–M25（25 模块 / 33 文件） | `S3, S4` | 经用户明确批准（方案 A），闭世界注册表 `library/MODULE_REGISTRY.json` 正式扩编为 `M01–M25`（25 模块 / 33 文件），同步升级 `README.md`、`README.zh-CN.md`、`CHANGELOG.md`、`STATE.md`、`docs/INDEX.md`、`assets/architecture_hero.svg` 完整呈现 4 大第一梯队免费注册单线方案。 |
 | `v1.7.0` | `PS06` | ApiHub 接入 M24/M25 节点与关系边 | `S2, S3, S4, S5` | `M15`/`M22`（`core/api_hub.py`）将 `ingress.devtunnel`（`M24`）与 `ingress.zrok`（`M25`）纳入模块拓扑节点与契约边管理，保持 `M21` 34 项热调 Schema 不变。 |
+| `v1.8.0` | `PS01` | 断连释放锁存与 agy_cli 状态遥测 | `S2, S3, S4, S5` | `M15`（`server.py`）在 `stop_all_ingress()` 断连公网时联动释放 `M28` 全部键鼠锁存并在 `overview().station.agy_cli` 暴露零密钥本地 `agy` CLI 安装与运行任务摘要，保持 7 通道隔离与注册直连单线规则不变。 |
+| `v1.8.0` | `PS02` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M04` 透明流式反代、公网 `403`、单次票据会话与外部未鉴权上游闭拒边界不变，支撑 14 工具 MCP 透传与零依赖 PNG 截图包体受控在 `4 MiB` 限额内。 |
+| `v1.8.0` | `PS03` | 补全电脑控制银/金双轨模块 M26–M29 与 14 工具 | `S1, S5` | 经用户明确批准：将内置电脑控制按职责拆分为 4 个零第三方依赖正交模块——银路线无头基础 `M26`（`station/file_ops.py`：`FileEdit`、多模式 `FileSearch`、`TxSnapshotStore` 预写快照与 `Rollback`）、`M27`（`station/shell_ops.py`：共享 Job Object 与异步 `ShellTask`/`ShellTaskKill`）、银路线原生 GUI `M28`（`station/desktop_ops.py`：多屏 DPI/资源/端口/进程、无遮挡纯标准库 PNG 截图、按需 `.NET UIA`、键鼠/剪贴板与 `<=15s` 锁存看门狗），以及金路线 `M29`（`station/agy_cli.py`：`AgyDelegate` 异步调用本地 `agy -p --output-format stream-json` 复用用户本机 Antigravity 插件链）；`M13` 新增事务性 `Batch` 并统一在 `stop()` 清理锁存与后台任务；`M20`（`build_installer.ps1`）将 `M26–M29` 纳入打包白名单。 |
+| `v1.8.0` | `PS04` | 客户端 SDK 与技能文档适配 14 工具与只读幂等白名单 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.8.0"` 并将只读工具调用（`ShellTask`、`Rollback(list)`、`AgyDelegate(status/list/poll)`）纳入 `_is_idempotent_mcp_call()` 安全切线/回切集合；`M14`（`station/gemini_pc_adapter.py`）在鉴权后中英文技能文档同步展示银路线 13 工具与金路线 `AgyDelegate`。 |
+| `v1.8.0` | `PS05` | 人工批准闭世界扩编至 M01–M29（29 模块 / 37 文件） | `S3, S4` | 经用户明确批准，闭世界注册表 `library/MODULE_REGISTRY.json` 正式扩编为 `M01–M29`（29 模块 / 37 文件），同步升级 `README.md`、`README.zh-CN.md`、`CHANGELOG.md`、`STATE.md`、`docs/INDEX.md`、`assets/architecture_hero.svg` 完整呈现银/金双轨电脑控制能力。 |
+| `v1.8.0` | `PS06` | 热调扩至 37 项并注册 M26–M29 ApiHub 拓扑节点 | `S2, S3, S4, S5` | `M21`（`core/tuning.py`）在 `station` 分组新增 3 项热调参数（`station.agy_default_mode`、`station.agy_default_timeout_s`、`station.agy_allow_skip_permissions`，总计 37 项 / 7 分组）并增加 `agy_default_mode` 枚举不变量校验；`M15`/`M22`（`core/api_hub.py`）注册 `station.file_ops`/`shell_ops`/`desktop_ops`/`agy_cli` 节点与显式 `station_dispatch`/`tuning_push` 契约边。 |

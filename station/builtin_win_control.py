@@ -40,6 +40,20 @@ from typing import Any
 
 from core.config_redact import atomic_write_text
 from core.framing import STREAM_CHUNK_BYTES, read_bounded_body, send_json_framed
+from station.agy_cli import AgyCliManager
+from station.desktop_ops import DesktopController
+from station.file_ops import (
+    TxSnapshotStore,
+    execute_file_edit,
+    execute_file_search,
+    execute_rollback,
+)
+from station.shell_ops import (
+    ShellTaskManager,
+    close_handle as _win32_close_handle,
+    create_kill_on_close_job as _win32_create_kill_on_close_job,
+    run_shell_bounded as _run_shell_bounded,
+)
 
 def _read_version() -> str:
     vp = Path(__file__).resolve().parent.parent / "VERSION"
@@ -51,15 +65,42 @@ BUILTIN_VERSION = f"{_read_version()}-builtin"
 TOOLS_CATALOG: list[dict[str, Any]] = [
     {
         "name": "Info",
-        "description": "Read-only system summary: OS, hostname, desktop path, CPU/RAM, active window title.",
-        "inputSchema": {"type": "object", "properties": {}},
+        "description": (
+            "Read-only system summary: OS, hostname, desktop path, active window, and optional "
+            "monitors/DPI, CPU/RAM/disk resources, listening TCP ports, processes, and Antigravity CLI (agy) status."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "include_monitors": {"type": "boolean", "default": False},
+                "include_resources": {"type": "boolean", "default": False},
+                "include_ports": {"type": "boolean", "default": False},
+                "include_processes": {"type": "boolean", "default": False},
+                "include_agy": {"type": "boolean", "default": True},
+                "process_filter": {"type": "string"},
+                "limit": {"type": "integer", "default": 40},
+            },
+        },
     },
     {
         "name": "Observe",
-        "description": "Read-only list of visible top-level Windows desktop windows (title, PID, bounds) and foreground window.",
+        "description": (
+            "Read-only desktop perception with monotonic obs_epoch: visible top-level windows, "
+            "optional zero-pip PNG screenshot (PrintWindow occlusion-safe or screen/bbox), and optional .NET UIA tree."
+        ),
         "inputSchema": {
             "type": "object",
-            "properties": {"limit": {"type": "integer", "default": 25}},
+            "properties": {
+                "limit": {"type": "integer", "default": 25},
+                "include_screenshot": {"type": "boolean", "default": False},
+                "include_uia": {"type": "boolean", "default": False},
+                "hwnd": {"type": "integer"},
+                "title_contains": {"type": "string"},
+                "bbox": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "w": {"type": "integer"}, "h": {"type": "integer"}}},
+                "max_width": {"type": "integer", "default": 1280},
+                "max_depth": {"type": "integer", "default": 4},
+                "max_nodes": {"type": "integer", "default": 120},
+            },
         },
     },
     {
@@ -76,13 +117,51 @@ TOOLS_CATALOG: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "FileEdit",
+        "description": (
+            "Exact single or multi-block text replacement preserving original encoding & CRLF/LF, "
+            "with automatic pre-write atomic snapshot (tx_id) for Rollback."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "old_text": {"type": "string"},
+                "new_text": {"type": "string"},
+                "replace_all": {"type": "boolean", "default": False},
+                "edits": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "old_text": {"type": "string"},
+                            "new_text": {"type": "string"},
+                            "replace_all": {"type": "boolean", "default": False},
+                        },
+                        "required": ["old_text", "new_text"],
+                    },
+                },
+            },
+            "required": ["path"],
+        },
+    },
+    {
         "name": "FileSearch",
-        "description": "List or glob-search files inside a directory (bounded to 100 results).",
+        "description": (
+            "Multi-mode safe search inside a directory: mode='files' (glob listing, default), "
+            "mode='text' (literal/regex content grep), or mode='symbols' (Python AST & regex symbol index)."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "directory": {"type": "string"},
+                "mode": {"type": "string", "enum": ["files", "text", "symbols"], "default": "files"},
                 "pattern": {"type": "string", "default": "*"},
+                "query": {"type": "string"},
+                "regex": {"type": "boolean", "default": False},
+                "case_sensitive": {"type": "boolean", "default": False},
+                "context_lines": {"type": "integer", "default": 0},
+                "max_results": {"type": "integer", "default": 50},
                 "recursive": {"type": "boolean", "default": False},
             },
             "required": ["directory"],
@@ -90,7 +169,7 @@ TOOLS_CATALOG: list[dict[str, Any]] = [
     },
     {
         "name": "FileWrite",
-        "description": "Atomically write UTF-8 text to a local file (W1 reversible).",
+        "description": "Atomically write UTF-8 text to a local file with automatic pre-write snapshot (tx_id) for Rollback.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -101,31 +180,134 @@ TOOLS_CATALOG: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "Rollback",
+        "description": "List, undo, or clear pre-write atomic file snapshots captured by FileWrite, FileEdit, and Batch.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "op": {"type": "string", "enum": ["undo", "list", "clear"], "default": "undo"},
+                "tx_id": {"type": "string"},
+            },
+        },
+    },
+    {
         "name": "Shell",
-        "description": "Run a bounded non-interactive PowerShell command on this PC.",
+        "description": (
+            "Run a non-interactive PowerShell command on this PC: mode='sync' (bounded up to 60s, default) "
+            "or mode='async' (background Job-Object task polled via ShellTask / terminated via ShellTaskKill)."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "command": {"type": "string"},
+                "mode": {"type": "string", "enum": ["sync", "async"], "default": "sync"},
                 "cwd": {"type": "string"},
                 "timeout_s": {"type": "number", "default": 20},
+                "max_runtime_s": {"type": "number", "default": 3600},
             },
             "required": ["command"],
         },
     },
     {
-        "name": "Act",
-        "description": "Desktop actions: open_url (https/http only), focus_window (by title substring), or launch_app (any valid executable/app with optional args, shell=False).",
+        "name": "ShellTask",
+        "description": "Poll incremental stdout/stderr offsets or list background async Shell tasks (read-only).",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["open_url", "focus_window", "launch_app"]},
+                "op": {"type": "string", "enum": ["poll", "list"], "default": "poll"},
+                "task_id": {"type": "string"},
+                "since_offset": {"type": "integer"},
+                "since_stderr_offset": {"type": "integer"},
+                "max_bytes": {"type": "integer", "default": 24000},
+            },
+        },
+    },
+    {
+        "name": "ShellTaskKill",
+        "description": "Terminate a background async Shell task and its entire Windows process tree.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"task_id": {"type": "string"}},
+            "required": ["task_id"],
+        },
+    },
+    {
+        "name": "Act",
+        "description": (
+            "Desktop actions: open_url, focus_window, launch_app (shell=False), mouse (move/click/double_click/right_click/drag/wheel), "
+            "keyboard (Unicode text or hotkey chord), clipboard_get/clipboard_set, wait_window, sleep, and watchdog-guarded latches "
+            "(pointer_press/pointer_release/key_hold/key_release/release_all_latches)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "open_url",
+                        "focus_window",
+                        "launch_app",
+                        "mouse",
+                        "keyboard",
+                        "clipboard_get",
+                        "clipboard_set",
+                        "wait_window",
+                        "sleep",
+                        "pointer_press",
+                        "pointer_release",
+                        "key_hold",
+                        "key_release",
+                        "release_all_latches",
+                    ],
+                },
                 "url": {"type": "string"},
                 "title_contains": {"type": "string"},
+                "hwnd": {"type": "integer"},
                 "app": {"type": "string"},
                 "args": {"type": "array", "items": {"type": "string"}},
+                "op": {"type": "string"},
+                "button": {"type": "string", "enum": ["left", "right", "middle"]},
+                "x": {"type": "integer"},
+                "y": {"type": "integer"},
+                "to_x": {"type": "integer"},
+                "to_y": {"type": "integer"},
+                "steps": {"type": "integer"},
+                "clicks": {"type": "integer"},
+                "delta": {"type": "integer"},
+                "text": {"type": "string"},
+                "hotkey": {"type": "string"},
+                "key": {"type": "string"},
+                "ttl_s": {"type": "number", "default": 10},
+                "timeout_s": {"type": "number", "default": 10},
+                "ms": {"type": "integer", "default": 200},
             },
             "required": ["action"],
+        },
+    },
+    {
+        "name": "Batch",
+        "description": (
+            "Execute up to 20 tool steps sequentially in a single round-trip with optional "
+            "continue_on_error and transactional auto_rollback of prior file writes/edits on failure."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "steps": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "tool": {"type": "string"},
+                            "arguments": {"type": "object"},
+                        },
+                        "required": ["tool"],
+                    },
+                },
+                "continue_on_error": {"type": "boolean", "default": False},
+                "auto_rollback": {"type": "boolean", "default": False},
+            },
+            "required": ["steps"],
         },
     },
     {
@@ -153,269 +335,52 @@ TOOLS_CATALOG: list[dict[str, Any]] = [
             "required": ["op"],
         },
     },
+    {
+        "name": "AgyDelegate",
+        "description": (
+            "Gold PC Control route: delegate complex multi-step coding, desktop CUA, or browser workflows "
+            "to the user's locally installed Antigravity CLI (`agy -p --output-format stream-json`)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "op": {"type": "string", "enum": ["status", "start", "poll", "list", "cancel"], "default": "status"},
+                "prompt": {"type": "string"},
+                "cwd": {"type": "string"},
+                "add_dirs": {"type": "array", "items": {"type": "string"}},
+                "conversation_id": {"type": "string"},
+                "continue_last": {"type": "boolean", "default": False},
+                "mode": {"type": "string", "enum": ["accept-edits", "auto", "plan"]},
+                "model": {"type": "string"},
+                "effort": {"type": "string", "enum": ["low", "medium", "high", "xhigh", "max"]},
+                "timeout_s": {"type": "number"},
+                "sandbox": {"type": "boolean", "default": False},
+                "skip_permissions": {"type": "boolean", "default": False},
+                "task_id": {"type": "string"},
+                "since_offset": {"type": "integer"},
+                "since_event_seq": {"type": "integer"},
+                "max_bytes": {"type": "integer", "default": 24000},
+            },
+        },
+    },
 ]
+
+_DEFAULT_DESKTOP = DesktopController()
+_DEFAULT_SHELL_MANAGER = ShellTaskManager()
+_DEFAULT_AGY_MANAGER = AgyCliManager()
 
 
 def _win32_visible_windows(limit: int = 25) -> tuple[str, list[dict[str, Any]]]:
     """Enumerate visible top-level windows using native Windows user32.dll (zero pip deps)."""
-    if os.name != "nt":
-        return "", []
-    user32 = ctypes.WinDLL("user32", use_last_error=True)
-    user32.GetForegroundWindow.restype = ctypes.wintypes.HWND
-    user32.GetWindowTextLengthW.argtypes = [ctypes.wintypes.HWND]
-    user32.GetWindowTextLengthW.restype = ctypes.c_int
-    user32.GetWindowTextW.argtypes = [ctypes.wintypes.HWND, ctypes.c_wchar_p, ctypes.c_int]
-    user32.GetWindowTextW.restype = ctypes.c_int
-    user32.IsWindowVisible.argtypes = [ctypes.wintypes.HWND]
-    user32.IsWindowVisible.restype = ctypes.wintypes.BOOL
-    user32.GetWindowRect.argtypes = [ctypes.wintypes.HWND, ctypes.POINTER(ctypes.wintypes.RECT)]
-    user32.GetWindowRect.restype = ctypes.wintypes.BOOL
-    user32.GetWindowThreadProcessId.argtypes = [ctypes.wintypes.HWND, ctypes.POINTER(ctypes.wintypes.DWORD)]
-    user32.GetWindowThreadProcessId.restype = ctypes.wintypes.DWORD
-
-    def _title_of(hwnd: Any) -> str:
-        n = user32.GetWindowTextLengthW(hwnd)
-        if n <= 0:
-            return ""
-        buf = ctypes.create_unicode_buffer(n + 1)
-        user32.GetWindowTextW(hwnd, buf, n + 1)
-        return buf.value.strip()
-
-    fg_hwnd = user32.GetForegroundWindow()
-    fg_title = _title_of(fg_hwnd) if fg_hwnd else ""
-    results: list[dict[str, Any]] = []
-
-    enum_proc_t = ctypes.WINFUNCTYPE(ctypes.wintypes.BOOL, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
-
-    def _cb(hwnd: Any, _lparam: Any) -> bool:
-        if len(results) >= limit:
-            return False
-        if not user32.IsWindowVisible(hwnd):
-            return True
-        title = _title_of(hwnd)
-        if not title:
-            return True
-        rect = ctypes.wintypes.RECT()
-        user32.GetWindowRect(hwnd, ctypes.byref(rect))
-        pid = ctypes.wintypes.DWORD(0)
-        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-        w = max(0, int(rect.right - rect.left))
-        h = max(0, int(rect.bottom - rect.top))
-        if w < 10 or h < 10:
-            return True
-        results.append(
-            {
-                "hwnd": int(hwnd),
-                "pid": int(pid.value),
-                "title": title[:160],
-                "bounds": {"x": int(rect.left), "y": int(rect.top), "w": w, "h": h},
-                "foreground": bool(hwnd == fg_hwnd),
-            }
-        )
-        return True
-
-    user32.EnumWindows(enum_proc_t(_cb), 0)
-    return fg_title, results
+    return _DEFAULT_DESKTOP.visible_windows(limit=limit)
 
 
 def _win32_focus_window(title_contains: str) -> dict[str, Any]:
-    needle = (title_contains or "").strip().lower()
-    if not needle:
-        return {"ok": False, "error": "title_contains_required"}
-    if os.name != "nt":
-        return {"ok": False, "error": "windows_only"}
-    _, wins = _win32_visible_windows(limit=60)
-    match = next((w for w in wins if needle in w["title"].lower()), None)
-    if not match:
-        return {"ok": False, "error": f"window_not_found:{title_contains}"}
-    user32 = ctypes.WinDLL("user32", use_last_error=True)
-    hwnd = ctypes.wintypes.HWND(match["hwnd"])
-    user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-    user32.SetForegroundWindow(hwnd)
-    return {"ok": True, "focused": match["title"], "pid": match["pid"]}
+    return _DEFAULT_DESKTOP.focus_window(title_contains=title_contains)
 
 
 def _win32_screen_size() -> dict[str, int]:
-    if os.name != "nt":
-        return {"width": 0, "height": 0}
-    try:
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        return {"width": int(user32.GetSystemMetrics(0)), "height": int(user32.GetSystemMetrics(1))}
-    except Exception:
-        return {"width": 0, "height": 0}
-
-
-class _JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
-    _fields_ = [
-        ("PerProcessUserTimeLimit", ctypes.c_int64),
-        ("PerJobUserTimeLimit", ctypes.c_int64),
-        ("LimitFlags", ctypes.c_uint32),
-        ("MinimumWorkingSetSize", ctypes.c_size_t),
-        ("MaximumWorkingSetSize", ctypes.c_size_t),
-        ("ActiveProcessLimit", ctypes.c_uint32),
-        ("Affinity", ctypes.c_size_t),
-        ("PriorityClass", ctypes.c_uint32),
-        ("SchedulingClass", ctypes.c_uint32),
-    ]
-
-
-class _IO_COUNTERS(ctypes.Structure):
-    _fields_ = [
-        ("ReadOperationCount", ctypes.c_uint64),
-        ("WriteOperationCount", ctypes.c_uint64),
-        ("OtherOperationCount", ctypes.c_uint64),
-        ("ReadTransferCount", ctypes.c_uint64),
-        ("WriteTransferCount", ctypes.c_uint64),
-        ("OtherTransferCount", ctypes.c_uint64),
-    ]
-
-
-class _JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
-    _fields_ = [
-        ("BasicLimitInformation", _JOBOBJECT_BASIC_LIMIT_INFORMATION),
-        ("IoInfo", _IO_COUNTERS),
-        ("ProcessMemoryLimit", ctypes.c_size_t),
-        ("JobMemoryLimit", ctypes.c_size_t),
-        ("PeakProcessMemoryUsed", ctypes.c_size_t),
-        ("PeakJobMemoryUsed", ctypes.c_size_t),
-    ]
-
-
-def _win32_create_kill_on_close_job(proc_handle: int) -> int | None:
-    """Create a Windows Job Object with KILL_ON_JOB_CLOSE and assign the process to it."""
-    if os.name != "nt" or not proc_handle:
-        return None
-    try:
-        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
-        k32.CreateJobObjectW.restype = ctypes.wintypes.HANDLE
-        k32.SetInformationJobObject.argtypes = [
-            ctypes.wintypes.HANDLE,
-            ctypes.c_int,
-            ctypes.c_void_p,
-            ctypes.wintypes.DWORD,
-        ]
-        k32.SetInformationJobObject.restype = ctypes.wintypes.BOOL
-        k32.AssignProcessToJobObject.argtypes = [ctypes.wintypes.HANDLE, ctypes.wintypes.HANDLE]
-        k32.AssignProcessToJobObject.restype = ctypes.wintypes.BOOL
-        k32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
-        k32.CloseHandle.restype = ctypes.wintypes.BOOL
-
-        job = k32.CreateJobObjectW(None, None)
-        if not job:
-            return None
-        info = _JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
-        info.BasicLimitInformation.LimitFlags = 0x00002000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        ok_set = k32.SetInformationJobObject(
-            job,
-            9,  # JobObjectExtendedLimitInformation
-            ctypes.byref(info),
-            ctypes.sizeof(info),
-        )
-        if not ok_set or not k32.AssignProcessToJobObject(job, ctypes.wintypes.HANDLE(proc_handle)):
-            k32.CloseHandle(job)
-            return None
-        return int(job)
-    except Exception:
-        return None
-
-
-def _win32_close_handle(handle: int | None) -> None:
-    if os.name != "nt" or not handle:
-        return
-    try:
-        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        k32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
-        k32.CloseHandle.restype = ctypes.wintypes.BOOL
-        k32.CloseHandle(ctypes.wintypes.HANDLE(handle))
-    except Exception:
-        pass
-
-
-def _run_shell_bounded(argv: list[str], *, cwd: str | None, timeout_s: float) -> dict[str, Any]:
-    """Run a shell command with temp-file redirection + Win32 Job Object tree kill on timeout.
-
-    Avoids OS pipe inheritance deadlocks when a command spawns background child processes.
-    """
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    out_path = ""
-    err_path = ""
-    job_handle: int | None = None
-    proc: subprocess.Popen[Any] | None = None
-    try:
-        out_fd, out_path = tempfile.mkstemp(prefix="gpc_sh_out_", suffix=".tmp")
-        err_fd, err_path = tempfile.mkstemp(prefix="gpc_sh_err_", suffix=".tmp")
-        with os.fdopen(out_fd, "wb") as out_fp, os.fdopen(err_fd, "wb") as err_fp:
-            proc = subprocess.Popen(
-                argv,
-                cwd=cwd,
-                stdin=subprocess.DEVNULL,
-                stdout=out_fp,
-                stderr=err_fp,
-                creationflags=creationflags,
-            )
-            if os.name == "nt":
-                job_handle = _win32_create_kill_on_close_job(int(getattr(proc, "_handle", 0) or 0))
-            try:
-                rc = proc.wait(timeout=timeout_s)
-            except subprocess.TimeoutExpired:
-                if job_handle:
-                    _win32_close_handle(job_handle)
-                    job_handle = None
-                if os.name == "nt":
-                    try:
-                        subprocess.run(
-                            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                            capture_output=True,
-                            timeout=5,
-                            creationflags=creationflags,
-                        )
-                    except Exception:
-                        pass
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-                try:
-                    proc.wait(timeout=2)
-                except Exception:
-                    pass
-                return {"ok": False, "error": f"shell_timeout:{timeout_s}s"}
-
-        if job_handle:
-            _win32_close_handle(job_handle)
-            job_handle = None
-
-        stdout_text = ""
-        stderr_text = ""
-        try:
-            with open(out_path, "rb") as fp:
-                stdout_text = fp.read(65536).decode("utf-8", "replace")
-        except OSError:
-            pass
-        try:
-            with open(err_path, "rb") as fp:
-                stderr_text = fp.read(65536).decode("utf-8", "replace")
-        except OSError:
-            pass
-        return {
-            "ok": rc == 0,
-            "exit_code": int(rc),
-            "stdout": stdout_text[:24000],
-            "stderr": stderr_text[:8000],
-        }
-    except Exception as exc:
-        return {"ok": False, "error": f"shell_error:{type(exc).__name__}:{exc}"}
-    finally:
-        if job_handle:
-            _win32_close_handle(job_handle)
-        for p_tmp in (out_path, err_path):
-            if p_tmp:
-                try:
-                    if os.path.exists(p_tmp):
-                        os.unlink(p_tmp)
-                except OSError:
-                    pass
+    return _DEFAULT_DESKTOP.screen_size()
 
 
 def execute_builtin_tool(
@@ -423,14 +388,21 @@ def execute_builtin_tool(
     arguments: dict[str, Any],
     *,
     file_manager: BuiltinFileTransferManager | None = None,
+    snapshot_store: TxSnapshotStore | None = None,
+    shell_manager: ShellTaskManager | None = None,
+    desktop: DesktopController | None = None,
+    agy_manager: AgyCliManager | None = None,
 ) -> dict[str, Any]:
     """Execute one built-in native Windows tool cleanly and safely."""
     args = arguments if isinstance(arguments, dict) else {}
+    desk = desktop if desktop is not None else _DEFAULT_DESKTOP
+    sh_mgr = shell_manager if shell_manager is not None else _DEFAULT_SHELL_MANAGER
+    agy_mgr = agy_manager if agy_manager is not None else _DEFAULT_AGY_MANAGER
 
     if name == "Info":
-        fg_title, wins = _win32_visible_windows(limit=10)
-        desktop = str(Path.home() / "Desktop")
-        return {
+        fg_title, wins = desk.visible_windows(limit=10)
+        desktop_dir = str(Path.home() / "Desktop")
+        info_out: dict[str, Any] = {
             "ok": True,
             "engine": "gemini-pc-core-builtin",
             "version": BUILTIN_VERSION,
@@ -439,24 +411,89 @@ def execute_builtin_tool(
             "python": platform.python_version(),
             "cwd": os.getcwd(),
             "home": str(Path.home()),
-            "desktop": desktop,
-            "screen": _win32_screen_size(),
+            "desktop": desktop_dir,
+            "screen": desk.screen_size(),
             "foreground_window": fg_title,
             "visible_windows_sample": len(wins),
         }
+        if bool(args.get("include_monitors", False)):
+            info_out["monitors"] = desk.list_monitors()
+        if bool(args.get("include_resources", False)):
+            info_out["resources"] = desk.get_system_resources()
+        if bool(args.get("include_ports", False)):
+            info_out["listening_ports"] = desk.list_listening_ports(limit=int(args.get("limit") or 40))
+        if bool(args.get("include_processes", False)):
+            info_out["processes"] = desk.list_processes(
+                filter_text=str(args.get("process_filter") or ""),
+                limit=int(args.get("limit") or 40),
+            )
+        if bool(args.get("include_agy", True)):
+            agy_st = agy_mgr.status()
+            info_out["agy_cli"] = {
+                "installed": agy_st.get("installed", False),
+                "version": agy_st.get("version", ""),
+                "default_mode": agy_st.get("default_mode", "accept-edits"),
+                "active_tasks": agy_st.get("active_tasks", 0),
+            }
+        return info_out
 
     if name == "Observe":
         lim = max(1, min(60, int(args.get("limit") or 25)))
-        fg, wins = _win32_visible_windows(limit=lim)
-        return {
+        fg, wins = desk.visible_windows(limit=lim)
+        obs_out: dict[str, Any] = {
             "ok": True,
-            "screen": _win32_screen_size(),
+            "obs_epoch": desk.next_obs_epoch(),
+            "screen": desk.screen_size(),
             "foreground_window": fg,
             "windows": wins,
             "untrusted_ui_content": True,
         }
+        if bool(args.get("include_screenshot", False)):
+            shot = desk.capture_screenshot(
+                hwnd=int(args["hwnd"]) if args.get("hwnd") is not None else None,
+                title_contains=str(args.get("title_contains") or "") or None,
+                bbox=args.get("bbox"),
+                max_width=int(args.get("max_width") or 1280),
+            )
+            obs_out["screenshot"] = shot
+            if shot.get("ok") and shot.get("obs_epoch"):
+                obs_out["obs_epoch"] = shot["obs_epoch"]
+        if bool(args.get("include_uia", False)):
+            uia = desk.dump_uia_tree(
+                hwnd=int(args["hwnd"]) if args.get("hwnd") is not None else None,
+                title_contains=str(args.get("title_contains") or "") or None,
+                max_depth=int(args.get("max_depth") or 4),
+                max_nodes=int(args.get("max_nodes") or 120),
+            )
+            obs_out["uia"] = uia
+            if uia.get("ok") and uia.get("obs_epoch"):
+                obs_out["obs_epoch"] = uia["obs_epoch"]
+        return obs_out
 
     fm = file_manager if file_manager is not None else BuiltinFileTransferManager()
+
+    def _validate_file_for_ops(raw_path: str, *, must_exist: bool = False, allow_relative: bool = True) -> Path:
+        return _validate_safe_file_path(
+            raw_path,
+            protected_dirs=fm.protected_dirs,
+            must_exist=must_exist,
+            block_workspace_secrets=False,
+            allow_relative=allow_relative,
+        )
+
+    def _validate_dir_for_ops(raw_dir: str, *, allow_relative: bool = True) -> Path:
+        return _validate_safe_dir_path(
+            raw_dir,
+            protected_dirs=fm.protected_dirs,
+            allow_relative=allow_relative,
+        )
+
+    def _check_write_for_ops(target: Path) -> None:
+        _check_write_protection(
+            target,
+            write_protected_dirs=fm.write_protected_dirs,
+            write_protected_files=fm.write_protected_files,
+        )
 
     if name == "FileRead":
         raw_p = str(args.get("path") or "").strip("\r\n")
@@ -554,61 +591,33 @@ def execute_builtin_tool(
             "content": text,
         }
 
+    if name == "FileEdit":
+        return execute_file_edit(
+            args,
+            validator_fn=_validate_file_for_ops,
+            write_check_fn=_check_write_for_ops,
+            snapshot_store=snapshot_store,
+        )
+
     if name == "FileSearch":
-        raw_d = str(args.get("directory") or "").strip("\r\n")
-        if not raw_d or not raw_d.strip():
-            return {"ok": False, "error": "directory_required"}
-        try:
-            d = _validate_safe_dir_path(raw_d, protected_dirs=fm.protected_dirs, allow_relative=True)
-        except (FileNotFoundError, PermissionError, ValueError) as exc:
-            return {"ok": False, "error": str(exc)}
-        pat = str(args.get("pattern") or "*").strip() or "*"
-        pat_parts = re.split(r"[\\/]+", pat)
-        if pat.startswith(("/", "\\")) or ":" in pat or ".." in pat_parts:
-            return {"ok": False, "error": "invalid_search_pattern"}
-        rec = bool(args.get("recursive", False))
-        it = d.rglob(pat) if rec else d.glob(pat)
-        items: list[dict[str, Any]] = []
-        try:
-            for entry in it:
-                if len(items) >= 100:
-                    break
-                if not _is_under_dir(entry, d):
-                    continue
-                if not _is_safe_search_entry(entry, protected_dirs=fm.protected_dirs, block_workspace_secrets=False):
-                    continue
-                try:
-                    st = entry.stat()
-                    items.append(
-                        {
-                            "path": str(entry),
-                            "is_dir": entry.is_dir(),
-                            "size": int(st.st_size) if entry.is_file() else 0,
-                        }
-                    )
-                except OSError:
-                    continue
-        except OSError:
-            pass
-        return {"ok": True, "directory": str(d.resolve()), "count": len(items), "items": items}
+        return execute_file_search(
+            args,
+            dir_validator_fn=_validate_dir_for_ops,
+            safe_entry_fn=lambda entry: _is_safe_search_entry(
+                entry,
+                protected_dirs=fm.protected_dirs,
+                block_workspace_secrets=False,
+            ),
+            is_under_dir_fn=_is_under_dir,
+        )
 
     if name == "FileWrite":
         raw_p = str(args.get("path") or "").strip("\r\n")
         if not raw_p or not raw_p.strip():
             return {"ok": False, "error": "path_required"}
         try:
-            p = _validate_safe_file_path(
-                raw_p,
-                protected_dirs=fm.protected_dirs,
-                must_exist=False,
-                block_workspace_secrets=False,
-                allow_relative=True,
-            )
-            _check_write_protection(
-                p,
-                write_protected_dirs=fm.write_protected_dirs,
-                write_protected_files=fm.write_protected_files,
-            )
+            p = _validate_file_for_ops(raw_p, must_exist=False, allow_relative=True)
+            _check_write_for_ops(p)
             if p.exists():
                 if p.is_dir():
                     return {"ok": False, "error": "is_directory"}
@@ -620,21 +629,60 @@ def execute_builtin_tool(
         except OSError as exc:
             return {"ok": False, "error": f"write_check_failed:{exc}"}
         content = str(args.get("content") if args.get("content") is not None else "")
-        atomic_write_text(p, content)
-        return {"ok": True, "path": str(p.resolve()), "bytes_written": len(content.encode("utf-8"))}
+        tx_id: str | None = None
+        if snapshot_store is not None:
+            with snapshot_store.ambient_tx(f"FileWrite:{p.name}") as (tx, owned):
+                tx.snapshot_before_write(p)
+                atomic_write_text(p, content)
+                tx_id = tx.commit() if owned else tx.tx_id
+        else:
+            atomic_write_text(p, content)
+        res_fw: dict[str, Any] = {
+            "ok": True,
+            "path": str(p.resolve()),
+            "bytes_written": len(content.encode("utf-8")),
+        }
+        if tx_id:
+            res_fw["tx_id"] = tx_id
+        return res_fw
+
+    if name == "Rollback":
+        return execute_rollback(
+            args,
+            snapshot_store=snapshot_store,
+            validator_fn=_validate_file_for_ops,
+            write_check_fn=_check_write_for_ops,
+        )
 
     if name == "Shell":
         cmd = str(args.get("command") or "").strip()
         if not cmd:
             return {"ok": False, "error": "command_required"}
-        timeout_s = max(1.0, min(60.0, float(args.get("timeout_s") or 20.0)))
+        sh_mode = str(args.get("mode") or "sync").strip().lower()
         cwd = str(args.get("cwd") or "").strip() or str(_default_work_dir())
-        ps_exe = shutil.which("powershell") or "powershell.exe"
-        return _run_shell_bounded(
-            [ps_exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cmd],
-            cwd=cwd,
-            timeout_s=timeout_s,
-        )
+        if sh_mode == "async":
+            max_rt = float(args.get("max_runtime_s") or 3600.0)
+            return sh_mgr.start_async(cmd, cwd=cwd, max_runtime_s=max_rt)
+        if sh_mode not in ("", "sync"):
+            return {"ok": False, "error": f"unknown_shell_mode:{sh_mode}"}
+        timeout_s = max(1.0, min(60.0, float(args.get("timeout_s") or 20.0)))
+        return sh_mgr.run_sync(cmd, cwd=cwd, timeout_s=timeout_s)
+
+    if name == "ShellTask":
+        op = str(args.get("op") or "poll").strip().lower()
+        if op == "list":
+            return sh_mgr.list_tasks()
+        if op == "poll":
+            return sh_mgr.poll(
+                str(args.get("task_id") or ""),
+                since_offset=int(args["since_offset"]) if args.get("since_offset") is not None else None,
+                since_stderr_offset=int(args["since_stderr_offset"]) if args.get("since_stderr_offset") is not None else None,
+                max_bytes=int(args.get("max_bytes") or 24000),
+            )
+        return {"ok": False, "error": f"unknown_shell_task_op:{op}"}
+
+    if name == "ShellTaskKill":
+        return sh_mgr.kill(str(args.get("task_id") or ""))
 
     if name == "Act":
         act = str(args.get("action") or "").strip().lower()
@@ -646,7 +694,10 @@ def execute_builtin_tool(
             webbrowser.open(url)
             return {"ok": True, "opened_url": url}
         if act == "focus_window":
-            return _win32_focus_window(str(args.get("title_contains") or ""))
+            return desk.focus_window(
+                title_contains=str(args.get("title_contains") or "") or None,
+                hwnd=int(args["hwnd"]) if args.get("hwnd") is not None else None,
+            )
         if act == "launch_app":
             raw_app = str(args.get("app") or "").strip()
             if not raw_app or any(ord(ch) < 32 or ord(ch) == 127 for ch in raw_app):
@@ -673,7 +724,144 @@ def execute_builtin_tool(
                 }
             except Exception as exc:
                 return {"ok": False, "error": f"launch_failed:{type(exc).__name__}:{exc}"}
+        if act == "mouse":
+            return desk.mouse_action(args)
+        if act == "keyboard":
+            return desk.keyboard_action(args)
+        if act == "clipboard_get":
+            return desk.clipboard_get()
+        if act == "clipboard_set":
+            if "text" not in args:
+                return {"ok": False, "error": "text_required"}
+            return desk.clipboard_set(str(args.get("text") or ""))
+        if act == "wait_window":
+            return desk.wait_window(
+                title_contains=str(args.get("title_contains") or ""),
+                timeout_s=float(args.get("timeout_s") or 10.0),
+            )
+        if act == "sleep":
+            ms = max(0, min(10000, int(args.get("ms") or 200)))
+            time.sleep(ms / 1000.0)
+            return {"ok": True, "action": "sleep", "slept_ms": ms}
+        if act == "pointer_press":
+            return desk.pointer_press(
+                button=str(args.get("button") or "left"),
+                x=int(args["x"]) if args.get("x") is not None else None,
+                y=int(args["y"]) if args.get("y") is not None else None,
+                ttl_s=float(args.get("ttl_s") or 10.0),
+            )
+        if act == "pointer_release":
+            return desk.pointer_release(
+                button=str(args.get("button") or "left"),
+                x=int(args["x"]) if args.get("x") is not None else None,
+                y=int(args["y"]) if args.get("y") is not None else None,
+            )
+        if act == "key_hold":
+            return desk.key_hold(key=str(args.get("key") or ""), ttl_s=float(args.get("ttl_s") or 10.0))
+        if act == "key_release":
+            return desk.key_release(key=str(args.get("key") or ""))
+        if act == "release_all_latches":
+            return desk.release_all_latches()
         return {"ok": False, "error": f"unknown_act:{act}"}
+
+    if name == "Batch":
+        steps = args.get("steps")
+        if not isinstance(steps, list) or not steps:
+            return {"ok": False, "error": "steps_required"}
+        if len(steps) > 20:
+            return {"ok": False, "error": "batch_too_many_steps:max=20"}
+        continue_on_error = bool(args.get("continue_on_error", False))
+        auto_rollback = bool(args.get("auto_rollback", False))
+        results: list[dict[str, Any]] = []
+        failed_idx: int | None = None
+
+        def _run_steps() -> None:
+            nonlocal failed_idx
+            for idx, st_item in enumerate(steps):
+                if not isinstance(st_item, dict):
+                    res_s: dict[str, Any] = {"ok": False, "error": "invalid_step_object"}
+                    results.append({"step": idx, "tool": "", "result": res_s})
+                    failed_idx = idx
+                    if not continue_on_error:
+                        break
+                    continue
+                st_tool = str(st_item.get("tool") or st_item.get("name") or "").strip()
+                st_args = st_item.get("arguments") if isinstance(st_item.get("arguments"), dict) else {}
+                if st_tool == "Batch":
+                    res_s = {"ok": False, "error": "nested_batch_forbidden"}
+                else:
+                    res_s = execute_builtin_tool(
+                        st_tool,
+                        st_args,
+                        file_manager=fm,
+                        snapshot_store=snapshot_store,
+                        shell_manager=sh_mgr,
+                        desktop=desk,
+                        agy_manager=agy_mgr,
+                    )
+                results.append({"step": idx, "tool": st_tool, "result": res_s})
+                if not res_s.get("ok"):
+                    if failed_idx is None:
+                        failed_idx = idx
+                    if not continue_on_error:
+                        break
+
+        if snapshot_store is not None:
+            with snapshot_store.ambient_tx("Batch") as (tx, owned):
+                _run_steps()
+                if failed_idx is not None and auto_rollback and owned:
+                    rb = tx.rollback(validator_fn=_validate_file_for_ops, write_check_fn=_check_write_for_ops)
+                    return {
+                        "ok": False,
+                        "failed_step": failed_idx,
+                        "rolled_back": True,
+                        "rollback": rb,
+                        "results": results,
+                    }
+                tx_id = tx.commit() if owned else tx.tx_id
+            out_b: dict[str, Any] = {
+                "ok": failed_idx is None,
+                "steps_executed": len(results),
+                "results": results,
+            }
+            if failed_idx is not None:
+                out_b["failed_step"] = failed_idx
+            if tx_id:
+                out_b["tx_id"] = tx_id
+            return out_b
+
+        _run_steps()
+        out_plain: dict[str, Any] = {
+            "ok": failed_idx is None,
+            "steps_executed": len(results),
+            "results": results,
+        }
+        if failed_idx is not None:
+            out_plain["failed_step"] = failed_idx
+        return out_plain
+
+    if name == "AgyDelegate":
+        op = str(args.get("op") or "status").strip().lower()
+        if op == "status":
+            return agy_mgr.status()
+        if op == "list":
+            return agy_mgr.list_tasks()
+        if op == "start":
+            return agy_mgr.start(
+                args,
+                default_cwd=str(_default_work_dir()),
+                dir_validator_fn=_validate_dir_for_ops,
+            )
+        if op == "poll":
+            return agy_mgr.poll(
+                str(args.get("task_id") or ""),
+                since_offset=int(args["since_offset"]) if args.get("since_offset") is not None else None,
+                since_event_seq=int(args["since_event_seq"]) if args.get("since_event_seq") is not None else None,
+                max_bytes=int(args.get("max_bytes") or 24000),
+            )
+        if op == "cancel":
+            return agy_mgr.cancel(str(args.get("task_id") or ""))
+        return {"ok": False, "error": f"unknown_agy_op:{op}"}
 
     if name == "FileTransfer":
         op = str(args.get("op") or "").strip().lower()
@@ -1596,15 +1784,26 @@ class BuiltinWindowsMcpServer:
         self.idem_ttl_s: float = 120.0
         self.idem_max_entries: int = 128
         self.idem_wait_s: float = 15.0
+        tx_hist_dir = (
+            Path(staging_dir).parent / "tx_history"
+            if staging_dir
+            else Path(tempfile.gettempdir()) / "gemini_pc_core_tx_history"
+        )
+        eff_protected = list(protected_dirs or [])
+        eff_protected.append(tx_hist_dir)
         self.file_transfer = BuiltinFileTransferManager(
             staging_dir=staging_dir,
-            protected_dirs=protected_dirs,
+            protected_dirs=eff_protected,
             write_protected_dirs=write_protected_dirs,
             write_protected_files=write_protected_files,
         )
+        self.snapshot_store = TxSnapshotStore(tx_hist_dir)
+        self.shell_manager = ShellTaskManager()
+        self.desktop = DesktopController()
+        self.agy_manager = AgyCliManager()
 
     def apply_tuning(self, values: dict[str, Any]) -> None:
-        """Hot-apply bounded station idempotency & file transfer limits."""
+        """Hot-apply bounded station idempotency, file transfer & Gold agy CLI limits."""
         if "station.idempotency_ttl_s" in values:
             self.idem_ttl_s = max(10.0, float(values["station.idempotency_ttl_s"]))
         if "station.idempotency_max_entries" in values:
@@ -1622,6 +1821,7 @@ class BuiltinWindowsMcpServer:
         if "proxy.upload_max_body_mib" in values:
             upload_mib = max(2.0, min(64.0, float(values["proxy.upload_max_body_mib"])))
             self.file_transfer.max_chunk_bytes = max(65536, int(upload_mib * 1024 * 1024) - 65536)
+        self.agy_manager.apply_tuning(values)
 
     @property
     def access_token(self) -> str:
@@ -1686,6 +1886,18 @@ class BuiltinWindowsMcpServer:
         return self.port
 
     def stop(self) -> None:
+        try:
+            self.desktop.release_all_latches()
+        except Exception:
+            pass
+        try:
+            self.shell_manager.kill_all()
+        except Exception:
+            pass
+        try:
+            self.agy_manager.cancel_all()
+        except Exception:
+            pass
         if self._httpd is not None:
             try:
                 self._httpd.shutdown()
@@ -1725,6 +1937,7 @@ class BuiltinWindowsMcpServer:
         raw_query = parsed_req.query or ""
 
         if method == "GET" and path == "/health":
+            agy_st = self.agy_manager.status()
             send_json_framed(
                 handler,
                 200,
@@ -1732,7 +1945,12 @@ class BuiltinWindowsMcpServer:
                     "ok": True,
                     "version": BUILTIN_VERSION,
                     "engine": "builtin_native_windows",
-                    "subsystems": {"desktop": {"ok": True}, "files": {"ok": True}, "shell": {"ok": True}},
+                    "subsystems": {
+                        "desktop": {"ok": True},
+                        "files": {"ok": True},
+                        "shell": {"ok": True},
+                        "agy": {"ok": True, "installed": bool(agy_st.get("installed"))},
+                    },
                 },
                 drain_before_send=True,
             )
@@ -1878,7 +2096,15 @@ class BuiltinWindowsMcpServer:
                     else ""
                 )
                 if not valid_idem:
-                    out = execute_builtin_tool(tname, targs, file_manager=self.file_transfer)
+                    out = execute_builtin_tool(
+                        tname,
+                        targs,
+                        file_manager=self.file_transfer,
+                        snapshot_store=self.snapshot_store,
+                        shell_manager=self.shell_manager,
+                        desktop=self.desktop,
+                        agy_manager=self.agy_manager,
+                    )
                     send_json_framed(
                         handler,
                         200,
@@ -1982,7 +2208,15 @@ class BuiltinWindowsMcpServer:
 
                 assert entry is not None
                 try:
-                    out = execute_builtin_tool(tname, targs, file_manager=self.file_transfer)
+                    out = execute_builtin_tool(
+                        tname,
+                        targs,
+                        file_manager=self.file_transfer,
+                        snapshot_store=self.snapshot_store,
+                        shell_manager=self.shell_manager,
+                        desktop=self.desktop,
+                        agy_manager=self.agy_manager,
+                    )
                 except Exception:
                     with self._idem_lock:
                         if self._idem_cache.get(idem_cache_key) is entry:

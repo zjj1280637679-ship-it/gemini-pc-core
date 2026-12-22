@@ -26,7 +26,7 @@
 Every release is automatically tested and packaged by GitHub Actions on `windows-latest` with SHA-256 checksums:
 
 - **[Open GitHub Releases Page (Latest)](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)**
-- **Recommended for most Windows users**: Download [**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe) (`~345 KB`, single-file installer, no admin/UAC prompt; automatically downloads official embedded Python 3.12 if Python 3.10+ is missing).
+- **Recommended for most Windows users**: Download [**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe) (`~395 KB`, single-file installer, no admin/UAC prompt; automatically downloads official embedded Python 3.12 if Python 3.10+ is missing).
 - **Verify integrity**: Compare against [**`SHA256SUMS.txt`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/SHA256SUMS.txt) or run `.\GeminiPCCore_Setup.exe --verify-only`.
 
 ---
@@ -44,18 +44,27 @@ Every release is automatically tested and packaged by GitHub Actions on `windows
 2. **Connect** — Open the local control panel from the Desktop icon or system tray and click **Connect** to open a temporary public endpoint.
 3. **Copy Invitation** — Click **Copy Invitation for Gemini** and paste it into your cloud Gemini chat. When finished, click **Disconnect**.
 
-### Built-in Windows Tools
+### PC Control Capabilities (Built-in Fallback + Optional Antigravity CLI)
 
-Gemini PC Core includes a self-contained local MCP server (Python standard library only, no Node.js or external `pip` packages) exposing 8 tools:
+Gemini PC Core includes a self-contained local MCP server (Python standard library only — no Node.js, Pillow, or external `pip` packages) exposing **14 tools** across two clean tiers:
+
+1. **Built-in Native Windows Fallback (13 tools, zero external setup)**:
 
 | Tool | Purpose |
 | :--- | :--- |
-| `Info` | System summary, screen size, foreground window, and working directory |
-| `Observe` | Inspect visible desktop windows |
-| `FileRead` / `FileWrite` / `FileSearch` | Read, write, and search local files (protecting the app's own state and installed files) |
+| `Info` | System summary, screen size, foreground window, plus optional multi-monitor DPI, CPU/RAM/disk resources, listening TCP ports, processes, and local `agy` status |
+| `Observe` | Visible desktop windows with monotonic `obs_epoch`, optional occlusion-safe zero-dependency PNG screenshots (`PrintWindow` / screen crop), and on-demand `.NET UIA` accessibility trees |
+| `FileRead` / `FileEdit` / `FileWrite` | Read files, apply exact single/multi-block text edits (preserving encoding and CRLF/LF), or write files atomically — every edit/write automatically captures a pre-write snapshot |
+| `FileSearch` | Glob file listing (`files`), regex/literal content grep (`text`), and Python AST / regex symbol indexing (`symbols`) |
+| `Rollback` | List, undo, or clear pre-write atomic file snapshots captured by `FileWrite`, `FileEdit`, and `Batch` |
 | `FileTransfer` | Chunked large-file upload and resumable download with SHA-256 verification |
-| `Shell` | Run local PowerShell commands with bounded timeouts |
-| `Act` | Basic window and desktop interaction |
+| `Shell` / `ShellTask` / `ShellTaskKill` | Run bounded synchronous PowerShell commands or long background tasks with Windows Job Object process-tree cleanup and incremental output polling |
+| `Act` | Window focus, app launch (`shell=False`), mouse clicks/drags/wheel, Unicode typing/hotkeys, clipboard read/write, window wait, and watchdog-guarded latches (auto-released within 15s and on Disconnect) |
+| `Batch` | Execute up to 20 sequential tool steps in one round-trip with optional transactional `auto_rollback` on failure |
+
+2. **Optional Local Antigravity CLI Route (`AgyDelegate`)**:
+   - If you have the **Antigravity CLI (`agy`)** installed locally, cloud Gemini can call `AgyDelegate` (`status` / `start` / `poll` / `list` / `cancel`) to delegate complex multi-step engineering, desktop automation, or browser tasks directly to your local `agy` agent — reusing all plugins and skills you already installed locally without duplicating them inside Gemini PC Core.
+   - Local safety guard: skipping permissions is blocked by default and can only be unlocked explicitly in local Advanced Settings.
 
 ---
 

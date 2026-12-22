@@ -1,5 +1,16 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.8.0] - 2026-12-22
+
+### Added & Improved
+- **补全电脑控制双轨体系（内置零依赖兜底层 + 本地 Antigravity CLI 进阶委派，共 14 个 MCP 工具）**：
+  - **文件精确编辑、多模式检索与事务回滚（`station/file_ops.py` · `M26`）**：新增 `FileEdit`（单处/多块精确替换，自动保留 UTF-8/UTF-8-BOM/GB18030 编码与 CRLF/LF 换行）、`FileSearch` 升级支持 `mode="files"`（通配符）、`mode="text"`（正则/字面正文搜索）与 `mode="symbols"`（Python AST 与多语言符号索引），以及预写原子快照与 `Rollback`（`list` / `undo` / `clear`，回滚目标同样经路径防火墙与写保护复核）。
+  - **共享 Job Object 与异步长命令池（`station/shell_ops.py` · `M27`）**：`Shell` 支持 `mode="sync"` 与 `mode="async"` 后台任务，配套 `ShellTask`（按 `since_offset` / `since_stderr_offset` 增量轮询与任务列表）与 `ShellTaskKill`（Job Object 整棵进程树终止）。
+  - **原生 Windows 视觉、UIA 与键鼠看门狗（`station/desktop_ops.py` · `M28`）**：`Info` 支持按需查询多屏 DPI、CPU/内存/磁盘、TCP 监听端口、进程与本地 `agy` 状态；`Observe` 返回单调 `obs_epoch` 并支持零 `pip` 纯标准库 PNG 截图（`PrintWindow` 无遮挡单窗或屏幕区域裁剪，自动控体积在 4 MiB 限额内）与按需 `.NET UIA` 控件树；`Act` 补齐鼠标点击/拖拽/滚轮、Unicode 文本与组合键、剪贴板读写、窗口等待，以及带 15 秒自动释放看门狗的按住/松开锁存（公网断连与退出时同步全量释放）。
+  - **单往返事务批处理（`Batch`）**：支持一次调用顺序执行最多 20 个步骤，并支持失败自动文件事务回滚（`auto_rollback`）。
+  - **进阶路线：本地 Antigravity CLI 异步委派（`station/agy_cli.py` · `M29`）**：新增 `AgyDelegate`（`status` / `start` / `poll` / `list` / `cancel`），通过 `agy -p --output-format stream-json` 异步调用本机已安装的 Antigravity CLI，直接复用用户本机已安装的插件、桌面控制与浏览器能力而不重复造轮子；默认禁用 `--dangerously-skip-permissions`，仅允许在本机热调参数中显式开启。
+  - **热调与拓扑扩展**：运行期热调参数扩至 37 项（新增 `station.agy_default_mode` / `station.agy_default_timeout_s` / `station.agy_allow_skip_permissions`），`ApiHub` 同步注册 `M26–M29` 模块节点与契约边；客户端 SDK 同步升至 `1.8.0` 并将只读查询操作纳入安全切线集合。
+
 ## [1.7.0] - 2026-12-22
 
 ### Added & Improved

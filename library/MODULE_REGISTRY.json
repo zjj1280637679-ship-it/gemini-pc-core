@@ -1,6 +1,6 @@
 {
   "schema": "closed-world-module-registry/v1.0",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "pseudocode_spec": "library/entropy/E3_PSEUDOCODE_NOTES.md",
   "expected_outcomes_spec": "library/LIBRARY_PPT.md",
   "covered_roots": [
@@ -46,7 +46,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -64,7 +64,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -82,7 +82,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -100,7 +100,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S3"
       ],
@@ -118,7 +118,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -136,7 +136,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2"
       ],
@@ -153,7 +153,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -172,7 +172,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2"
       ],
@@ -189,7 +189,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2"
       ],
@@ -206,7 +206,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -224,7 +224,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2"
       ],
@@ -241,7 +241,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -259,7 +259,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -267,7 +267,7 @@
       "pseudocode_refs": [
         "PS03"
       ],
-      "rationale": "Self-sufficient pure-stdlib Windows PC control MCP server (BUILTIN_VERSION sourced dynamically from VERSION) with 8 tools (Info/Observe/FileRead/FileSearch/FileWrite/Shell/Act/FileTransfer): per v1.4.0 user decision, removes Act(launch_app) app whitelist and user file/directory business blacklists in favor of OS physical stability & self-protection (protected_dirs / state/ control-plane integrity) paired with native Agent Entry popup + one-click disconnect/stop sovereignty; defaults relative paths and Shell cwd to Path.home() (_default_work_dir), separates orthogonal write_protected_dirs/write_protected_files (installed app/ write-protection while preserving read diagnostics) from read+write protected_dirs, expands Windows 8.3 short paths via deepest existing ancestor (_win32_long_path) even for not-yet-created files, hardens Shell timeout with Windows Job Object process-tree kill, cross-tunnel X-Idempotency-Key deduplication with payload-fingerprint 409 mismatch guard, bounded _sessions cleanup, exact-offset SHA-256 verified idempotent upload_chunk replay (200 idempotent_replay=True on identical bytes, 409 chunk_retry_mismatch on mismatch) across HTTP and MCP, and dynamic self.max_file_bytes / self.max_chunk_bytes (B-2 64 KiB headroom) for zero-peak-memory /files/* chunked upload and Range 206 streaming download."
+      "rationale": "Self-sufficient pure-stdlib Windows PC control MCP server (BUILTIN_VERSION sourced dynamically from VERSION) orchestrating 14 tools across Silver built-in modules (M26 file_ops, M27 shell_ops, M28 desktop_ops) and Gold local Antigravity CLI delegation (M29 agy_cli): Info (with optional monitors/resources/ports/processes/agy), Observe (monotonic obs_epoch + zero-pip PNG PrintWindow/BitBlt screenshot + on-demand .NET UIA), FileRead, FileEdit, FileWrite (pre-write atomic snapshots), FileSearch (files/text/symbols), Rollback, FileTransfer, Shell (sync/async), ShellTask, ShellTaskKill, Act (window/mouse/keyboard/clipboard/wait/sleep + 15s latch watchdog), Batch (up to 20 steps with transactional auto_rollback), and AgyDelegate. Enforces physical path firewall, protected_dirs (incl. tx_history), installed-app write protection, Windows 8.3 long-path expansion, cross-tunnel X-Idempotency-Key deduplication, bounded _sessions cleanup, and clean latch/task teardown on stop()."
     },
     {
       "id": "M14",
@@ -277,7 +277,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S1",
         "S2",
@@ -296,7 +296,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -315,7 +315,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S5"
       ],
@@ -332,7 +332,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S5"
       ],
@@ -349,7 +349,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S5"
       ],
@@ -372,7 +372,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S5"
       ],
@@ -391,7 +391,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S5"
       ],
@@ -408,7 +408,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3",
@@ -428,7 +428,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S3",
         "S4",
@@ -448,7 +448,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S1",
         "S2",
@@ -467,7 +467,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -485,7 +485,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.7.0",
+      "version": "1.8.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -494,6 +494,78 @@
         "PS01"
       ],
       "rationale": "User-approved Quadrant-2 (Signup + Free) high-bandwidth single-line direct route using OpenZiti zrok (email signup, no credit card, 5 GB/day ~ 150 GB/mo free, ideal for large file transfers); seamlessly detects and supports both zrok v1.x (reserved shares with --override-endpoint) and zrok v2.x (named shares with -n), never exposes zrok_token, attaches skip_zrok_interstitial: 1 strictly on .zrok.io hosts for Mozilla/5.0 Google-Agent parity, and connects single-line without redundant fallback routing."
+    },
+    {
+      "id": "M26",
+      "name": "Silver File Edit, Multi-Mode Search & Transactional Rollback",
+      "files": [
+        "station/file_ops.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.8.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib Silver file operations module providing exact single/multi-block FileEdit (preserving UTF-8/UTF-8-BOM/GB18030 encoding and CRLF/LF line endings), multi-mode FileSearch (glob files, regex/literal content grep, Python AST & regex symbol index), and bounded TxSnapshotStore pre-write snapshots with thread-local ambient transactions and path-firewall-verified atomic Rollback."
+    },
+    {
+      "id": "M27",
+      "name": "Silver Job-Object & Async Shell Task Manager",
+      "files": [
+        "station/shell_ops.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.8.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib Silver shell operations module consolidating shared Windows Job Object process-tree isolation, bounded UTF-8 RingBuffer with monotonic character offsets, deadlock-free sync PowerShell execution, and non-blocking async background ShellTaskManager (start_async, incremental offset poll, list, kill, kill_all, and max-runtime watchdog) reused orthogonally by M13 and M29."
+    },
+    {
+      "id": "M28",
+      "name": "Silver Native Windows GUI, Zero-Pip PNG, .NET UIA & Latch Watchdog",
+      "files": [
+        "station/desktop_ops.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.8.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib isolated 64-bit Win32 ctypes desktop controller providing monotonic obs_epoch, multi-monitor PMv2 DPI/resources/ports/processes diagnostics, occlusion-safe PrintWindow/BitBlt zero-pip stdlib PNG capture with adaptive MCP size capping, on-demand bounded .NET UIAutomationClient tree snapshots (zero idle RAM), SendInput mouse/keyboard/clipboard/window actions with ui_delta, and mandatory <=15s MouseLatch/KeyHold watchdog with atexit and disconnect cleanup."
+    },
+    {
+      "id": "M29",
+      "name": "Gold PC Control Local Antigravity CLI Delegation",
+      "files": [
+        "station/agy_cli.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.8.0",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Pure-stdlib Gold PC control route connecting cloud Gemini to the user's locally installed Antigravity CLI (agy -p --output-format stream-json) via non-blocking async task delegation (status, start, incremental NDJSON poll with conversation_id capture, list, cancel), reusing M27 Job Object & RingBuffer, unlocking local Antigravity plugins/CUA/browser tools without duplicating them, and hard-blocking --dangerously-skip-permissions unless explicitly enabled via M21 local hot-tuning."
     }
   ]
 }

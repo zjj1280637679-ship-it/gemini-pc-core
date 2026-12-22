@@ -2501,11 +2501,11 @@ class TestPureSilverPurity(unittest.TestCase):
                 )
                 ns1, gpc1 = _exec_prompt_client(pr_single)
 
-                # Confirm tools/list exposes 8 tools including FileTransfer
+                # Confirm tools/list exposes 14 tools including FileTransfer
                 tl = ns1["mcp_call"]("tools/list", {}, req_id=10)
                 tool_names = [t["name"] for t in tl["result"]["tools"]]
                 self.assertIn("FileTransfer", tool_names)
-                self.assertEqual(len(tool_names), 8)
+                self.assertEqual(len(tool_names), 14)
 
                 remote_mcp = td_path / "mcp_uploaded.bin"
                 up1 = ns1["upload_file"](str(src_bin), str(remote_mcp), chunk_mb=0.0625, overwrite=False)
@@ -3545,10 +3545,10 @@ class TestPureSilverPurity(unittest.TestCase):
                 call_count = [0]
                 orig_exec = __import__("station.builtin_win_control", fromlist=["execute_builtin_tool"]).execute_builtin_tool
 
-                def _counting_exec(name, arguments, *, file_manager=None):
+                def _counting_exec(name, arguments, **kwargs):
                     if name == "FileWrite":
                         call_count[0] += 1
-                    return orig_exec(name, arguments, file_manager=file_manager)
+                    return orig_exec(name, arguments, **kwargs)
 
                 with mock.patch("station.builtin_win_control.execute_builtin_tool", side_effect=_counting_exec):
                     body_fw = json.dumps({
@@ -6921,6 +6921,328 @@ class TestPureSilverPurity(unittest.TestCase):
                 self.assertNotIn("ssh_backup", r_zr)
             finally:
                 rt.stop_all()
+
+    def test_v180_silver_and_gold_pc_control_modules(self) -> None:
+        """v1.8.0: Verify M26 FileEdit/FileSearch/Rollback, M27 async ShellTask, M28 PNG/hotkey/latch watchdog,
+        Batch auto_rollback, M29 AgyDelegate (status, skip-permissions guard, NDJSON streaming), and 14-tool MCP."""
+        import http.client
+        import struct
+        import sys
+        import zlib
+        from station.agy_cli import AgyCliManager
+        from station.builtin_win_control import (
+            BuiltinFileTransferManager,
+            BuiltinWindowsMcpServer,
+            TOOLS_CATALOG,
+            execute_builtin_tool,
+        )
+        from station.desktop_ops import DesktopController, encode_bgra_to_png, parse_hotkey
+        from station.file_ops import TxSnapshotStore
+        from station.gpc_client import _is_idempotent_mcp_call
+        from station.shell_ops import ShellTaskManager
+
+        # 0. Catalog exposes all 14 tools + gpc_client idempotency whitelist matches new read-only tools
+        names = [t["name"] for t in TOOLS_CATALOG]
+        self.assertEqual(len(names), 14)
+        for expected in (
+            "Info", "Observe", "FileRead", "FileEdit", "FileSearch", "FileWrite", "Rollback",
+            "Shell", "ShellTask", "ShellTaskKill", "Act", "Batch", "FileTransfer", "AgyDelegate",
+        ):
+            self.assertIn(expected, names)
+        self.assertTrue(_is_idempotent_mcp_call("tools/call", {"name": "ShellTask", "arguments": {"op": "poll"}}))
+        self.assertTrue(_is_idempotent_mcp_call("tools/call", {"name": "Rollback", "arguments": {"op": "list"}}))
+        self.assertFalse(_is_idempotent_mcp_call("tools/call", {"name": "Rollback", "arguments": {"op": "undo"}}))
+        self.assertTrue(_is_idempotent_mcp_call("tools/call", {"name": "AgyDelegate", "arguments": {"op": "poll"}}))
+        self.assertFalse(_is_idempotent_mcp_call("tools/call", {"name": "AgyDelegate", "arguments": {"op": "start"}}))
+
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            wp_dir = td_p / "installed_app"
+            wp_dir.mkdir()
+            wp_file = wp_dir / "server.py"
+            wp_file.write_text("VALUE = 1\n", encoding="utf-8")
+            work_dir = td_p / "work"
+            work_dir.mkdir()
+
+            fm = BuiltinFileTransferManager(
+                staging_dir=td_p / "staging",
+                protected_dirs=[td_p / "state", td_p / "tx_history"],
+                write_protected_dirs=[wp_dir],
+            )
+            tx_store = TxSnapshotStore(td_p / "tx_history")
+
+            # 1. M26 FileEdit (preserves CRLF & UTF-8 BOM, multi-block edits, write protection) + Rollback
+            crlf_file = work_dir / "sample.py"
+            orig_bytes = b"\xef\xbb\xbfclass Greeter:\r\n    def hello(self):\r\n        return 'old'\r\n"
+            crlf_file.write_bytes(orig_bytes)
+
+            r_wp = execute_builtin_tool(
+                "FileEdit",
+                {"path": str(wp_file), "old_text": "VALUE = 1", "new_text": "VALUE = 2"},
+                file_manager=fm,
+                snapshot_store=tx_store,
+            )
+            self.assertFalse(r_wp["ok"])
+            self.assertEqual(r_wp["error"], "installed_app_write_protected")
+
+            r_ed = execute_builtin_tool(
+                "FileEdit",
+                {
+                    "path": str(crlf_file),
+                    "edits": [
+                        {"old_text": "class Greeter:\n    def hello(self):", "new_text": "class Greeter:\n    def greet(self):"},
+                        {"old_text": "return 'old'", "new_text": "return 'new'"},
+                    ],
+                },
+                file_manager=fm,
+                snapshot_store=tx_store,
+            )
+            self.assertTrue(r_ed["ok"], f"FileEdit failed: {r_ed}")
+            self.assertEqual(r_ed["encoding"], "utf-8-sig")
+            self.assertEqual(r_ed["newline"], "CRLF")
+            self.assertEqual(r_ed["replacements"], 2)
+            self.assertTrue(crlf_file.read_bytes().startswith(b"\xef\xbb\xbf"))
+            self.assertIn(b"def greet(self):\r\n        return 'new'\r\n", crlf_file.read_bytes())
+
+            # Rollback list + undo restores byte-identical original file
+            r_list = execute_builtin_tool("Rollback", {"op": "list"}, file_manager=fm, snapshot_store=tx_store)
+            self.assertTrue(r_list["ok"])
+            self.assertGreaterEqual(r_list["count"], 1)
+            r_undo = execute_builtin_tool(
+                "Rollback", {"op": "undo", "tx_id": r_ed["tx_id"]}, file_manager=fm, snapshot_store=tx_store
+            )
+            self.assertTrue(r_undo["ok"], f"Rollback undo failed: {r_undo}")
+            self.assertEqual(crlf_file.read_bytes(), orig_bytes)
+
+            # 2. M26 FileSearch (legacy files, text regex grep, symbols AST + JS)
+            js_file = work_dir / "helper.js"
+            js_file.write_text("export function computeSum(a, b) {\n  return a + b;\n}\n", encoding="utf-8")
+            r_glob = execute_builtin_tool("FileSearch", {"directory": str(work_dir), "pattern": "*.py"}, file_manager=fm)
+            self.assertTrue(r_glob["ok"])
+            self.assertEqual(r_glob["count"], 1)
+
+            r_grep = execute_builtin_tool(
+                "FileSearch",
+                {"directory": str(work_dir), "mode": "text", "query": r"return\s+'old'|computeSum", "regex": True},
+                file_manager=fm,
+            )
+            self.assertTrue(r_grep["ok"])
+            self.assertEqual(r_grep["count"], 2)
+
+            r_sym = execute_builtin_tool(
+                "FileSearch",
+                {"directory": str(work_dir), "mode": "symbols"},
+                file_manager=fm,
+            )
+            self.assertTrue(r_sym["ok"])
+            sym_names = {s["name"] for s in r_sym["symbols"]}
+            self.assertIn("Greeter", sym_names)
+            self.assertIn("hello", sym_names)
+            self.assertIn("computeSum", sym_names)
+
+            # 3. Batch transactional auto_rollback reverts prior FileWrite & FileEdit on failure
+            new_file = work_dir / "batch_created.txt"
+            r_batch = execute_builtin_tool(
+                "Batch",
+                {
+                    "auto_rollback": True,
+                    "steps": [
+                        {"tool": "FileWrite", "arguments": {"path": str(new_file), "content": "temp_data"}},
+                        {"tool": "FileEdit", "arguments": {"path": str(crlf_file), "old_text": "'old'", "new_text": "'mid'"}},
+                        {"tool": "FileEdit", "arguments": {"path": str(crlf_file), "old_text": "NONEXISTENT_TOKEN", "new_text": "x"}},
+                    ],
+                },
+                file_manager=fm,
+                snapshot_store=tx_store,
+            )
+            self.assertFalse(r_batch["ok"])
+            self.assertTrue(r_batch.get("rolled_back"))
+            self.assertEqual(r_batch.get("failed_step"), 2)
+            self.assertFalse(new_file.exists(), "Batch auto_rollback MUST delete newly created file")
+            self.assertEqual(crlf_file.read_bytes(), orig_bytes, "Batch auto_rollback MUST restore edited file")
+
+            # Nested Batch forbidden
+            r_nest = execute_builtin_tool(
+                "Batch",
+                {"steps": [{"tool": "Batch", "arguments": {"steps": []}}]},
+                file_manager=fm,
+                snapshot_store=tx_store,
+            )
+            self.assertFalse(r_nest["ok"])
+            self.assertEqual(r_nest["results"][0]["result"]["error"], "nested_batch_forbidden")
+
+            # 4. M27 Async ShellTask + incremental since_offset poll + ShellTaskKill
+            sh_mgr = ShellTaskManager()
+            try:
+                r_start = execute_builtin_tool(
+                    "Shell",
+                    {"command": "Write-Output 'LINE_ONE'; Start-Sleep -Milliseconds 120; Write-Output 'LINE_TWO'", "mode": "async", "cwd": str(work_dir)},
+                    file_manager=fm,
+                    shell_manager=sh_mgr,
+                )
+                self.assertTrue(r_start["ok"], f"async shell start failed: {r_start}")
+                tid = r_start["task_id"]
+                final_poll: dict[str, Any] = {}
+                for _ in range(40):
+                    final_poll = execute_builtin_tool("ShellTask", {"op": "poll", "task_id": tid}, file_manager=fm, shell_manager=sh_mgr)
+                    if final_poll.get("status") != "running":
+                        break
+                    time.sleep(0.1)
+                self.assertEqual(final_poll.get("status"), "finished")
+                self.assertIn("LINE_ONE", final_poll.get("stdout", ""))
+                self.assertIn("LINE_TWO", final_poll.get("stdout", ""))
+                r_delta = execute_builtin_tool(
+                    "ShellTask",
+                    {"op": "poll", "task_id": tid, "since_offset": final_poll["next_stdout_offset"]},
+                    file_manager=fm,
+                    shell_manager=sh_mgr,
+                )
+                self.assertEqual(r_delta.get("stdout_delta"), "")
+
+                # Start long-running task and kill cleanly
+                r_long = execute_builtin_tool(
+                    "Shell",
+                    {"command": "Start-Sleep -Seconds 30", "mode": "async", "cwd": str(work_dir)},
+                    file_manager=fm,
+                    shell_manager=sh_mgr,
+                )
+                self.assertTrue(r_long["ok"])
+                r_kill = execute_builtin_tool(
+                    "ShellTaskKill", {"task_id": r_long["task_id"]}, file_manager=fm, shell_manager=sh_mgr
+                )
+                self.assertTrue(r_kill["ok"])
+                self.assertEqual(r_kill["status"], "killed")
+            finally:
+                sh_mgr.kill_all()
+
+            # 5. M28 Pure-stdlib PNG encoder + hotkey parser + MouseLatch/KeyHold watchdog auto-release
+            w, h = 16, 8
+            # BGRA solid orange (B=0x27, G=0x6B, R=0xD9, A=0xFF)
+            bgra = bytes([0x27, 0x6B, 0xD9, 0xFF]) * (w * h)
+            png_bytes, out_w, out_h = encode_bgra_to_png(bgra, w, h, max_width=8)
+            self.assertEqual((out_w, out_h), (8, 4))
+            self.assertTrue(png_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
+            # Verify IHDR dimensions and CRC
+            ihdr_len = struct.unpack(">I", png_bytes[8:12])[0]
+            self.assertEqual(ihdr_len, 13)
+            self.assertEqual(png_bytes[12:16], b"IHDR")
+            ihdr_data = png_bytes[16:29]
+            iw, ih = struct.unpack(">II", ihdr_data[:8])
+            self.assertEqual((iw, ih), (8, 4))
+            ihdr_crc = struct.unpack(">I", png_bytes[29:33])[0]
+            self.assertEqual(ihdr_crc, zlib.crc32(b"IHDR" + ihdr_data) & 0xFFFFFFFF)
+
+            self.assertEqual(parse_hotkey("Ctrl+Shift+S"), [0x11, 0x10, ord("S")])
+            self.assertEqual(parse_hotkey("Ctrl++"), [0x11, 0xBB])
+            with self.assertRaises(ValueError):
+                parse_hotkey("Ctrl+NonExistentKey")
+
+            dispatched_inputs: list[Any] = []
+            desk_mock = DesktopController(send_input_fn=lambda items: dispatched_inputs.extend(items), watchdog_interval_s=0.05)
+            r_press = desk_mock.pointer_press(button="left", ttl_s=0.2)
+            r_hold = desk_mock.key_hold(key="shift", ttl_s=0.2)
+            self.assertTrue(r_press["ok"] and r_hold["ok"])
+            self.assertEqual(desk_mock.active_latches(), {"buttons": ["left"], "keys": ["shift"]})
+            time.sleep(0.45)
+            self.assertEqual(desk_mock.active_latches(), {"buttons": [], "keys": []}, "Watchdog MUST auto-release expired latches")
+            # At least 2 press + 2 release events dispatched
+            self.assertGreaterEqual(len(dispatched_inputs), 4)
+
+            # 6. M29 Gold AgyDelegate: not-installed handling, skip-permissions guard, and mocked stream-json streaming
+            agy_missing = AgyCliManager(binary_override=str(td_p / "no_such_agy.exe"))
+            st_miss = agy_missing.status()
+            self.assertTrue(st_miss["ok"])
+            self.assertFalse(st_miss["installed"])
+            r_miss = agy_missing.start({"prompt": "hi"}, default_cwd=str(work_dir))
+            self.assertFalse(r_miss["ok"])
+            self.assertEqual(r_miss["error"], "agy_not_installed")
+
+            # Fake agy script via a small .cmd wrapper launching current python
+            fake_agy_py = td_p / "fake_agy.py"
+            fake_agy_py.write_text(
+                "import json, sys\n"
+                "if '--version' in sys.argv:\n"
+                "    print('agy-mock 9.9.9')\n"
+                "    sys.exit(0)\n"
+                "print(json.dumps({'type': 'system', 'conversation_id': 'conv_mock_123', 'text': 'init'}), flush=True)\n"
+                "print(json.dumps({'type': 'result', 'conversation_id': 'conv_mock_123', 'result': 'GOLD_DONE:' + ' '.join(sys.argv[1:])}), flush=True)\n",
+                encoding="utf-8",
+            )
+            fake_agy_cmd = td_p / "fake_agy.cmd"
+            fake_agy_cmd.write_text(f'@echo off\r\n"{sys.executable}" "{fake_agy_py}" %*\r\n', encoding="utf-8")
+
+            agy_mgr = AgyCliManager(binary_override=str(fake_agy_cmd))
+            try:
+                st_ok = agy_mgr.status()
+                self.assertTrue(st_ok["installed"])
+                self.assertIn("agy-mock", st_ok["version"])
+
+                # skip_permissions blocked by default tuning
+                r_blocked = execute_builtin_tool(
+                    "AgyDelegate",
+                    {"op": "start", "prompt": "do work", "skip_permissions": True, "cwd": str(work_dir)},
+                    file_manager=fm,
+                    agy_manager=agy_mgr,
+                )
+                self.assertFalse(r_blocked["ok"])
+                self.assertEqual(r_blocked["error"], "skip_permissions_disabled_by_tuning")
+
+                # Normal start + poll captures conversation_id & final_text
+                r_agy = execute_builtin_tool(
+                    "AgyDelegate",
+                    {"op": "start", "prompt": "inspect workspace", "mode": "plan", "cwd": str(work_dir)},
+                    file_manager=fm,
+                    agy_manager=agy_mgr,
+                )
+                self.assertTrue(r_agy["ok"], f"AgyDelegate start failed: {r_agy}")
+                agy_tid = r_agy["task_id"]
+                poll_res: dict[str, Any] = {}
+                for _ in range(40):
+                    poll_res = execute_builtin_tool(
+                        "AgyDelegate", {"op": "poll", "task_id": agy_tid}, file_manager=fm, agy_manager=agy_mgr
+                    )
+                    if poll_res.get("status") != "running":
+                        break
+                    time.sleep(0.1)
+                self.assertEqual(poll_res.get("status"), "completed")
+                self.assertEqual(poll_res.get("conversation_id"), "conv_mock_123")
+                self.assertIn("GOLD_DONE:", poll_res.get("final_text", ""))
+                self.assertIn("--output-format stream-json", poll_res.get("final_text", ""))
+                self.assertIn("--mode plan", poll_res.get("final_text", ""))
+            finally:
+                agy_mgr.cancel_all()
+
+            # 7. Full HTTP MCP BuiltinWindowsMcpServer exposes 14 tools and protects tx_history
+            srv = BuiltinWindowsMcpServer(
+                staging_dir=td_p / "srv_staging",
+                protected_dirs=[td_p / "state"],
+            )
+            port = srv.start()
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                conn.request(
+                    "POST",
+                    "/mcp",
+                    body=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}).encode("utf-8"),
+                    headers={"Authorization": f"Bearer {srv.access_token}", "Content-Type": "application/json"},
+                )
+                resp = conn.getresponse()
+                data = json.loads(resp.read().decode("utf-8"))
+                conn.close()
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(len(data["result"]["tools"]), 14)
+
+                # Confirm tx_history directory is blocked from direct FileWrite tampering
+                r_tamper = execute_builtin_tool(
+                    "FileWrite",
+                    {"path": str(srv.snapshot_store.history_dir / "evil.json"), "content": "{}"},
+                    file_manager=srv.file_transfer,
+                    snapshot_store=srv.snapshot_store,
+                )
+                self.assertFalse(r_tamper["ok"])
+                self.assertEqual(r_tamper["error"], "protected_core_directory_forbidden")
+            finally:
+                srv.stop()
 
 
 if __name__ == "__main__":

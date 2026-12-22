@@ -33,7 +33,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote as _urlquote, urlsplit as _urlsplit
 
-CLIENT_SDK_VERSION = "1.7.0"
+CLIENT_SDK_VERSION = "1.8.0"
 
 _TIER_RANK: dict[str, int] = {
     "self": 3,
@@ -79,6 +79,7 @@ _IDEMPOTENT_TOOLS: frozenset[str] = frozenset(
         "Observe",
         "FileRead",
         "FileSearch",
+        "ShellTask",
     }
 )
 
@@ -206,6 +207,12 @@ def _is_idempotent_mcp_call(method: str, params: Any) -> bool:
         if tname == "FileTransfer":
             op = str((params.get("arguments") or {}).get("op") or "").strip().lower()
             return op in ("download_chunk", "upload_chunk", "upload_abort")
+        if tname == "Rollback":
+            op = str((params.get("arguments") or {}).get("op") or "undo").strip().lower()
+            return op == "list"
+        if tname == "AgyDelegate":
+            op = str((params.get("arguments") or {}).get("op") or "status").strip().lower()
+            return op in ("status", "list", "poll")
     return False
 
 

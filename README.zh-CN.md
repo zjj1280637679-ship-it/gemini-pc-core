@@ -26,7 +26,7 @@
 每个正式版本均由 GitHub Actions 在 `windows-latest` 上通过全量测试后自动打包并附带 SHA-256 校验文件：
 
 - **[打开 GitHub Releases 正式发布页](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)**
-- **推荐大多数 Windows 用户直接下载**：[**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe)（约 `345 KB` 单文件安装程序，无需管理员权限；若本机缺少 Python 3.10+ 会自动拉取官方嵌入式 Python 3.12）。
+- **推荐大多数 Windows 用户直接下载**：[**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe)（约 `395 KB` 单文件安装程序，无需管理员权限；若本机缺少 Python 3.10+ 会自动拉取官方嵌入式 Python 3.12）。
 - **校验文件完整性**：可对照 [**`SHA256SUMS.txt`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/SHA256SUMS.txt) 核对哈希，或在命令行运行 `.\GeminiPCCore_Setup.exe --verify-only`。
 
 ---
@@ -44,18 +44,27 @@
 2. **连接** — 通过桌面快捷方式或系统托盘打开本地控制台，点击**「一键连接公网」**获取临时公网入口。
 3. **复制邀请函** — 点击**「复制邀请函给 Gemini」**，直接粘贴到云端 Gemini 对话中即可开始协助；用完点击**「断开公网」**。
 
-### 内置 Windows 操控能力
+### 本地 Windows 操控能力（内置零依赖兜底层 + 可选连接 Antigravity CLI）
 
-程序内置纯 Python 标准库实现的本地 MCP 服务（无需额外安装 Node.js 或第三方包），提供 8 项基础能力：
+程序内置纯 Python 标准库实现的本地 MCP 服务（无需安装 Node.js、Pillow 或任何第三方 `pip` 包），按两层清晰组织 **14 项操控能力**：
+
+1. **内置原生 Windows 兜底层（13 项工具，开箱即用零外部配置）**：
 
 | 工具 | 作用 |
 | :--- | :--- |
-| `Info` | 获取系统概览、屏幕分辨率、前台窗口与当前目录 |
-| `Observe` | 查看当前可见的桌面窗口列表 |
-| `FileRead` / `FileWrite` / `FileSearch` | 读取、写入与搜索本地文件（自动保护程序自身配置、密钥与安装目录） |
+| `Info` | 获取系统概览、屏幕分辨率、前台窗口，以及可选多屏 DPI、CPU/内存/磁盘、监听端口、进程列表与本地 `agy` 状态 |
+| `Observe` | 查看可见桌面窗口并返回单调观测序号；支持按需获取零依赖无遮挡 PNG 截图（窗口或区域）与 `.NET UIA` 控件树 |
+| `FileRead` / `FileEdit` / `FileWrite` | 读取文件、执行单处/多块精确文本编辑（自动保留原编码与 CRLF/LF 换行）或原子写入，每次改动自动保存预写快照 |
+| `FileSearch` | 支持文件通配符查找（`files`）、正文正则/字面搜索（`text`）与代码符号索引（`symbols`） |
+| `Rollback` | 查看、撤销或清空由 `FileWrite`、`FileEdit`、`Batch` 自动保存的预写文件快照 |
 | `FileTransfer` | 大文件分片上传、断点续传下载与 SHA-256 校验 |
-| `Shell` | 带超时保护的本地 PowerShell 命令执行 |
-| `Act` | 基础桌面窗口与操作交互 |
+| `Shell` / `ShellTask` / `ShellTaskKill` | 支持同步命令执行与后台长耗时异步任务（Windows Job Object 整棵进程树清理 + 增量输出轮询） |
+| `Act` | 窗口切换、启动应用、鼠标点击/拖拽/滚轮、Unicode 输入与快捷键、剪贴板读写、窗口等待，以及带 15 秒自动释放看门狗的按住操作（断开公网时同步释放） |
+| `Batch` | 单次往返顺序执行最多 20 个步骤，并支持失败自动回滚本批文件改动（`auto_rollback`） |
+
+2. **进阶路线：连接本地 Antigravity CLI（`AgyDelegate`）**：
+   - 若本机已安装 **Antigravity CLI（`agy`）**，云端 Gemini 可通过 `AgyDelegate`（`status` / `start` / `poll` / `list` / `cancel`）将复杂多步工程、进阶桌面自动化或浏览器工作流异步委派给本地 `agy`，直接复用你本机已装好的插件与技能，无需在内核里重复堆砌功能。
+   - 默认不放行跳过权限确认参数，仅可在本地高级参数里手动显式开启。
 
 ---
 

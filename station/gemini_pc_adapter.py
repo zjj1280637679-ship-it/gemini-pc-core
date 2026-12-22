@@ -464,15 +464,22 @@ def build_gemini_agent_skill_doc(
 4. Call `tools/list` to inspect exact JSON schemas before invoking tools.
 5. Call `tools/call` with `{{"name": "<Tool>", "arguments": {{...}}}}`.
 
-## 2. Available Tools Summary
-- `Info`: Return service version, OS summary, and basic diagnostics (read-only).
-- `Observe`: Capture screen/window state for inspection (read-only).
-- `FileRead`: Read text files or inspect metadata (read-only).
-- `FileSearch`: Search files by pattern/path (read-only).
-- `FileWrite`: Write or append text files (defaults to user home directory).
-- `Shell`: Run local shell commands with timeout protection.
-- `Act`: Perform UI actions or launch applications.
+## 2. Available Tools Summary (Silver Built-in + Gold `agy` CLI)
+**Silver Built-in Tools (zero-dependency native Windows):**
+- `Info`: Return service version, OS summary, and optional `include_monitors`, `include_resources`, `include_ports`, `include_processes`, `include_agy` (read-only).
+- `Observe`: List visible windows with monotonic `obs_epoch`; optionally capture an occlusion-safe PNG (`include_screenshot: true`) or `.NET UIA` tree (`include_uia: true`) (read-only).
+- `FileRead`: Read text files with bounded line ranges (read-only).
+- `FileEdit`: Exact single or multi-block text replacement preserving encoding & CRLF/LF, returning a pre-write snapshot `tx_id`.
+- `FileWrite`: Atomically write text files (defaults to user home directory) with a pre-write snapshot `tx_id`.
+- `FileSearch`: Search files by glob (`mode: "files"`), regex/literal content (`mode: "text"`), or Python AST/regex symbols (`mode: "symbols"`) (read-only).
+- `Rollback`: `list`, `undo` (by `tx_id` or latest), or `clear` pre-write snapshots captured by `FileWrite`, `FileEdit`, and `Batch`.
+- `Shell` / `ShellTask` / `ShellTaskKill`: Run bounded sync PowerShell (`mode: "sync"`) or long background Job-Object commands (`mode: "async"`), poll incremental stdout/stderr offsets, and terminate process trees.
+- `Act`: Desktop actions (`open_url`, `focus_window`, `launch_app`, `mouse`, `keyboard`, `clipboard_get`/`clipboard_set`, `wait_window`, `sleep`, and watchdog-guarded `pointer_press`/`pointer_release`/`key_hold`/`key_release`/`release_all_latches`).
+- `Batch`: Execute up to 20 tool steps in 1 round-trip with optional `continue_on_error` and transactional `auto_rollback`.
 - `FileTransfer`: Chunked binary transfer (`upload_init`, `upload_chunk`, `upload_complete`, `upload_abort`, `download_chunk`).
+
+**Gold Route (Local Antigravity CLI Delegation):**
+- `AgyDelegate`: Check `op: "status"`, `start` an async `agy -p --output-format stream-json` task (automatically leveraging the user's locally installed Antigravity plugins, Rust CUA, browser bridge & skills), `poll` incremental events + `conversation_id`, `list`, or `cancel`.
 
 ## 3. Standalone Python Client Helper (`GpcClient` via `X-Core-Bootstrap: client_sdk`)
 Fill `ENDPOINTS` and `RENEW_VERIFY_KEY` from the invitation message you received (if an endpoint uses a custom header or Pinggy, keep `edge_header`/`edge_key` in the dict):
@@ -498,15 +505,22 @@ Fill `ENDPOINTS` and `RENEW_VERIFY_KEY` from the invitation message you received
 4. 调用 `tools/list` 获取精确工具列表与参数定义。
 5. 调用 `tools/call`，传入 `{{"name": "<工具名>", "arguments": {{...}}}}`。
 
-## 2. 工具能力摘要
-- `Info`：获取服务版本与本机运行概况（只读）。
-- `Observe`：获取屏幕或窗口状态用于查看（只读）。
-- `FileRead`：读取文本文件或元数据（只读）。
-- `FileSearch`：按路径与模式检索文件（只读）。
-- `FileWrite`：写入或追加文本文件（默认基准为用户家目录）。
-- `Shell`：执行本地命令（带超时保护）。
-- `Act`：执行界面交互或启动应用。
+## 2. 工具能力摘要（银路线内置控制 + 金路线本地 `agy` CLI 委派）
+**银路线（零依赖原生 Windows 内置工具）：**
+- `Info`：获取服务版本、系统概况，以及可选多屏 DPI（`include_monitors`）、CPU/内存/磁盘（`include_resources`）、监听端口（`include_ports`）、进程（`include_processes`）与本地 `agy` 状态（只读）。
+- `Observe`：列举可见窗口并返回单调 `obs_epoch`；可按需开启无遮挡 PNG 截图（`include_screenshot: true`）或 `.NET UIA` 控件树（`include_uia: true`）（只读）。
+- `FileRead`：按行范围读取文本文件（只读）。
+- `FileEdit`：精确单处或多块文本替换，保留原编码与 CRLF/LF 换行，自动记录预写回滚快照 `tx_id`。
+- `FileWrite`：原子写入文本文件（默认基准为用户家目录），自动记录预写回滚快照 `tx_id`。
+- `FileSearch`：支持文件通配符（`mode: "files"`）、正文正则/字面搜索（`mode: "text"`）与符号索引（`mode: "symbols"`）（只读）。
+- `Rollback`：查看（`list`）、撤销（`undo`）或清空（`clear`）由 `FileWrite`、`FileEdit`、`Batch` 自动保存的预写快照。
+- `Shell` / `ShellTask` / `ShellTaskKill`：支持同步命令（`mode: "sync"`）与后台 Job Object 异步长命令（`mode: "async"`）、增量偏移轮询与整棵进程树终止。
+- `Act`：桌面操作（`open_url`、`focus_window`、`launch_app`、`mouse` 鼠标点击/拖拽/滚轮、`keyboard` Unicode 文本/快捷键、`clipboard_get`/`clipboard_set`、`wait_window`、`sleep`，以及带 15s 看门狗的 `pointer_press`/`pointer_release`/`key_hold`/`key_release`/`release_all_latches`）。
+- `Batch`：单次往返顺序执行最多 20 个工具步骤，支持 `continue_on_error` 与失败自动文件事务回滚 `auto_rollback`。
 - `FileTransfer`：大文件/二进制分片传输（`upload_init` / `upload_chunk` / `upload_complete` / `upload_abort` / `download_chunk`）。
+
+**金路线（连接本地 Antigravity CLI）：**
+- `AgyDelegate`：查询本地 `agy` 状态（`op: "status"`）、异步委派复杂多步工程/高级桌面/浏览器任务（`op: "start"`，自动复用用户本机已安装的 Antigravity 插件与工具链）、增量轮询事件与 `conversation_id`（`op: "poll"`）、列举（`list`）或取消（`cancel`）。
 
 ## 3. 独立 Python 客户端接入代码（经 `X-Core-Bootstrap: client_sdk` 拉取并校验）
 将收到的邀请函中的入口、令牌与 `RENEW_VERIFY_KEY` 填入下方占位符即可（若入口附带自定义头，可在字典中添加 `edge_header` / `edge_key`）：

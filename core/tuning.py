@@ -414,6 +414,51 @@ TUNING_SCHEMA: tuple[TuningParamSpec, ...] = (
         desc_zh="开启（默认自动挡）：每次点击「断开公网」后自动更换新的本机访问密钥，使旧邀请函立刻失效；关闭（手动挡）：保留当前密钥，仅在手动点击「更换密钥」时更新。",
         desc_en="Enabled (default Auto mode): automatically rotates the local access key on Disconnect so previous invitations expire immediately. Disabled (Manual mode): keeps the current key until you manually click Rotate Key.",
     ),
+    TuningParamSpec(
+        key="station.agy_default_mode",
+        group="station",
+        type="str",
+        default="accept-edits",
+        min=4,
+        max=24,
+        unit="",
+        module="M29",
+        hot_apply_mode="immediate",
+        label_zh="Antigravity CLI 默认权限模式",
+        label_en="Antigravity CLI Default Mode",
+        desc_zh="金路线 AgyDelegate 调用本地 agy -p 时的默认权限模式（accept-edits / auto / plan）。",
+        desc_en="Default permission mode for Gold route AgyDelegate calling local agy -p (accept-edits / auto / plan).",
+    ),
+    TuningParamSpec(
+        key="station.agy_default_timeout_s",
+        group="station",
+        type="float",
+        default=300.0,
+        min=15.0,
+        max=1800.0,
+        unit="s",
+        module="M29",
+        hot_apply_mode="immediate",
+        label_zh="Antigravity CLI 默认超时",
+        label_en="Antigravity CLI Default Timeout",
+        desc_zh="金路线 AgyDelegate 单次后台委派任务的默认超时上限。",
+        desc_en="Default timeout ceiling for a single Gold route AgyDelegate background task.",
+    ),
+    TuningParamSpec(
+        key="station.agy_allow_skip_permissions",
+        group="station",
+        type="bool",
+        default=False,
+        min=None,
+        max=None,
+        unit="",
+        module="M29",
+        hot_apply_mode="immediate",
+        label_zh="允许 AgyDelegate 跳过本地审批",
+        label_en="Allow AgyDelegate Skip Permissions",
+        desc_zh="默认关闭：仅在本机显式开启后才允许 AgyDelegate 传递 --dangerously-skip-permissions。",
+        desc_en="Disabled by default: must be explicitly enabled locally before AgyDelegate may pass --dangerously-skip-permissions.",
+    ),
     # --- client (7, M14) ---
     TuningParamSpec(
         key="client.failback_interval_s",
@@ -630,6 +675,8 @@ def validate_cross_invariants(values: dict[str, Any]) -> None:
         raise ValueError("cross_invariant:reconnect_max_s_lt_base_s")
     if float(values["proxy.upload_max_body_mib"]) < float(values["proxy.mcp_max_body_mib"]):
         raise ValueError("cross_invariant:upload_max_body_mib_lt_mcp_max_body_mib")
+    if str(values.get("station.agy_default_mode") or "") not in ("accept-edits", "auto", "plan"):
+        raise ValueError("cross_invariant:invalid_agy_default_mode")
 
 
 class RuntimeTuningStore:

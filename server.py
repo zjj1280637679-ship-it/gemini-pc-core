@@ -825,6 +825,94 @@ class CoreRuntime:
             },
         )
         self.hub.register_node(
+            node_id="station.file_ops",
+            module_id="M26",
+            kind="station",
+            title_zh="银路线文件编辑/检索与事务回滚",
+            title_en="Silver File Edit, Search & Tx Rollback",
+            actions={
+                "list_txs": lambda: (
+                    self._builtin_mcp.snapshot_store.list_txs() if self._builtin_mcp is not None else []
+                ),
+            },
+            status_fn=lambda: {
+                "saved_tx_count": (
+                    len(self._builtin_mcp.snapshot_store.list_txs()) if self._builtin_mcp is not None else 0
+                ),
+            },
+        )
+        self.hub.register_node(
+            node_id="station.shell_ops",
+            module_id="M27",
+            kind="station",
+            title_zh="银路线 Job-Object 与异步命令池",
+            title_en="Silver Job-Object & Async Shell Pool",
+            actions={
+                "list_tasks": lambda: (
+                    self._builtin_mcp.shell_manager.list_tasks()
+                    if self._builtin_mcp is not None
+                    else {"ok": True, "count": 0, "active_count": 0, "tasks": []}
+                ),
+            },
+            status_fn=lambda: {
+                "active_tasks": (
+                    self._builtin_mcp.shell_manager.list_tasks().get("active_count", 0)
+                    if self._builtin_mcp is not None
+                    else 0
+                ),
+            },
+        )
+        self.hub.register_node(
+            node_id="station.desktop_ops",
+            module_id="M28",
+            kind="station",
+            title_zh="银路线桌面截图/UIA/键鼠与看门狗",
+            title_en="Silver Desktop Capture, UIA, Input & Latch Watchdog",
+            actions={
+                "release_all_latches": lambda: (
+                    self._builtin_mcp.desktop.release_all_latches()
+                    if self._builtin_mcp is not None
+                    else {"ok": True, "released_buttons": [], "released_keys": []}
+                ),
+            },
+            status_fn=lambda: {
+                "obs_epoch": (
+                    self._builtin_mcp.desktop.current_obs_epoch() if self._builtin_mcp is not None else 0
+                ),
+                "active_latches": (
+                    self._builtin_mcp.desktop.active_latches()
+                    if self._builtin_mcp is not None
+                    else {"buttons": [], "keys": []}
+                ),
+            },
+        )
+        self.hub.register_node(
+            node_id="station.agy_cli",
+            module_id="M29",
+            kind="station",
+            title_zh="金路线本地 Antigravity CLI 委派",
+            title_en="Gold Local Antigravity CLI Delegation",
+            actions={
+                "status": lambda: (
+                    self._builtin_mcp.agy_manager.status()
+                    if self._builtin_mcp is not None
+                    else {"ok": True, "installed": False, "active_tasks": 0}
+                ),
+                "apply_tuning": lambda vals: (
+                    self._builtin_mcp.agy_manager.apply_tuning(vals) if self._builtin_mcp is not None else None
+                ),
+            },
+            subscribed_tuning_groups=("station",),
+            status_fn=lambda: (
+                {
+                    "installed": bool(self._builtin_mcp.agy_manager.status().get("installed")),
+                    "active_tasks": int(self._builtin_mcp.agy_manager.status().get("active_tasks", 0)),
+                }
+                if self._builtin_mcp is not None
+                else {"installed": False, "active_tasks": 0}
+            ),
+        )
+        self.hub.register_node(
             node_id="station.adapter",
             module_id="M14",
             kind="station",
@@ -968,6 +1056,51 @@ class CoreRuntime:
             relation="handshake_route",
             trust_direction="control",
             description="Forward verified /mcp and /files/* requests to the registered station.",
+        )
+        self.hub.register_edge(
+            edge_id="e_station_file_ops",
+            source="station.builtin",
+            target="station.file_ops",
+            contract="silver_file_ops_tx",
+            relation="station_dispatch",
+            trust_direction="control",
+            description="Dispatch FileEdit, FileSearch, FileWrite snapshots, and Rollback to M26.",
+        )
+        self.hub.register_edge(
+            edge_id="e_station_shell_ops",
+            source="station.builtin",
+            target="station.shell_ops",
+            contract="silver_shell_job_pool",
+            relation="station_dispatch",
+            trust_direction="control",
+            description="Dispatch sync/async Shell, ShellTask, and ShellTaskKill to M27.",
+        )
+        self.hub.register_edge(
+            edge_id="e_station_desktop_ops",
+            source="station.builtin",
+            target="station.desktop_ops",
+            contract="silver_desktop_gui_watchdog",
+            relation="station_dispatch",
+            trust_direction="control",
+            description="Dispatch Observe PNG/UIA, Info diagnostics, and Act input/latches to M28.",
+        )
+        self.hub.register_edge(
+            edge_id="e_station_agy_cli",
+            source="station.builtin",
+            target="station.agy_cli",
+            contract="gold_agy_cli_delegate",
+            relation="station_dispatch",
+            trust_direction="control",
+            description="Delegate complex multi-step workflows via AgyDelegate to local agy CLI (M29).",
+        )
+        self.hub.register_edge(
+            edge_id="e_tuning_agy_cli",
+            source="core.tuning",
+            target="station.agy_cli",
+            contract="hot_tuning_broadcast",
+            relation="tuning_push",
+            trust_direction="control",
+            description="Push station.agy_* default mode, timeout, and skip-permission guards to M29.",
         )
 
     def configure_line(self, line_name: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1216,6 +1349,11 @@ class CoreRuntime:
             self.rotate_builtin_key()
             with self._state_lock:
                 self._last_disconnect_rotated_key = True
+        if self._builtin_mcp is not None:
+            try:
+                self._builtin_mcp.desktop.release_all_latches()
+            except Exception:
+                pass
         return stopped
 
     def rotate_builtin_key(self) -> dict[str, Any]:
@@ -1439,6 +1577,14 @@ class CoreRuntime:
         station_snap["external_upstream_url"] = self.external_upstream_url
         station_snap["builtin_available"] = True
         station_snap["has_builtin_key"] = bool(self._builtin_access_token)
+        if self._builtin_mcp is not None:
+            agy_st = self._builtin_mcp.agy_manager.status()
+            station_snap["agy_cli"] = {
+                "installed": bool(agy_st.get("installed")),
+                "version": str(agy_st.get("version") or ""),
+                "default_mode": str(agy_st.get("default_mode") or "accept-edits"),
+                "active_tasks": int(agy_st.get("active_tasks") or 0),
+            }
         channels_ok = len(verified_lines) > 0
         verified_endpoints = [
             {
