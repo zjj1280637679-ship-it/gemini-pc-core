@@ -1,0 +1,463 @@
+{
+  "schema": "closed-world-module-registry/v1.0",
+  "version": "1.5.6",
+  "pseudocode_spec": "library/entropy/E3_PSEUDOCODE_NOTES.md",
+  "expected_outcomes_spec": "library/LIBRARY_PPT.md",
+  "covered_roots": [
+    "core",
+    "ingress",
+    "handshake",
+    "station",
+    "ui",
+    "installer"
+  ],
+  "root_code_exts": [
+    ".py",
+    ".ps1",
+    ".vbs",
+    ".cs",
+    ".js",
+    ".html"
+  ],
+  "ignored_filenames": [
+    "__init__.py"
+  ],
+  "forbidden_symbols": [
+    "RuleOfTwoGuard",
+    "PendingApproval",
+    "ActionTier",
+    "classify_mcp_tool",
+    "kill_switch",
+    "trigger_kill_switch",
+    "rule_of_two",
+    "/api/control/kill-switch",
+    "/api/control/rule-of-two",
+    "/api/approvals/",
+    "GeminiPCCore-MCP/1.0",
+    "KILL_SWITCH_ACTIVE",
+    "X-Core-Approval-Id"
+  ],
+  "modules": [
+    {
+      "id": "M01",
+      "name": "Five-Valued Decision Kernel & Hysteresis",
+      "files": [
+        "core/decision_kernel.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Provides V5 three/five-valued honesty logic, 2D monotonic EpochVector (e_route, e_hs), MonotonicWindow, and Schmitt hysteresis anti-Zeno probing without unauthorized heuristic policing."
+    },
+    {
+      "id": "M02",
+      "name": "Loopback Zero-Trust & HTTP/1.1 Framing Guard",
+      "files": [
+        "core/framing.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S3",
+        "S4"
+      ],
+      "pseudocode_refs": [
+        "PS02"
+      ],
+      "rationale": "Enforces 6-way loopback DNS-rebinding defense, path-segmented bounded body limits (4 MiB default /mcp vs 10 MiB PUT /files/upload/*) with Keep-Alive drain discipline, 64 KiB zero-peak-memory streaming response forwarding (stream_response_framed), and paired SSE connection counters."
+    },
+    {
+      "id": "M03",
+      "name": "Atomic Persistence & Value-Pattern Secret Redaction",
+      "files": [
+        "core/config_redact.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S3",
+        "S4"
+      ],
+      "pseudocode_refs": [
+        "PS02"
+      ],
+      "rationale": "Guarantees crash-safe atomic file writes with Windows retry and zero-secret redaction across overview APIs, logs, and distribution artifacts; exports single-source SECRET_TOKEN_PREFIXES, LONG_SECRET_TOKEN_PREFIXES (core_ {24,}), and ALL_SECRET_TOKEN_PREFIXES driving SECRET_VALUE_PATTERNS, proxy forbidden relay prefixes, and identity redaction (including rhk_* renew HMAC keys, renew_key/renew_hmac/renew_verify sensitive key substrings, edge_key custom gateway secrets, and X-Core-Line-Renew / line-renew Pitfall E base64 header redaction)."
+    },
+    {
+      "id": "M04",
+      "name": "Isolated Transparent Public Proxy Listener",
+      "files": [
+        "ingress/proxy_listener.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS02",
+        "PS04"
+      ],
+      "rationale": "Per-channel loopback proxy listener enforcing public admin 403 across GET/POST/PATCH (including /api/tuning, /api/topology, and /api/agent-log), query-token 400, path-traversal 400, edge-token stripping, untrusted-relay sshtok_* isolation (active + overlap grace, zero-leak prefixes derived from ALL_SECRET_TOKEN_PREFIXES), authenticated header-routed two-stage bootstrap serving (POST /mcp + X-Core-Bootstrap: client_sdk -> 200 text/x-python, or skill_doc -> 200 text/markdown via skill_doc_getter with X-Core-Lang/Accept-Language selection, Cache-Control: no-store, X-Content-Type-Options: nosniff, and X-Core-Client-SHA256; stripping x-core-bootstrap before upstream; external-only boot_auth fallback via allow_upstream_bootstrap_fallback_getter, local 401 in builtin mode), hot-tunable upstream_timeout_s (default 90.0s, min 5.0s) and path-segmented 4 MiB / 10 MiB (up to 64 MiB tunable) upload 413 cutoff via apply_tuning(), pre-connect vs post-send error split (504 upstream_timeout / 502 upstream_post_send_error vs 502 upstream_unreachable), stripping & extracting X-Core-Agent-Identity (plus clientInfo/tool_name) into lightweight zero-secret on_agent_activity telemetry on authenticated <400 responses, pure transparent MCP passthrough, 64 KiB zero-peak-memory streaming file download forwarding with Accept-Ranges/Content-Range/X-File-SHA256/Content-Encoding/X-Idempotency-Replayed passthrough, strict trust-lattice downward standby renewal (self(3) > provider_edge(2) > untrusted_relay(1) gated by stripped X-Core-Standby-Epoch), same-line change-fired X-Core-Line-Renew using strict compare_ep == renew_epoch paired with HMAC-SHA256 X-Core-Line-Renew-Sig (preferring orthogonal never-on-wire renew_hmac_key_getter rhk_* with upstream_bearer fallback), and real on-wire delivery tracking."
+    },
+    {
+      "id": "M05",
+      "name": "Active External Public Readiness Prober",
+      "files": [
+        "ingress/readiness.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Verifies real external HTTPS /health reachability (with full X.509/SNI DoH fallback and scoped X-Pinggy-No-Screen: true strictly on Pinggy hosts), monotonic route_epoch >= check, 4s->30s steady-state backoff, and lock-safe apply_tuning() hot-adjustment of probe intervals, probe_timeout_s, and Schmitt hysteresis parameters."
+    },
+    {
+      "id": "M06",
+      "name": "Cloudflare Quick & Named Tunnel Line",
+      "files": [
+        "ingress/line_cloudflared.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Zero-signup 6-point cold-start primary tunnel (Quick) and free Named Tunnel upgrade with isolated metrics port, cached _is_valid_cloudflared_candidate() verification (size > 65536, MZ header, and --version exit 0 so truncated PE corpses cannot shadow healthy binaries), and motion-state auto-reconnect."
+    },
+    {
+      "id": "M07",
+      "name": "Windows Built-in OpenSSH Backup Tunnel Line",
+      "files": [
+        "ingress/line_ssh_backup.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS01",
+        "PS04"
+      ],
+      "rationale": "Pure-silver zero-signup Windows OpenSSH tunnel purified inside its own boundary (F6/F13): Pareto multi-provider frontier (default auto: slot_0=a.pinggy.io:443 60m + slot_1=localhost.run:22 CloudEvents v1.0), Anti-Gresham PROVIDER_STABILITY_RANK ordering, non-disruptive standby rotation, per-provider tiered proactive_rotate_s (3000s Pinggy / 0.0 event-driven localhost.run + soft-refresh lead preserving remaining TTL), lock-safe apply_tuning() for slot_count/token_ttl_s (120-7200s aligned)/overlap_grace_s/rotate/reconnect schedules, primary_slot_token_fp short hash fingerprint, honest per-slot lifetime telemetry, non-destructive KEX host-key pinning, intra-family auto-failover, and duplicate-URL collision guard."
+    },
+    {
+      "id": "M08",
+      "name": "Tailscale Funnel Permanent Subdomain Line",
+      "files": [
+        "ingress/line_tailscale_funnel.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Free permanent *.ts.net upgrade tier (11/12 score) with read-only coexistence check across 443/8443/10000 to avoid stomping existing services."
+    },
+    {
+      "id": "M09",
+      "name": "ngrok Free & Static Domain Tunnel Line",
+      "files": [
+        "ingress/line_ngrok.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Alternative free hosted-subdomain tunnel using environment-injected NGROK_AUTHTOKEN with strict AST isolation from sibling lines."
+    },
+    {
+      "id": "M10",
+      "name": "Sovereign Custom Domain Reverse-Proxy Line",
+      "files": [
+        "ingress/line_custom_domain.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "User-owned HTTPS reverse-proxy ingress pinned to loopback port 18096 with strippable cdtk_* edge gateway token verification."
+    },
+    {
+      "id": "M11",
+      "name": "Six-Axis & Counterfactual World Channel Guidance",
+      "files": [
+        "ingress/guidance.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Computes intrinsic 6-axis scores, W0-W6 counterfactual rankings (reflecting Pure Silver 443/22 Pareto multi-provider resilience), signup guidance, and local agent-assist prompts without cross-importing tunnel modules."
+    },
+    {
+      "id": "M12",
+      "name": "Handshake Contract & Capability Fingerprint Bus",
+      "files": [
+        "handshake/bus.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S3",
+        "S4"
+      ],
+      "pseudocode_refs": [
+        "PS02"
+      ],
+      "rationale": "Maintains entity registration, SHA-256 capability fingerprinting against rug-pulls, scoped token verification with lazy expired _tokens pruning (>256 threshold), and bounded monotonic event/audit buffers."
+    },
+    {
+      "id": "M13",
+      "name": "Zero-Dependency Built-in Windows MCP Station",
+      "files": [
+        "station/builtin_win_control.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S1",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Self-sufficient pure-stdlib Windows PC control MCP server (BUILTIN_VERSION sourced dynamically from VERSION) with 8 tools (Info/Observe/FileRead/FileSearch/FileWrite/Shell/Act/FileTransfer): per v1.4.0 user decision, removes Act(launch_app) app whitelist and user file/directory business blacklists in favor of OS physical stability & self-protection (protected_dirs / state/ control-plane integrity) paired with native Agent Entry popup + one-click disconnect/stop sovereignty; defaults relative paths and Shell cwd to Path.home() (_default_work_dir), separates orthogonal write_protected_dirs/write_protected_files (installed app/ write-protection while preserving read diagnostics) from read+write protected_dirs, expands Windows 8.3 short paths via deepest existing ancestor (_win32_long_path) even for not-yet-created files, hardens Shell timeout with Windows Job Object process-tree kill, cross-tunnel X-Idempotency-Key deduplication with payload-fingerprint 409 mismatch guard, bounded _sessions cleanup, exact-offset SHA-256 verified idempotent upload_chunk replay (200 idempotent_replay=True on identical bytes, 409 chunk_retry_mismatch on mismatch) across HTTP and MCP, and dynamic self.max_file_bytes / self.max_chunk_bytes (B-2 64 KiB headroom) for zero-peak-memory /files/* chunked upload and Range 206 streaming download."
+    },
+    {
+      "id": "M14",
+      "name": "Gemini PC Station Adapter & Sandbox Prompt Builder",
+      "files": [
+        "station/gemini_pc_adapter.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS04"
+      ],
+      "rationale": "Registers local upstream MCP station, exports get_client_sdk_bytes_and_sha256(), and decouples clipboard prompt delivery into two orthogonal stages: build_gemini_agent_invitation() (default ~18-24-line plain-text first-person bilingual invitation with zero Python code, zero risk-control trigger terms, single-occurrence keys, CLIENT_SHA256 & optional connected-only RENEW_VERIFY_KEY, pointing to POST /mcp X-Core-Bootstrap: skill_doc) and build_gemini_agent_skill_doc() (post-auth zero-secret Markdown skill document with full MCP flow, 8-tool summary, non-sensitive LINE_EPOCHS/CLIENT_TUNING/CLIENT_SHA256, GpcClient SHA-256 loader fetching X-Core-Bootstrap: client_sdk, and domain-SNI multi-vendor neutral public probe). Preserves build_gemini_agent_sandbox_prompt(..., mode='invitation'|'skill_doc'|'full_client')."
+    },
+    {
+      "id": "M15",
+      "name": "Core Runtime Orchestrator & Loopback Control Plane",
+      "files": [
+        "server.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S3",
+        "S4"
+      ],
+      "pseudocode_refs": [
+        "PS01",
+        "PS02"
+      ],
+      "rationale": "Dynamically loads available ingress lines (version sourced dynamically from VERSION without hardcoded fallbacks), generates in-memory orthogonal renew_hmac_key (rhk_*, rotated on disconnect_all()) wired via renew_hmac_key_getter alongside client_sdk_getter=get_client_sdk_bytes_and_sha256, skill_doc_getter=self.build_skill_doc (zero-secret Markdown), and external-only allow_upstream_bootstrap_fallback_getter into all IsolatedProxyListener instances (build_prompt defaults to zero-code invitation stage returning prompt_stage='invitation' and skill_doc_bootstrap, softened eng_label, injecting RENEW_VERIFY_KEY only when verified_eps is non-empty so idle loopback_only /api/prompt stays SECRET_HITS=0), instantiates RuntimeTuningStore (M21) and ApiHub (M22) registering all module nodes and explicit directed edges, binds tuning updates to hub.broadcast_tuning, routes downward standby renewal via hub.resolve_downward_standby_renew and cross-line delivery aggregation via hub.aggregate_inband_delivery, passes installed-mode write_protected_dirs=[ROOT_DIR] and write_protected_files (uninstall scripts) to BuiltinWindowsMcpServer without locking .git dev workspaces, normalizes and secret-redacts self-reported Agent identities using shared core.config_redact prefixes into bounded persistent zero-secret state/agent_access_log.json (max 200 entries) exposed via agent_presence (GET /health & GET /api/overview with popup_duration_s, last_agent_identity, last_self_reported, log_count, recent_entries) and loopback-only GET /api/agent-log + POST /api/agent-log/clear, supports headless serve_ui=False and graceful degradation when ui/ is physically removed (GET / returns pure API JSON, overview exposes ui_enabled), serves loopback zero-trust APIs including do_PATCH and GET/POST/PATCH /api/tuning, /api/tuning/reset, /api/tuning/reload, /api/topology, connect, disconnect-all, and Windows default UI language detection."
+    },
+    {
+      "id": "M16",
+      "name": "Single-Instance Detached Daemon CLI Launcher",
+      "files": [
+        "run_core.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "Full standalone headless CLI tool and single-instance daemon launcher (subcommands: serve [--no-ui], status [reading station.active_engine/station_mode + last_agent_identity & log_count], connect, disconnect, probe, prompt, line, tuning [online + offline fallback], topology, agent-log [--clear] [--json] [online + offline fallback]; backward-compatible default routing to serve) enforcing core.lock with PID-reuse verification (control-plane health probe or run_core.py command-line check) and post-bind port write-back, atomic runtime.json, protected state/cli_session.token loopback auth (never echoed or placed in query), stale .tmp cleanup, and carrier/motion separation via default --start-line none."
+    },
+    {
+      "id": "M17",
+      "name": "Minimalist Warm-Paper Strict 3-Step Control Console HTML",
+      "files": [
+        "ui/index.html"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Renders the strict 3-step minimalist console (Install -> Connect/Disconnect -> Copy Prompt with honest primary_countdown bar, primary-bound staleness banner, default-hidden top-bar #agent-presence-badge showing self-reported agent identity, footer #btn-toggle-agent-log shortcut & 3rd drawer tab #tab-agent-log for persistent Access Log, and server-injected Windows/persisted UI language meta tags) with zero inline scripts and zero unauthorized policing panels."
+    },
+    {
+      "id": "M18",
+      "name": "Minimalist Control Console Client Script",
+      "files": [
+        "ui/app.js"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Optional pure-API frontend client script completely decoupled from the headless CLI core: drives 3-step connect/disconnect UX (keeping main view strictly minimalist; Step 3 defaults to Copy Invitation for Gemini / 复制邀请函给 Gemini with key-placeholder substitution preserved), default-hidden #agent-presence-badge displaying self-reported agent identity (clicking opens Access Log tab), footer #btn-toggle-agent-log with count and 3rd drawer tab #tab-agent-log rendering GET /api/agent-log with Refresh & POST /api/agent-log/clear, collapsible footer-triggered Tuning & Topology drawer dynamically rendered from GET /api/tuning (including bool checkbox & popup duration controls in ui group) and GET /api/topology (zero inline scripts under CSP script-src 'self'), Anti-Gresham non-misleading amber outline partial_ready state with settle_comparison guidance, primary_signature-bound currentEntryCopyCount, smooth 1s server-anchored primary_countdown bar, strong-tone expiry/real-delivery Step-3 prompts, Pure Silver Pareto provider selector, Windows-default + persisted bilingual EN/ZH toggle, visibility-paused polling, and zero-silent-error feedback."
+    },
+    {
+      "id": "M19",
+      "name": "Zero-Console-Flash Windows Installer & Lifecycle Scripts",
+      "files": [
+        "Start_GeminiPCCore.vbs",
+        "installer/install.ps1",
+        "installer/open_panel.ps1",
+        "installer/stop_core.ps1",
+        "installer/uninstall.ps1",
+        "installer/Install_GeminiPCCore.vbs",
+        "installer/Uninstall_GeminiPCCore.vbs"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Handles zero-UAC installation into %LOCALAPPDATA%\\GeminiPCCore with full bilingual zh/en localization (-Lang auto|zh|en, 3-tier Resolve-EffectiveLang: explicit -> ingress_prefs.json ui.lang -> Windows CurrentUICulture, atomic ui.lang persistence when explicitly set), verified embeddable Python 3.12.8 bootstrap (official SPDX SBOM SHA-256 + $stageDir pre-flight execution before transactional swap with rollback), atomic cloudflared .tmp.exe --version verification (replacing truncated PE fragments cleanly), portable relative-path .vbs launchers via WScript.ScriptFullName (zero hardcoded absolute paths with dynamic Python lookup and clear MsgBox fallback), explorer.exe SWC_DESKTOP detached launch, graceful stop_core.ps1 (2s loopback POST /api/ingress/disconnect-all via runtime.json & cli_session.token followed by taskkill /F /T tree termination, WildcardPattern-escaped matching, and runtime/lock/token/pid cleanup), and bilingual WinForms/CLI scoped uninstall (live EN/中文 toggle, Keep Data / Purge Data / Cancel)."
+    },
+    {
+      "id": "M20",
+      "name": "Zero-Secret Single-EXE Packager & Native WinForms Tray",
+      "files": [
+        "build_installer.ps1",
+        "installer/GeminiPCCoreTray.cs",
+        "installer/tray_icon.ps1"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS03"
+      ],
+      "rationale": "Compiles native GeminiPCCore_Tray.exe (~23.3 MB idle RSS, auto-aligned to Windows CurrentUICulture with persisted ui.lang override, <=63-char tooltip limit, and native non-activating WS_EX_NOACTIVATE|WS_EX_TOPMOST bilingual Agent Entry popup card displaying self-reported agent identity with dynamic popup_duration_s [3-60s, default 10s] auto-dismiss countdown and Dismiss / one-click Disconnect via cli_session.token / Stop Core buttons), Resolve-ActivePort fallback in tray_icon.ps1, and bilingual single-file GeminiPCCore_Setup.exe / Install_GeminiPCCore.ps1 (-Lang/--lang auto|zh|en passthrough, 3-tier system language sync, live EN/中文 progress-window toggle persisted to ui.lang with zero extra wizard clicks) via built-in .NET csc.exe under strict allowlist (including core/tuning.py, core/api_hub.py, and station/gpc_client.py, forbidding runtime_tuning.json, cli_session.token, and agent_access_log.json) and synced $secretRegex (rhk/core {24,}/github_pat_/sk-) FORBIDDEN_COUNT=0 audit."
+    },
+    {
+      "id": "M21",
+      "name": "Data-Driven Hot-Reloadable Runtime Tuning Store",
+      "files": [
+        "core/tuning.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S2",
+        "S3",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS02",
+        "PS06"
+      ],
+      "rationale": "Single-source declarative TUNING_SCHEMA (33 runtime policy parameters across 7 groups: readiness/connect/ssh_backup/proxy/station/client/ui, including strict bool ui.agent_entry_popup_enabled, ui.agent_entry_popup_cooldown_s, and ui.agent_entry_popup_duration_s [3-60s, default 10s], proxy.upstream_timeout_s default 90.0s [min 5.0s flexible], plus aligned ssh_backup.token_ttl_s 120-7200s, station.file_max_size_mib <= 8192, proxy.upload_max_body_mib <= 64) with atomic state/runtime_tuning.json persistence (overrides only, zero secrets via scan_text_for_secrets), external mtime/size hot-reload with safe fallback, strict range/type/cross-parameter validation, and hard exclusion of zero-trust physical security boundaries."
+    },
+    {
+      "id": "M22",
+      "name": "Independent API Aggregation & Module Relationship Hub",
+      "files": [
+        "core/api_hub.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S3",
+        "S4",
+        "S5"
+      ],
+      "pseudocode_refs": [
+        "PS02",
+        "PS06"
+      ],
+      "rationale": "Decouples inter-module collaboration into declarative ModuleApiNode contracts and explicit directed ModuleEdge relationships with trust-lattice direction enforcement (rejecting untrusted_relay -> provider_edge|self upward edges), reading default hub_version dynamically from VERSION, centralizing downward standby renewal resolution, cross-line delivery aggregation, tuning broadcast, call telemetry, and zero-secret GET /api/topology."
+    },
+    {
+      "id": "M23",
+      "name": "Standalone Line-Bucketed Cloud Sandbox Client SDK",
+      "files": [
+        "station/gpc_client.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.5.6",
+      "outcome_refs": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS04"
+      ],
+      "rationale": "Zero-internal-dependency pure-stdlib cloud Gemini sandbox client SDK (CLIENT_SDK_VERSION == VERSION gated by distill_index.py; fetched & SHA-256 verified via POST /mcp + X-Core-Bootstrap: client_sdk): line-bucketed endpoint topology (self.lines / line_order / active_url / file_url / http_files_blocked_urls) with single-point _endpoint_headers() live token resolution and retired-URL writeback guards across 3-step self-heal, cross-wave .gpc_state bound to (initial_urls, sha256(renew_verify_key)[:16]) with strict > epoch load check (preserving same-wave epoch > cur replay protection), orthogonal never-on-wire renew_verify_key (rhk_*, zero prefix guessing, never sent in outbound headers or persisted to state cache) enforcing unconditional Fail-Closed HMAC-SHA256 X-Core-Line-Renew-Sig verification across all tiers with strict trust-lattice monotonicity and ssh_backup untrusted_relay lock, domain-SNI multi-vendor check_sandbox_network() (one.one.one.one/dns.google/gstatic.com/generate_204), line-by-line streaming SSE JSON-RPC parser, 0o600 cross-process state cache, 2x in-place upload chunk retry, unconditional high-speed in-place Range resume with Content-Length short-read detection, single-channel 30s MCP chunk halving probe (incl. 408/504/524/Time-out) + received_bytes fast-forward, single-shot Mcp-Session-Id auto-rehandshake with renew_moved tracking, gentle placeholder identity sanitization, and compact bootstrap_connect() tool signatures."
+    }
+  ]
+}

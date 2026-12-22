@@ -1,0 +1,90 @@
+name: "[Fork/Box] 反悔切枝触发或破盒范畴错误 / Fork Rollback or Category Error"
+description: "提交策略岔路口（Fork 1–4）的反悔切枝信号，或质疑某项“绿灯指标”掩盖了真实痛点/范畴错误 / Trigger a strategy fork rollback or challenge a false-green box."
+title: "[Fork/Box]: "
+labels:
+  - methodology
+  - fork-review
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        形式验证与单测只能证明**当前盒子内部自洽**，无法发现「选错了盒子」或「指标假绿」。
+        Formal proofs and unit tests only verify consistency *inside the current box*. Use this template to trigger a **Fork Rollback** (`Fork 1–4`) or challenge a **Category Error / False-Green Early Stop**.
+
+  - type: dropdown
+    id: challenge_type
+    attributes:
+      label: 质疑类型 / Challenge Type
+      options:
+        - "反悔切枝触发 / Fork Rollback Triggered (Fork 1-4)"
+        - "破盒范畴错误 / Category Error (tests green, real expectation missed)"
+        - "反指标假绿质疑 / Anti-Metric or Premature Early-Stop Claim"
+        - "灵魂四柱背离 / Soul Pillar Drift (极简 / 攻击 / 合规 / 分享焦虑)"
+        - "低熵公式与代码漂移 / E1-E3 <-> E4 Drift"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target_ref
+    attributes:
+      label: 关联核心预期或岔路口 / Target Slide or Strategy Fork
+      options:
+        - "S1 · 粘贴一段提示词即安全接管 Windows"
+        - "S2 · 零账号冷启动 + 自动升级夺主热备"
+        - "S3 · 纯传输层零信任、物理一键断连与闭世界注册表"
+        - "S4 · 零依赖隔离与极简低底噪"
+        - "S5 · 零预装陌生电脑开箱即用"
+        - "Fork 1 · 操控引擎来源 (builtin vs external vs plugin)"
+        - "Fork 2 · 6 分冷启动通道开启策略"
+        - "Fork 3 · 合规隔离令牌 vs 无感热备切换 (ENDPOINTS)"
+        - "Fork 4 · 零预装分发与极简底噪"
+        - "其他 / 跨象限问题 (Cross-Quadrant / Other)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: current_box
+    attributes:
+      label: 当前暂定押注或现行盒子 / Current Bet or Assumption
+      description: 简述仓库当前的策略分支、假设或指标定义。
+      placeholder: "e.g. Fork 2 currently bets on B1 (concurrent Cloudflared Quick + OpenSSH at boot)..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: trigger_evidence
+    attributes:
+      label: 触发证据或反例 / Trigger Evidence or Counterexample
+      description: 列出真实观察到的反悔切枝信号（例如：某通道反复抖动噪音、内存/耗时超限、用户心智摩擦、或某 `V5.T` 实际上未到达所需阶梯）。
+      placeholder: |
+        - Observed tier (Tier 1 / 2 / 3):
+        - Concrete evidence / metric / counterexample:
+        - Why the current box or green metric misses reality:
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_reframing
+    attributes:
+      label: 建议替代分支或破盒方案（零沉没成本）/ Proposed Branch or Reframing
+      description: 被推翻的旧假设直接标 `Superseded`，不要靠打补丁延续错误盒子。
+      placeholder: "Switch to B2 / B3, or reframe metric M_* as ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: anchor_impact
+    attributes:
+      label: 需同步回传的文档或验证锚点（可选）/ Affected Docs & Verification Anchors (Optional)
+      placeholder: "library/STRATEGIES_AND_METRICS.md | library/OPEN_QUESTIONS.md | library/entropy/E2_FORMAL_EQUATIONS.md | verify/dual_coord_bidir_harness.py"
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认 / Pre-Submit Checks
+      options:
+        - label: 已查阅 `library/OPEN_QUESTIONS.md` 与 `library/STRATEGIES_AND_METRICS.md`，避免重复提交已 `Resolved / Superseded` 的旧盒子。
+          required: true
+        - label: 已脱敏所有真实密钥、临时令牌与本机隐私路径 / No real secrets, tokens, or private local paths are included.
+          required: true

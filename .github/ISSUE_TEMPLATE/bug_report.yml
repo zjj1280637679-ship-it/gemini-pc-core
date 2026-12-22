@@ -1,0 +1,86 @@
+name: "[Bug] 缺陷报告 / Bug Report"
+description: "报告可复现的运行故障、安全拦截误判或双坐标系偏差 / Report a reproducible bug, guard issue, or dual-coordinate mismatch."
+title: "[Bug]: "
+labels:
+  - bug
+  - needs-triage
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢提交缺陷报告！/ Thanks for filing a bug report!
+        > **安全提醒 / Security Notice**：严禁粘贴任何真实密钥或令牌（`gpc_*`、`bpc_*`、`pcb_*`、`sshtok_*`、`AIza*`、`ghp_*`）或 `state/*.json`。如涉及安全漏洞，请勿公开提交 Issue，改为按仓库 `SECURITY.md` 私密披露。
+
+  - type: dropdown
+    id: reach_tier
+    attributes:
+      label: 影响层级 / Reach Tier
+      description: 缺陷在哪个验证阶梯真实复现？/ Which verification tier reproduced this issue?
+      options:
+        - "Tier 1 · Sandbox / 本地沙盒与自动化单测"
+        - "Tier 2 · Live Public / 本机真公网穿透稳态"
+        - "Tier 3 · Bare Windows / 无预装 Python 裸机冷启动"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 受影响模块 / Component
+      options:
+        - "core (decision_kernel / framing / config_redact)"
+        - "handshake (bus / SSE / control plane)"
+        - "ingress (cloudflared / ssh_backup / tailscale / ngrok / custom_domain)"
+        - "station (builtin_win_control / gemini_pc_adapter)"
+        - "installer / tray (build_installer.ps1 / Setup.exe / Tray.exe)"
+        - "ui (index.html / app.js)"
+        - "library / verify (distill_index / dual_coord_bidir_harness)"
+        - "ci / release (.github/workflows)"
+    validations:
+      required: true
+
+  - type: input
+    id: version_env
+    attributes:
+      label: 版本与环境 / Version & Environment
+      description: 版本号、Windows 版本、Python 状态、操控模式（builtin / external）与主通道。
+      placeholder: "v1.0.2 | Windows 11 23H2 | Python 3.12 (or bare Windows) | builtin | cloudflared"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤（预期 vs 实际）/ Reproduction Steps (Expected vs Actual)
+      placeholder: |
+        1. ...
+        2. ...
+        Expected: ...
+        Actual: ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: anchors
+    attributes:
+      label: 双坐标系锚点（可选）/ Dual-Coordinate Anchors (Optional)
+      description: 若能定位到具体预期、岔路口或公式/代码锚点，请填写。
+      placeholder: "Coord1: S1-S5 / Fork 1-4 / M_* | Coord2: E1-E4 (e.g. E2/F5 <-> ingress/proxy_listener.py)"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或验证输出 / Redacted Logs or Verification Output
+      description: 可附 `python verify/dual_coord_bidir_harness.py --race-rounds 3` 的关键片段（务必先脱敏）。
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认 / Pre-Submit Checks
+      options:
+        - label: 已确认内容不含真实密钥/令牌与开发者或个人隐私路径 / No real secrets, tokens, or private local paths are included.
+          required: true
+        - label: 已确认不是安全漏洞（安全漏洞请按 `SECURITY.md` 私密披露）/ This is not a security vulnerability (report privately per `SECURITY.md`).
+          required: true

@@ -1,0 +1,209 @@
+name: CI · Dual-Coord Audit & Anti-Early-Stop Gates
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      race_rounds:
+        description: "Concurrency race rounds (minimum 3 recommended to block first-green early stop)"
+        required: false
+        default: "3"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify-and-build:
+    name: Dual-Coord Verify, Unit Tests & Zero-Secret Build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+      RACE_ROUNDS: ${{ inputs.race_rounds || '3' }}
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12 (zero third-party pip deps)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 20 (frontend syntax check)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Gate 1 · Frontend JS syntax check
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check ui/app.js
+          if ($LASTEXITCODE -ne 0) { throw "node --check ui/app.js failed ($LASTEXITCODE)" }
+          Write-Host "GATE1_OK: ui/app.js syntax clean"
+
+      - name: Gate 2 · Dual-coordinate library AST zero-broken-anchor check
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          python library/distill_index.py
+          if ($LASTEXITCODE -ne 0) { throw "library/distill_index.py failed ($LASTEXITCODE)" }
+          @'
+          import json, pathlib
+          version = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
+          lib = json.loads(pathlib.Path('library/library.json').read_text(encoding='utf-8'))
+          broken = lib.get('integrity', {}).get('broken_anchors_count', -1)
+          assert lib.get('version') == version, f"library version {lib.get('version')} != VERSION {version}"
+          assert broken == 0, f"Expected 0 broken anchors, got {broken}: {lib.get('integrity', {}).get('broken_anchors')}"
+          integ = lib.get('integrity', {})
+          assert integ.get('module_registry_passed') is True, f"module_registry_passed={integ.get('module_registry_passed')}"
+          assert integ.get('pseudocode_governance_passed') is True, f"pseudocode_governance_passed={integ.get('pseudocode_governance_passed')}"
+          print(f"GATE2_OK: version={version} broken_anchors_count={broken} modules={len(lib['code_graph']['modules'])} registry=True pseudocode=True")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Gate 2 library.json validation failed ($LASTEXITCODE)" }
+
+      - name: Gate 3 · Dual-coordinate serial <-> parallel & anti-early-stop verification
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          $rounds = 3
+          if (-not [int]::TryParse($env:RACE_ROUNDS, [ref]$rounds) -or $rounds -lt 1) {
+            throw "Invalid race_rounds input: $($env:RACE_ROUNDS)"
+          }
+          if ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -and $rounds -lt 3) {
+            $rounds = 3
+          }
+          python verify/dual_coord_bidir_harness.py --race-rounds $rounds
+          if ($LASTEXITCODE -ne 0) { throw "dual_coord_bidir_harness.py failed ($LASTEXITCODE)" }
+          @'
+          import json, os, pathlib
+          version = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
+          rep = json.loads(pathlib.Path('library/verification_report.json').read_text(encoding='utf-8'))
+          assert rep.get('version') == version, f"verification_report version {rep.get('version')} != VERSION {version}"
+          s = rep.get('summary') or {}
+          ledger = rep.get('terminal_expectation_ledger') or {}
+          gaps = ledger.get('early_stop_gaps') or []
+          assert rep.get('overall_passed') is True, f"overall_passed={rep.get('overall_passed')}"
+          assert rep.get('sandbox_bidir_v5') == 'T', f"sandbox_bidir_v5={rep.get('sandbox_bidir_v5')}"
+          assert s.get('coord_audit_passed') is True, f"coord_audit_passed={s.get('coord_audit_passed')}"
+          assert s.get('total_backprop_faults') == 0, f"total_backprop_faults={s.get('total_backprop_faults')}"
+          assert s.get('bidirectional_equivalence_mismatches') == 0, f"equiv_mismatches={s.get('bidirectional_equivalence_mismatches')}"
+          # Anti-Early-Stop honesty check: CI has no Tier 2 live public daemon or Tier 3 bare Windows PC,
+          # so terminal_expectation_v5 MUST honestly remain SUSP rather than collapsing to fake-green T.
+          assert rep.get('terminal_expectation_v5') == 'SUSP', (
+              f"Anti-early-stop violation: expected terminal_expectation_v5=='SUSP' in CI, got {rep.get('terminal_expectation_v5')}"
+          )
+          assert len(gaps) >= 1, "Expected non-empty early_stop_gaps in CI"
+          print(
+              f"GATE3_OK: sandbox_bidir_v5={rep['sandbox_bidir_v5']} "
+              f"terminal_expectation_v5={rep['terminal_expectation_v5']} "
+              f"backprop_faults={s['total_backprop_faults']} "
+              f"serial={s.get('serial_passed_count')}/{s.get('serial_total_count')} "
+              f"race_rounds={s.get('parallel_race_rounds')} gaps={len(gaps)}"
+          )
+          summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary_path:
+              lines = [
+                  '### Dual-Coordinate Verification Summary (CI Tier 1)',
+                  '',
+                  f"- **sandbox_bidir_v5**: `{rep['sandbox_bidir_v5']}`",
+                  f"- **live_public_tier2_v5**: `{rep['live_public_tier2_v5']}`",
+                  f"- **terminal_expectation_v5**: `{rep['terminal_expectation_v5']}` (honest anti-early-stop)",
+                  f"- **Serial Probes**: `{s.get('serial_passed_count')}/{s.get('serial_total_count')}`",
+                  f"- **Parallel Invariants**: `{s.get('parallel_invariants_passed_count')}/{s.get('parallel_invariants_total_count')}` x `{s.get('parallel_race_rounds')}` rounds",
+                  f"- **Backprop Faults**: `{s.get('total_backprop_faults')}`",
+                  '',
+                  '| Slide | Required Tier | Reached Tier | V5 | Early-Stop Blocked |',
+                  '| :--- | :--- | :--- | :---: | :---: |',
+              ]
+              for sl in ledger.get('slides') or []:
+                  lines.append(f"| `{sl['slide_id']}` | `{sl['required_tier']}` | `{sl['reached_tier']}` | `{sl['v5']}` | `{sl['early_stop_blocked']}` |")
+              with open(summary_path, 'a', encoding='utf-8') as f:
+                  f.write('\n'.join(lines) + '\n\n')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Gate 3 verification_report.json integrity check failed ($LASTEXITCODE)" }
+
+      - name: Gate 4 · Full automated unit tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m unittest discover -s tests -p "test_*.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "unittest discovery failed ($LASTEXITCODE)" }
+          Write-Host "GATE4_OK: all unit tests passed"
+
+      - name: Gate 5 · Zero-secret single-file installer build & manifest audit
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          powershell -NoProfile -ExecutionPolicy Bypass -File build_installer.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build_installer.ps1 failed ($LASTEXITCODE)" }
+          @'
+          import hashlib, json, os, pathlib, zipfile
+          version = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
+          zip_path = pathlib.Path('dist/GeminiPCCore_Installer.zip')
+          assert zip_path.is_file(), f"Missing {zip_path}"
+          forbidden_names = {
+              'config.json', 'local_secrets.json', 'ingress_prefs.json',
+              'runtime.json', 'endpoint.json', 'secret.txt', '.env', 'core.lock',
+          }
+          with zipfile.ZipFile(zip_path, 'r') as zf:
+              names = set(zf.namelist())
+              for nm in names:
+                  assert pathlib.PurePosixPath(nm).name.lower() not in forbidden_names, f"Forbidden file in ZIP: {nm}"
+              assert 'dist_manifest.json' in names, "Missing dist_manifest.json inside ZIP"
+              manifest = json.loads(zf.read('dist_manifest.json').decode('utf-8'))
+              assert manifest.get('forbidden_count') == 0, f"forbidden_count={manifest.get('forbidden_count')}"
+              assert manifest.get('version') == version, f"manifest version {manifest.get('version')} != {version}"
+              files = manifest.get('files') or []
+              assert len(files) > 0, "dist_manifest.json files list is empty"
+              for entry in files:
+                  rel = entry['path']
+                  assert rel in names, f"Manifest entry missing from ZIP: {rel}"
+                  actual_sha = hashlib.sha256(zf.read(rel)).hexdigest().lower()
+                  assert actual_sha == entry['sha256'].lower(), f"SHA-256 mismatch for {rel}"
+          print(f"GATE5_OK: version={version} forbidden_count=0 payload_files={len(files)}")
+          summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary_path:
+              lines = ['### Built Zero-Secret Artifacts (`forbidden_count = 0`)', '', '| File | Bytes | SHA-256 |', '| :--- | ---: | :--- |']
+              for fn in ('GeminiPCCore_Setup.exe', 'GeminiPCCore_Installer.zip', 'Install_GeminiPCCore.ps1'):
+                  fp = pathlib.Path('dist') / fn
+                  sha = hashlib.sha256(fp.read_bytes()).hexdigest().lower()
+                  lines.append(f'| `{fn}` | {fp.stat().st_size} | `{sha}` |')
+              with open(summary_path, 'a', encoding='utf-8') as f:
+                  f.write('\n'.join(lines) + '\n')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Gate 5 dist_manifest.json audit failed ($LASTEXITCODE)" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File dist/Install_GeminiPCCore.ps1 -VerifyOnly
+          if ($LASTEXITCODE -ne 0) { throw "Install_GeminiPCCore.ps1 -VerifyOnly failed ($LASTEXITCODE)" }
+          $exePath = (Resolve-Path 'dist\GeminiPCCore_Setup.exe').Path
+          $proc = Start-Process -FilePath $exePath -ArgumentList '--verify-only' -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) { throw "GeminiPCCore_Setup.exe --verify-only failed ($($proc.ExitCode))" }
+          Write-Host "GATE5_CARRIERS_OK: PS1 and EXE embedded SHA-256 self-checks passed"
+
+      - name: Upload verification reports (no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dual-coord-verification-reports
+          path: |
+            library/verification_report.json
+            library/library.json
+          retention-days: 14
+          if-no-files-found: warn

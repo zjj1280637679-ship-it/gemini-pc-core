@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="__CORE_HTML_LANG__">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="core-session" content="__CORE_SESSION_TOKEN__" />
+  <meta name="core-default-lang" content="__CORE_DEFAULT_LANG__" />
+  <meta name="core-ui-lang" content="__CORE_UI_LANG__" />
+  <meta name="core-ui-lang-mode" content="__CORE_UI_LANG_MODE__" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Gemini PC Core</title>
+  <style>
+    :root {
+      --bg: #FBF6EC;
+      --card: #FFFDF8;
+      --soft: #F6EFE2;
+      --border: #E6D9C4;
+      --ink: #222B35;
+      --muted: #706A60;
+      --accent: #D96B27;
+      --accent-soft: #FAE8D8;
+      --ok: #2F6F4E;
+      --ok-bg: #E5F3EB;
+      --warn: #B0581D;
+      --warn-bg: #FCECE0;
+      --danger: #B3312C;
+      --danger-bg: #FBE4E3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px 18px 36px; background: var(--bg); color: var(--ink);
+      font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; line-height: 1.5;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 22px; box-shadow: 0 4px 16px rgba(68, 46, 22, 0.045);
+    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 2px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 26px; height: 26px; border-radius: 6px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.danger { background: var(--danger-bg); color: var(--danger); }
+    .badge.soft { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+    .badge.info { background: #E4F0F8; color: #265978; border: 1px solid #B6D4E8; }
+    button.badge.info { cursor: pointer; font-family: inherit; }
+    button.badge.info:hover { background: #D5E8F5; }
+    .hero-title { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .mono { font-family: Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: normal; }
+    .cmd-box {
+      font-family: Consolas, monospace; font-size: 12px; color: var(--muted);
+      background: var(--soft); border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 10px; margin-top: 7px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .drawer-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px;
+    }
+    .drawer-head-main { flex: 1 1 auto; min-width: 0; }
+    .drawer-head button { flex-shrink: 0; white-space: nowrap; }
+
+    /* Strict 3-Step Flow: Install -> Connect -> Copy Prompt */
+    .stepper-3 {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 780px) {
+      .stepper-3 { grid-template-columns: 1fr; }
+    }
+    .step-box {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 14px 15px;
+      background: #FFFBF4; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .step-box.done { border-color: #93C5A9; background: #F7FBF8; }
+    .step-box.active { border-color: var(--accent); background: #FFF8F0; box-shadow: 0 3px 12px rgba(217, 107, 39, 0.10); }
+    .step-box.stale { border-color: #D98A2B; background: #FFF7E8; box-shadow: 0 3px 12px rgba(217, 138, 43, 0.15); }
+    .step-box.locked { border-color: #E7A9A7; background: #FFF6F6; }
+    .step-num {
+      width: 22px; height: 22px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: var(--soft); color: var(--muted); border: 1px solid var(--border);
+    }
+    .step-box.done .step-num { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .step-box.active .step-num { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .step-box.stale .step-num { background: #C96A1B; color: #fff; border-color: #C96A1B; }
+    .step-box.locked .step-num { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .step-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+    .step-desc { font-size: 12px; color: var(--muted); min-height: 34px; }
+    .step-countdown {
+      margin-top: 7px; padding: 5px 8px; border-radius: 7px; font-size: 11.5px; line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid var(--border); background: #FAF3E6; color: var(--ink);
+    }
+    .step-countdown.warn { background: var(--warn-bg); border-color: #EBC39F; color: var(--warn); }
+    .step-countdown.ok { background: var(--ok-bg); border-color: #B4DEC6; color: var(--ok); }
+    .step-freshness {
+      margin-top: 7px; padding: 6px 8px; border-radius: 8px; font-size: 11.5px; line-height: 1.45;
+      white-space: pre-line;
+      border: 1px solid var(--border); background: var(--soft); color: var(--muted);
+    }
+    .step-freshness.warn { background: var(--warn-bg); border-color: #EBC39F; color: var(--warn); }
+    .step-freshness.ok { background: var(--ok-bg); border-color: #B4DEC6; color: var(--ok); }
+    .step-freshness.danger { background: var(--danger-bg); border-color: #D87A76; color: var(--danger); font-weight: 600; }
+    .step-cta { width: 100%; justify-content: center; padding: 9px 12px; }
+    .step-actions { display: flex; gap: 6px; width: 100%; }
+    .step-actions button { flex: 1 1 0; justify-content: center; }
+
+    .adv-toggle-bar {
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .adv-panel {
+      margin-top: 10px; padding: 12px 14px; border-radius: 10px;
+      background: var(--soft); border: 1px solid var(--border);
+    }
+    .endpoint-line {
+      margin: 0 0 10px; padding: 8px 10px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px;
+      background: #FFFDF8; color: var(--ink); font-family: Consolas, "Microsoft YaHei UI", monospace; font-size: 13px;
+    }
+    .key-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .key-bar input { flex: 1 1 240px; }
+    button, a.btn-link {
+      border: 1px solid var(--border); background: var(--card); color: var(--ink);
+      padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.btn-outline-amber { background: #FFFBF4; color: #A65314; border: 1.5px solid #D98A2B; }
+    button.btn-outline-amber:hover { background: #FDF0DF; }
+    button.ok-btn { background: var(--ok); color: #fff; border-color: var(--ok); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 8px; }
+    button.ghost:hover { color: var(--ink); background: var(--soft); }
+    button.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    button:hover, a.btn-link:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    textarea { width: 100%; min-height: 170px; resize: vertical; margin-top: 10px; }
+    textarea.agent-box { min-height: 98px; background: #FAF3E6; font-size: 12px; }
+    .hidden { display: none !important; }
+    .tier-label {
+      font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px;
+      margin: 14px 0 8px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; }
+    .ch-card {
+      border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px;
+      background: #FFFBF4; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .ch-card.ready { border-color: #84BC9D; background: #F8FCF9; }
+    .ch-card.featured { border-color: var(--accent); background: #FFF9F2; }
+    .ch-card.selected { box-shadow: 0 0 0 2px var(--accent-soft); border-color: var(--accent); }
+    .axes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .dot-pill {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px;
+      background: var(--soft); color: var(--muted); border: 1px solid var(--border);
+    }
+    .dot-pill.hi { background: var(--ok-bg); color: var(--ok); border-color: #B7DFC8; }
+    .dot-pill.lo { background: var(--warn-bg); color: var(--warn); border-color: #F0C4A5; }
+    .drawer {
+      margin-top: 14px; padding: 16px 18px; border-radius: 12px;
+      border: 1.5px solid var(--accent); background: #FFFBF4;
+    }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 9px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+    ol.steps { margin: 6px 0 10px; padding-left: 18px; font-size: 13px; }
+    ol.steps li { margin-bottom: 4px; }
+    .notice {
+      padding: 9px 12px; border-radius: 9px; font-size: 13px; margin: 10px 0 0;
+      border: 1px solid var(--border); background: var(--soft); display: none;
+    }
+    .notice.show { display: block; }
+    .notice.ok { background: var(--ok-bg); border-color: #A5D5BA; color: var(--ok); }
+    .notice.err { background: var(--danger-bg); border-color: #E7A9A7; color: var(--danger); }
+    .notice.info { background: #E4F0F8; border-color: #B6D4E8; color: #265978; }
+    .footer-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--muted); padding: 2px 4px;
+    }
+    .toast { font-size: 12px; color: var(--ok); font-weight: 600; }
+
+    /* Collapsed-by-default Tuning & Topology Panel (v1.3.0) */
+    .hub-tabs { display: inline-flex; gap: 6px; padding: 3px; border-radius: 10px; background: var(--soft); border: 1px solid var(--border); }
+    .hub-tab { border: 1px solid transparent; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; }
+    .hub-tab.active { background: var(--card); color: var(--ink); border-color: var(--border); box-shadow: 0 1px 4px rgba(68, 46, 22, 0.06); }
+    .hub-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+    .tuning-group { margin-top: 14px; }
+    .tuning-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.3px; }
+    .tuning-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+    .tuning-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #FFFBF4; display: flex; flex-direction: column; gap: 6px; }
+    .tuning-item.overridden { border-color: var(--accent); background: #FFF7EE; }
+    .tuning-item.dirty { box-shadow: 0 0 0 2px var(--accent-soft); }
+    .tuning-item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
+    .tuning-item-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .tuning-item-desc { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+    .tuning-input-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .tuning-input-row input[type="number"], .tuning-input-row input[type="text"] { flex: 1 1 110px; min-width: 90px; padding: 5px 8px; font-size: 12.5px; }
+    .tuning-unit { font-size: 12px; color: var(--muted); font-family: Consolas, monospace; }
+    .tuning-range { font-size: 11px; color: var(--muted); font-family: Consolas, monospace; }
+    .topo-nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-top: 8px; }
+    .topo-node-card { border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; background: #FFFBF4; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .topo-node-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+    .topo-node-id-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+    .topo-node-id-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .topo-node-kind { flex-shrink: 0; }
+    .topo-table-wrap { margin-top: 8px; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #FFFDF8; }
+    .topo-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+    .topo-table th, .topo-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .topo-table th { background: var(--soft); color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .topo-table td.topo-col-dir { min-width: 170px; overflow-wrap: anywhere; word-break: normal; }
+    .topo-table td.topo-col-contract { min-width: 155px; overflow-wrap: anywhere; word-break: normal; }
+    .topo-table td.topo-col-rel { white-space: nowrap; }
+    .topo-table td.topo-col-trust { white-space: nowrap; }
+    .topo-table td.topo-col-desc { min-width: 180px; }
+    .topo-table tr:last-child td { border-bottom: none; }
+    .tuning-bool-label { font-size: 12px; color: var(--ink); font-weight: 600; cursor: pointer; user-select: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 顶部极简 1 行 -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icon.png" alt="Gemini PC Core" />
+        <h1 id="t-title">Gemini PC Core</h1>
+        <span id="stage-banner" class="badge warn">检测中...</span>
+        <button id="agent-presence-badge" type="button" class="badge info hidden"></button>
+      </div>
+      <div class="row">
+        <button id="btn-lang" class="ghost sm">EN</button>
+      </div>
+    </header>
+
+    <!-- 核心焦点 1：严格 3 步硬指标（安装 -> 连接 -> 复制提示词） -->
+    <section class="card">
+      <div class="between">
+        <div>
+          <h2 id="t-hero-title" class="hero-title">三步直连云端 Gemini</h2>
+          <div id="t-hero-sub" class="sub">安装后默认仅本机待命（不擅自开公网）→ 由你点击连接 → 复制提示词给 Gemini</div>
+        </div>
+        <span id="prompt-state" class="badge soft">待你点击连接</span>
+      </div>
+
+      <div class="stepper-3">
+        <!-- Step 1: Install & Local Engine -->
+        <div id="step-card-1" class="step-box done">
+          <div>
+            <div class="step-head">
+              <div class="step-title">
+                <span id="step-num-1" class="step-num">✓</span>
+                <span id="t-step1-title">1. 点击安装</span>
+              </div>
+              <span id="step1-badge" class="badge ok">已完成</span>
+            </div>
+            <div id="step1-desc" class="step-desc" style="margin-top:8px;">仅本机已就绪（尚未开放公网），密钥已自动填入</div>
+          </div>
+          <button id="btn-step1-recover" class="ok-btn sm step-cta hidden">⚡ 改用内置引擎（免找密钥）</button>
+        </div>
+
+        <!-- Step 2: Explicit 1-Click Connect / Disconnect -->
+        <div id="step-card-2" class="step-box active">
+          <div>
+            <div class="step-head">
+              <div class="step-title">
+                <span id="step-num-2" class="step-num">2</span>
+                <span id="t-step2-title">2. 点击连接</span>
+              </div>
+              <span id="step2-badge" class="badge soft">未连接</span>
+            </div>
+            <div id="step2-desc" class="step-desc" style="margin-top:8px;">仅在你点击后才开放免费公网通道（主备双活 + 掉线自愈）</div>
+          </div>
+          <div class="step-actions">
+            <button id="btn-step-connect" class="primary step-cta">⚡ 一键连接公网</button>
+            <button id="btn-step-disconnect" class="sm hidden">断开公网</button>
+          </div>
+        </div>
+
+        <!-- Step 3: 1-Click Copy Prompt -->
+        <div id="step-card-3" class="step-box">
+          <div>
+            <div class="step-head">
+              <div class="step-title">
+                <span id="step-num-3" class="step-num">3</span>
+                <span id="t-step3-title">3. 复制提示词</span>
+              </div>
+              <span id="step3-badge" class="badge soft">待连接</span>
+            </div>
+            <div id="step3-desc" class="step-desc" style="margin-top:8px;">连接成功后一键复制，直接粘贴给云端 Gemini 即可操作电脑</div>
+            <div id="step3-countdown" class="step-countdown hidden"></div>
+            <div id="step3-freshness-note" class="step-freshness hidden"></div>
+          </div>
+          <button id="btn-copy-prompt" class="primary step-cta">复制提示词给 Gemini</button>
+        </div>
+      </div>
+
+      <div class="adv-toggle-bar">
+        <span id="copy-toast" class="toast"></span>
+        <div class="row">
+          <span id="standby-pill" class="badge soft hidden"></span>
+          <button id="btn-toggle-adv" class="ghost sm">密钥、地址与原文 ▾</button>
+        </div>
+      </div>
+
+      <!-- 默认收起的高级密钥与原文区（仅在外部引擎缺密钥时自动展开，绝不打扰 3 步主路径） -->
+      <div id="adv-panel" class="adv-panel hidden">
+        <div class="endpoint-line">
+          <div id="primary-endpoint-text" class="mono">正在自动拉起 6 分免费直连通道...</div>
+          <div class="row">
+            <button id="btn-copy-primary" class="sm hidden">复制地址</button>
+          </div>
+        </div>
+        <div class="key-bar">
+          <input id="key-input" type="password" placeholder="在此填入访问密钥（仅在本地浏览器内存拼入提示词，绝不上传）" />
+          <button id="btn-fill-builtin" class="sm">重填内置密钥</button>
+          <button id="btn-toggle-key" class="sm">显示</button>
+          <button id="btn-toggle-preview" class="ghost sm">预览原文</button>
+        </div>
+        <div id="key-hint" class="sub" style="margin-top:6px;"></div>
+        <textarea id="prompt-box" class="hidden" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- 核心焦点 2：严格按冷启动分 6 -> 5 -> 4 -> 3 排序的冷启动与升级阶梯（永不折叠兜底） -->
+    <section class="card">
+      <div class="between">
+        <div>
+          <h2 id="t-ladder-title" class="hero-title">公网入口阶梯（按冷启动分 6→3 排序 · 升级看安/速/稳）</h2>
+          <div id="t-ladder-sub" class="sub">先靠 6 分零注册通道秒连；需要重启不换固定域名、更快更稳时，按下方升级三灯一步爬坡</div>
+        </div>
+        <div class="row">
+          <button id="btn-fallback-start" class="ok-btn sm">⚡ 补齐/重连免费通道</button>
+          <button id="btn-probe-all" class="sm">重探</button>
+        </div>
+      </div>
+
+      <div id="ingress-notice" class="notice"></div>
+      <div id="secret-once-box" class="notice info"></div>
+
+      <div class="tier-label">
+        <span id="t-cold-label">冷启动直连 · 6 分（直连 · 免费 · 免域名）</span>
+      </div>
+      <div id="cold-grid" class="grid-cards"></div>
+
+      <div class="tier-label">
+        <span id="t-upgrade-label">后续升级途径 · 5 → 4 → 3 分（提升：安全 · 速度 · 固定域稳定）</span>
+      </div>
+      <div id="upgrade-grid" class="grid-cards"></div>
+
+      <!-- 按点击展开的单通道清爽引导与配置抽屉（绝不常驻堆砌表单） -->
+      <div id="drawer-box" class="drawer hidden">
+        <div class="drawer-head">
+          <div class="drawer-head-main">
+            <strong id="drawer-heading" style="font-size:15px;"></strong>
+            <div id="drawer-summary" class="sub"></div>
+          </div>
+          <button id="btn-close-drawer" class="ghost sm">× 收起</button>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <div id="t-drawer-s1" class="sub" style="font-weight:700; color:var(--ink); margin-bottom:6px;">1. 环境自检与注册引导</div>
+            <div id="drawer-diag" class="axes" style="margin-bottom:8px;"></div>
+            <ol id="drawer-steps" class="steps"></ol>
+            <div class="row">
+              <a id="drawer-signup-link" class="btn-link sm" href="#" target="_blank" rel="noopener noreferrer">打开官网</a>
+              <button id="btn-copy-install-cmd" class="sm">复制命令</button>
+            </div>
+            <div id="drawer-cmd-preview" class="cmd-box hidden"></div>
+          </div>
+
+          <div>
+            <div id="t-drawer-s2" class="sub" style="font-weight:700; color:var(--ink); margin-bottom:6px;">2. 参数与本地密钥（仅存 data/，永不入安装包）</div>
+            <div id="drawer-form"></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border);">
+          <div class="between">
+            <span id="t-drawer-s3" class="sub" style="font-weight:700; color:var(--ink);">3. 复制给本地 Agent（如反重力）帮忙自动配置</span>
+            <button id="btn-copy-agent-cmd" class="primary sm">一键复制给本地 Agent</button>
+          </div>
+          <textarea id="drawer-agent-prompt" class="agent-box" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部极简 1 行状态底栏 -->
+    <footer class="footer-bar">
+      <div id="footer-status">正在读取工位与握手纪元...</div>
+      <div class="row">
+        <select id="sel-engine-mode" style="padding:4px 8px; font-size:12px;">
+          <option value="builtin">操控引擎：内置 Windows 原生（默认 · 免冲突零外部依赖）</option>
+          <option value="external">操控引擎：显式挂载外部上游 (:18765)</option>
+          <option value="auto">操控引擎：自动（外部优先，缺失用内置）</option>
+        </select>
+        <button id="btn-reregister" class="ghost sm">重探工位</button>
+        <button id="btn-refresh" class="ghost sm">刷新</button>
+        <button id="btn-toggle-agent-log" class="ghost sm">📋 接入记录</button>
+        <button id="btn-toggle-tuning-hub" class="ghost sm">⚙ 运行参数与拓扑</button>
+      </div>
+    </footer>
+
+    <!-- 默认折叠的运行参数与模块 API 拓扑面板（绝不打扰 3 步主路径） -->
+    <section id="tuning-hub-panel" class="card hidden">
+      <div class="between">
+        <div class="row">
+          <h2 id="t-hub-title" class="hero-title" style="margin:0;">运行参数与模块拓扑</h2>
+          <div class="hub-tabs" role="tablist">
+            <button id="btn-tab-tuning" class="hub-tab active" role="tab" aria-selected="true">热调节参数</button>
+            <button id="btn-tab-topology" class="hub-tab" role="tab" aria-selected="false">模块 API 拓扑</button>
+            <button id="tab-btn-agent-log" class="hub-tab" role="tab" aria-selected="false">📋 接入记录</button>
+          </div>
+        </div>
+        <button id="btn-close-tuning-hub" class="ghost sm">× 收起</button>
+      </div>
+
+      <div id="tab-tuning">
+        <div class="hub-toolbar">
+          <div class="row">
+            <button id="btn-tuning-apply" class="primary sm">应用修改</button>
+            <button id="btn-tuning-reload" class="sm">从 JSON 重载</button>
+            <button id="btn-tuning-reset" class="sm">恢复默认</button>
+          </div>
+          <div id="tuning-meta" class="sub mono"></div>
+        </div>
+        <div id="tuning-notice" class="notice"></div>
+        <div id="tuning-groups-box"></div>
+      </div>
+
+      <div id="tab-topology" class="hidden">
+        <div class="hub-toolbar">
+          <div class="row">
+            <button id="btn-topo-refresh" class="sm">刷新拓扑</button>
+          </div>
+          <div id="topo-meta" class="sub mono"></div>
+        </div>
+        <div id="topo-notice" class="notice"></div>
+        <div class="tier-label"><span id="t-topo-nodes-title">已注册模块节点</span></div>
+        <div id="topo-nodes-box" class="topo-nodes"></div>
+        <div class="tier-label"><span id="t-topo-edges-title">显式有向关系边</span></div>
+        <div class="topo-table-wrap">
+          <table class="topo-table">
+            <thead>
+              <tr>
+                <th id="th-edge-dir">流向 (source → target)</th>
+                <th id="th-edge-contract">契约 (contract)</th>
+                <th id="th-edge-rel">关系</th>
+                <th id="th-edge-trust">信任方向</th>
+                <th id="th-edge-desc">说明</th>
+              </tr>
+            </thead>
+            <tbody id="topo-edges-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-agent-log" class="hidden">
+        <div class="hub-toolbar">
+          <div class="row">
+            <button id="btn-agent-log-refresh" class="sm">刷新</button>
+            <button id="btn-agent-log-clear" class="sm">清空记录</button>
+          </div>
+          <div id="agent-log-meta" class="sub mono"></div>
+        </div>
+        <div id="agent-log-notice" class="notice"></div>
+        <div id="agent-log-empty" class="sub hidden" style="margin-top:12px;"></div>
+        <div id="agent-log-table-wrap" class="topo-table-wrap hidden">
+          <table class="topo-table">
+            <thead>
+              <tr>
+                <th id="th-alog-time">时间</th>
+                <th id="th-alog-identity">自报家门（Agent 身份 / 关联账号）</th>
+                <th id="th-alog-plane">入口通道</th>
+                <th id="th-alog-action">动作 / 路径</th>
+              </tr>
+            </thead>
+            <tbody id="agent-log-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="/ui/app.js"></script>
+</body>
+</html>

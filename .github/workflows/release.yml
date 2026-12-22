@@ -1,0 +1,246 @@
+name: Release · Verified Zero-Secret Single-File Artifacts
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional version tag to validate against VERSION (dry-run build only; does not publish unless pushed as a tag)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    name: Verify Gates & Build Zero-Secret Release Assets
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+      TAG_INPUT: ${{ inputs.tag || '' }}
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12 (zero third-party pip deps)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 20 (frontend syntax check)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify release tag matches VERSION
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = (Get-Content -LiteralPath 'VERSION' -Raw -Encoding UTF8).Trim()
+          $tag = ''
+          if ($env:GITHUB_REF -like 'refs/tags/*') {
+            $tag = $env:GITHUB_REF.Substring('refs/tags/'.Length)
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:TAG_INPUT)) {
+            $tag = $env:TAG_INPUT.Trim()
+          }
+          if ($tag) {
+            $normalized = $tag.TrimStart('v')
+            if ($normalized -ne $ver) {
+              throw "Tag mismatch: tag '$tag' does not match VERSION '$ver'"
+            }
+            Write-Host "TAG_OK: $tag matches VERSION=$ver"
+          } else {
+            Write-Host "DRY_RUN_BUILD: VERSION=$ver (no tag supplied; release publish job will be skipped)"
+          }
+
+      - name: Gate 1 · Frontend JS syntax check
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --check ui/app.js
+          if ($LASTEXITCODE -ne 0) { throw "node --check ui/app.js failed ($LASTEXITCODE)" }
+
+      - name: Gate 2 · Dual-coordinate library AST zero-broken-anchor check
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          python library/distill_index.py
+          if ($LASTEXITCODE -ne 0) { throw "library/distill_index.py failed ($LASTEXITCODE)" }
+          @'
+          import json, pathlib
+          version = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
+          lib = json.loads(pathlib.Path('library/library.json').read_text(encoding='utf-8'))
+          assert lib.get('version') == version, f"library version {lib.get('version')} != VERSION {version}"
+          assert lib.get('integrity', {}).get('broken_anchors_count') == 0, f"broken_anchors={lib.get('integrity')}"
+          assert lib.get('integrity', {}).get('module_registry_passed') is True, f"module_registry_passed failed"
+          assert lib.get('integrity', {}).get('pseudocode_governance_passed') is True, f"pseudocode_governance_passed failed"
+          print('RELEASE_GATE2_OK')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Gate 2 library.json check failed ($LASTEXITCODE)" }
+
+      - name: Gate 3 · Dual-coordinate bidirectional & anti-early-stop verification
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          python verify/dual_coord_bidir_harness.py --race-rounds 3
+          if ($LASTEXITCODE -ne 0) { throw "dual_coord_bidir_harness.py failed ($LASTEXITCODE)" }
+          @'
+          import json, pathlib
+          version = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
+          rep = json.loads(pathlib.Path('library/verification_report.json').read_text(encoding='utf-8'))
+          assert rep.get('version') == version, f"verification_report version {rep.get('version')} != VERSION {version}"
+          s = rep.get('summary') or {}
+          assert rep.get('overall_passed') is True, f"overall_passed={rep.get('overall_passed')}"
+          assert rep.get('sandbox_bidir_v5') == 'T', f"sandbox_bidir_v5={rep.get('sandbox_bidir_v5')}"
+          assert s.get('total_backprop_faults') == 0, f"total_backprop_faults={s.get('total_backprop_faults')}"
+          assert rep.get('terminal_expectation_v5') == 'SUSP', f"expected honest SUSP, got {rep.get('terminal_expectation_v5')}"
+          print('RELEASE_GATE3_OK')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "Gate 3 verification_report.json check failed ($LASTEXITCODE)" }
+
+      - name: Gate 4 · Full automated unit tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m unittest discover -s tests -p "test_*.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "unittest discovery failed ($LASTEXITCODE)" }
+
+      - name: Gate 5 · Build zero-secret single-file artifacts & verify carriers
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          powershell -NoProfile -ExecutionPolicy Bypass -File build_installer.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build_installer.ps1 failed ($LASTEXITCODE)" }
+          @'
+          import hashlib, json, pathlib, zipfile
+          version = pathlib.Path('VERSION').read_text(encoding='utf-8').strip()
+          zip_path = pathlib.Path('dist/GeminiPCCore_Installer.zip')
+          forbidden_names = {
+              'config.json', 'local_secrets.json', 'ingress_prefs.json',
+              'runtime.json', 'endpoint.json', 'secret.txt', '.env', 'core.lock',
+          }
+          with zipfile.ZipFile(zip_path, 'r') as zf:
+              names = set(zf.namelist())
+              for nm in names:
+                  assert pathlib.PurePosixPath(nm).name.lower() not in forbidden_names, f"Forbidden file in ZIP: {nm}"
+              assert 'dist_manifest.json' in names, "Missing dist_manifest.json in ZIP"
+              manifest = json.loads(zf.read('dist_manifest.json').decode('utf-8'))
+              assert manifest.get('forbidden_count') == 0, f"forbidden_count={manifest.get('forbidden_count')}"
+              assert manifest.get('version') == version, f"version mismatch: {manifest.get('version')} != {version}"
+              files = manifest.get('files') or []
+              assert len(files) > 0, "dist_manifest.json files list is empty"
+              for entry in files:
+                  rel = entry['path']
+                  assert rel in names, f"Manifest entry missing from ZIP: {rel}"
+                  actual_sha = hashlib.sha256(zf.read(rel)).hexdigest().lower()
+                  assert actual_sha == entry['sha256'].lower(), f"SHA-256 mismatch for {rel}"
+          print(f'RELEASE_GATE5_OK: forbidden_count=0 version={version} payload_files={len(files)}')
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw "dist_manifest.json check failed ($LASTEXITCODE)" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File dist/Install_GeminiPCCore.ps1 -VerifyOnly
+          if ($LASTEXITCODE -ne 0) { throw "Install_GeminiPCCore.ps1 -VerifyOnly failed ($LASTEXITCODE)" }
+          $exePath = (Resolve-Path 'dist\GeminiPCCore_Setup.exe').Path
+          $proc = Start-Process -FilePath $exePath -ArgumentList '--verify-only' -Wait -PassThru -NoNewWindow
+          if ($proc.ExitCode -ne 0) { throw "GeminiPCCore_Setup.exe --verify-only failed ($($proc.ExitCode))" }
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $artifacts = @(
+            'GeminiPCCore_Setup.exe',
+            'GeminiPCCore_Installer.zip',
+            'Install_GeminiPCCore.ps1'
+          )
+          $lines = @()
+          foreach ($name in $artifacts) {
+            $p = Join-Path 'dist' $name
+            if (-not (Test-Path -LiteralPath $p)) { throw "Missing release artifact: $p" }
+            $hash = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            $lines += "$hash  $name"
+          }
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText((Join-Path (Resolve-Path 'dist').Path 'SHA256SUMS.txt'), ($lines -join "`n") + "`n", $utf8NoBom)
+          Get-Content -LiteralPath 'dist\SHA256SUMS.txt'
+
+      - name: Upload release assets for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: |
+            dist/GeminiPCCore_Setup.exe
+            dist/GeminiPCCore_Installer.zip
+            dist/Install_GeminiPCCore.ps1
+            dist/SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload verification evidence (no secrets)
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-verification-evidence
+          path: |
+            library/verification_report.json
+            library/library.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: verify-and-build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download verified release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: dist
+
+      - name: Verify SHA256SUMS.txt integrity
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            ## Verified Zero-Secret Single-File Release
+
+            Built cleanly on `windows-latest` after passing all 5 CI gates:
+            1. `node --check ui/app.js`
+            2. `python library/distill_index.py` (`broken_anchors_count == 0`)
+            3. `python verify/dual_coord_bidir_harness.py --race-rounds 3` (`sandbox_bidir_v5 == T`, `total_backprop_faults == 0`, `terminal_expectation_v5 == SUSP` — honest anti-early-stop)
+            4. `python -m unittest discover -s tests -p "test_*.py"`
+            5. `build_installer.ps1` (`forbidden_count == 0`, manifest SHA-256 verified, PS1 & EXE `--verify-only` self-checks passed)
+
+            > **Honest Verification Tier Notice**: Automated CI verifies **Tier 1 (Sandbox)** equivalence and zero-secret single-file integrity. **Tier 2 (Live Public HTTPS)** and **Tier 3 (Bare Windows without preinstalled Python)** remain honestly tracked as `SUSP` until verified on real target environments.
+
+            ### Verify Integrity / 校验完整性
+            ```powershell
+            Get-FileHash GeminiPCCore_Setup.exe -Algorithm SHA256
+            ```
+            Compare against `SHA256SUMS.txt` (or run `.\Install_GeminiPCCore.ps1 -VerifyOnly` / `.\GeminiPCCore_Setup.exe --verify-only`).
+          files: |
+            dist/GeminiPCCore_Setup.exe
+            dist/GeminiPCCore_Installer.zip
+            dist/Install_GeminiPCCore.ps1
+            dist/SHA256SUMS.txt

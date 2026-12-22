@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gemini-pc-core"
+version = "1.5.6"
+description = "Zero-dependency Windows PC control core for cloud Gemini Agents, built on a Dual-Coordinate Code Library and Anti-Early-Stop Bidirectional Verification Loop."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Gemini PC Core Contributors" },
+]
+keywords = [
+  "gemini",
+  "mcp",
+  "windows",
+  "zero-dependencies",
+  "dual-coordinate",
+  "anti-early-stop",
+  "bidirectional-verification",
+  "public-ingress",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+  "Topic :: Software Development :: Testing",
+  "Topic :: System :: Networking",
+]
+# Strict zero third-party runtime dependencies (100% Python stdlib)
+dependencies = []
+
+[project.scripts]
+gemini-pc-core = "run_core:main"
+gpc-verify = "verify.__main__:main"
+gpc-distill = "library.__main__:main"
+
+[tool.setuptools]
+py-modules = ["run_core", "server"]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["core*", "handshake*", "ingress*", "station*", "library*", "verify*"]
+exclude = ["tests*", "dist*", "state*", "logs*", "docs*", "installer*"]
+namespaces = true

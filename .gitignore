@@ -1,0 +1,51 @@
+# Zero-secret, zero-artifact & runtime hygiene (.gitignore for gemini-pc-core)
+
+# Python bytecode, caches & packaging artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.eggs/
+build/
+wheelhouse/
+
+# Runtime state, logs, builds & transient files (NEVER commit)
+state/
+logs/
+dist/
+*.log
+*.tmp
+.*.tmp
+*.bak
+*.db
+*.sqlite*
+core.lock
+runtime.json
+
+# Zero-secret hygiene (hard guard against accidental credential commits)
+.env
+.env.*
+secret*
+*token*
+!tests/*token*
+!core/config_redact.py
+local_secrets.json
+ingress_prefs.json
+endpoint.json
+*.pem
+*.key
+known_hosts_runtime
+ssh_known_hosts
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

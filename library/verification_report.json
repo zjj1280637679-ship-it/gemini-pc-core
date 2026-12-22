@@ -1,0 +1,438 @@
+{
+  "schema": "dual-coord-bidirectional-verification/v2.0",
+  "version": "1.5.6",
+  "generated_at_epoch": 1797901738,
+  "overall_passed": true,
+  "sandbox_bidir_v5": "T",
+  "live_public_tier2_v5": "SUSP",
+  "terminal_expectation_v5": "SUSP",
+  "elapsed_ms": 37594.0,
+  "summary": {
+    "coord_audit_passed": true,
+    "coord_faults_count": 0,
+    "serial_passed_count": 17,
+    "serial_total_count": 17,
+    "parallel_race_rounds": 3,
+    "parallel_invariants_passed_count": 5,
+    "parallel_invariants_total_count": 5,
+    "bidirectional_equivalence_mismatches": 0,
+    "total_backprop_faults": 0,
+    "early_stop_gaps_count": 4
+  },
+  "terminal_expectation_ledger": {
+    "terminal_expectation_v5": "SUSP",
+    "slides": [
+      {
+        "slide_id": "S1",
+        "required_tier": "Tier2_LivePublic",
+        "reached_tier": "Tier1_Sandbox",
+        "v5": "SUSP",
+        "early_stop_blocked": true,
+        "reason": "tier2_live_public_not_executed_anti_early_stop"
+      },
+      {
+        "slide_id": "S2",
+        "required_tier": "Tier2_LivePublic",
+        "reached_tier": "Tier1_Sandbox",
+        "v5": "SUSP",
+        "early_stop_blocked": true,
+        "reason": "tier2_live_public_not_executed_anti_early_stop"
+      },
+      {
+        "slide_id": "S3",
+        "required_tier": "Tier2_LivePublic",
+        "reached_tier": "Tier1_Sandbox",
+        "v5": "SUSP",
+        "early_stop_blocked": true,
+        "reason": "tier2_live_403_check_not_executed"
+      },
+      {
+        "slide_id": "S4",
+        "required_tier": "Tier1_Sandbox",
+        "reached_tier": "Tier1_Sandbox",
+        "v5": "T",
+        "early_stop_blocked": false,
+        "reason": "zero_pip_ast_isolated_and_serial_parallel_linearizable"
+      },
+      {
+        "slide_id": "S5",
+        "required_tier": "Tier3_BareWindows",
+        "reached_tier": "Tier1_Sandbox",
+        "v5": "SUSP",
+        "early_stop_blocked": true,
+        "reason": "tier3_physical_bare_windows_no_python_bootstrap_not_yet_executed_anti_early_stop"
+      }
+    ],
+    "early_stop_gaps": [
+      {
+        "slide_id": "S1",
+        "required_tier": "Tier2_LivePublic",
+        "reached_tier": "Tier1_Sandbox",
+        "reason": "tier2_live_public_not_executed_anti_early_stop"
+      },
+      {
+        "slide_id": "S2",
+        "required_tier": "Tier2_LivePublic",
+        "reached_tier": "Tier1_Sandbox",
+        "reason": "tier2_live_public_not_executed_anti_early_stop"
+      },
+      {
+        "slide_id": "S3",
+        "required_tier": "Tier2_LivePublic",
+        "reached_tier": "Tier1_Sandbox",
+        "reason": "tier2_live_403_check_not_executed"
+      },
+      {
+        "slide_id": "S5",
+        "required_tier": "Tier3_BareWindows",
+        "reached_tier": "Tier1_Sandbox",
+        "reason": "tier3_physical_bare_windows_no_python_bootstrap_not_yet_executed_anti_early_stop"
+      }
+    ]
+  },
+  "coord_audit": {
+    "passed": true,
+    "version": "1.5.6",
+    "elapsed_ms": 2812.0,
+    "broken_anchors_count": 0,
+    "faults": []
+  },
+  "forward_serial": {
+    "mode": "forward_serial",
+    "passed": true,
+    "elapsed_ms": 18110.0,
+    "probes": {
+      "P01": {
+        "stage": "1_main_program",
+        "coord1_ref": "S1+S5/Fork1/M_share_cold_boot",
+        "coord2_ref": "E2/F6+E4",
+        "passed": true,
+        "elapsed_ms": 547.0,
+        "effect": {
+          "registered": true,
+          "active_engine": "builtin",
+          "has_bpc_key": true,
+          "overview_leaks": 0,
+          "bkey_in_overview": false
+        },
+        "notes": []
+      },
+      "P02": {
+        "stage": "1_main_program",
+        "coord1_ref": "S2/D2/Fork2",
+        "coord2_ref": "E2/F1+F10",
+        "passed": true,
+        "elapsed_ms": 2094.0,
+        "effect": {
+          "cold_order_monotonic": true,
+          "overview_primary": "tailscale_funnel",
+          "primary_verified_line": "tailscale_funnel",
+          "ready_count": 3
+        },
+        "notes": []
+      },
+      "P03": {
+        "stage": "2_lifecycle_monitor",
+        "coord1_ref": "S2/Fork2",
+        "coord2_ref": "E2/F2+E3/Algo1",
+        "passed": true,
+        "elapsed_ms": 1609.0,
+        "effect": {
+          "global_e_increased": true,
+          "ssh_survived_sibling_bump": true,
+          "stopped_state": "STOPPED",
+          "sse_active_after": 0
+        },
+        "notes": []
+      },
+      "P04": {
+        "stage": "2_lifecycle_monitor",
+        "coord1_ref": "S2+S3/Fork3",
+        "coord2_ref": "E2/F5+E4",
+        "passed": true,
+        "elapsed_ms": 610.0,
+        "effect": {
+          "old_tok_revoked": true,
+          "new_tok_survived_old_watcher": true,
+          "new_url_clean": true,
+          "revoked_on_stop": true
+        },
+        "notes": []
+      },
+      "P05": {
+        "stage": "2_lifecycle_monitor",
+        "coord1_ref": "S3+S4/Fork3",
+        "coord2_ref": "E2/F5+F6",
+        "passed": true,
+        "elapsed_ms": 1140.0,
+        "effect": {
+          "ablation_alive": true,
+          "primary_is_ssh": true,
+          "primary_uses_scoped_sshtok": true,
+          "prompt_exec_200_ok": true
+        },
+        "notes": []
+      },
+      "P06": {
+        "stage": "2_lifecycle_monitor",
+        "coord1_ref": "S4/M_idle_footprint",
+        "coord2_ref": "E4/handshake",
+        "passed": true,
+        "elapsed_ms": 16.0,
+        "effect": {
+          "route_event_seq_strictly_monotonic_past_100": true,
+          "last_seq": 115,
+          "zero_tmp_files": true
+        },
+        "notes": []
+      },
+      "P07": {
+        "stage": "3_timing_watchdog",
+        "coord1_ref": "S3/M_idle_footprint",
+        "coord2_ref": "E2/F2+E3/Algo1",
+        "passed": true,
+        "elapsed_ms": 0.0,
+        "effect": {
+          "stopped_interval_s": 30.0,
+          "starting_interval_s": 4.0,
+          "ready_interval_s": 30.0,
+          "degraded_interval_s": 4.0,
+          "anti_zeno_single_blip_held": true,
+          "degraded_after_k_fail_and_dwell": true
+        },
+        "notes": []
+      },
+      "P08": {
+        "stage": "3_timing_watchdog",
+        "coord1_ref": "S3/M_physical_cutoff_and_registry",
+        "coord2_ref": "E2/F4+E3/PS02",
+        "passed": true,
+        "elapsed_ms": 1078.0,
+        "effect": {
+          "exact_bound_status": 413,
+          "exact_bound_conn_close": true,
+          "keepalive_401_401_200": [
+            401,
+            401,
+            200
+          ]
+        },
+        "notes": []
+      },
+      "P09": {
+        "stage": "3_timing_watchdog",
+        "coord1_ref": "S3/M_physical_cutoff_and_registry",
+        "coord2_ref": "E2/F5+E4",
+        "passed": true,
+        "elapsed_ms": 1172.0,
+        "effect": {
+          "observe_status": 200,
+          "env_read_status": 200,
+          "shell_passthrough_200": true,
+          "disconnect_all_status": 200,
+          "disconnect_under_1000ms": true,
+          "running_count_after": 0,
+          "loopback_only_after": true
+        },
+        "notes": []
+      },
+      "P10": {
+        "stage": "4_virtual_user",
+        "coord1_ref": "S1+S5/Fork1/M_share_cold_boot",
+        "coord2_ref": "E1+E4",
+        "passed": true,
+        "elapsed_ms": 1328.0,
+        "effect": {
+          "overview_200_zero_leaks": true,
+          "reveal_key_200": true,
+          "prompt_200": true,
+          "gemini_init_ok": true,
+          "gemini_tools_ge_7": true,
+          "gemini_file_roundtrip_ok": true
+        },
+        "notes": []
+      },
+      "P11": {
+        "stage": "4_virtual_user",
+        "coord1_ref": "S2/Fork3/M_failover_seamless",
+        "coord2_ref": "E2/F5+E3/PS04",
+        "passed": true,
+        "elapsed_ms": 1609.0,
+        "effect": {
+          "primary_attempted_once": true,
+          "relay_only_saw_scoped_token": true,
+          "primary_key_never_touched_relay": true,
+          "failover_info_ok": true,
+          "active_idx_switched_to_1": true
+        },
+        "notes": []
+      },
+      "P12": {
+        "stage": "4_virtual_user",
+        "coord1_ref": "S3/M_public_deny_rate+M_physical_cutoff_and_registry",
+        "coord2_ref": "E2/F3+F5",
+        "passed": true,
+        "elapsed_ms": 2204.0,
+        "effect": {
+          "public_admin_all_403": true,
+          "public_query_token_400": true,
+          "loopback_5_attacks_denied": true,
+          "legacy_kill_switch_404": true,
+          "legacy_rule_of_two_404": true,
+          "disconnect_all_200_and_proxy_closed": true
+        },
+        "notes": []
+      },
+      "P13": {
+        "stage": "4_virtual_user",
+        "coord1_ref": "S2/Fork3/LiveParity",
+        "coord2_ref": "E2/F5+F8",
+        "passed": true,
+        "elapsed_ms": 1656.0,
+        "effect": {
+          "external_registered": true,
+          "unarmed_honest_before_sync": true,
+          "loopback_key_sync_200": true,
+          "ssh_swap_after_sync_200": true,
+          "ext_key_never_touched_relay": true
+        },
+        "notes": []
+      },
+      "P14": {
+        "stage": "4_virtual_user",
+        "coord1_ref": "S4+S5/Coexistence",
+        "coord2_ref": "E2/F9+E4",
+        "passed": true,
+        "elapsed_ms": 1531.0,
+        "effect": {
+          "immune_to_foreign_bridge": true,
+          "control_plane_auto_shifted": true,
+          "cloudflared_metrics_ephemeral": true,
+          "tailscale_avoided_foreign_443": true,
+          "custom_domain_strict_port_failclosed": true,
+          "ngrok_108_conflict_classified": true
+        },
+        "notes": []
+      },
+      "P15": {
+        "stage": "1_main_program",
+        "coord1_ref": "S2/D2/CounterfactualW0-W6",
+        "coord2_ref": "E2/F10+E4",
+        "passed": true,
+        "elapsed_ms": 31.0,
+        "effect": {
+          "all_7_worlds_matched": true,
+          "distinct_top_winners_ge_4": true,
+          "live_overview_w1_top_ssh": true,
+          "live_overview_w3_top_tailscale": true
+        },
+        "notes": []
+      },
+      "P16": {
+        "stage": "2_lifecycle_monitor",
+        "coord1_ref": "S1+S2+S3/M_3step",
+        "coord2_ref": "E2/F11+F12+E4",
+        "passed": true,
+        "elapsed_ms": 125.0,
+        "effect": {
+          "ssh_auto_reconnected_fresh_url": true,
+          "ssh_token_rotated_on_reconnect": true,
+          "ui_strict_3step_contract": true,
+          "no_unsolicited_autoconnect": true,
+          "prompt_edge403_without_custom_ua": true
+        },
+        "notes": []
+      },
+      "P17": {
+        "stage": "4_virtual_user",
+        "coord1_ref": "S1+S2+S3/Q2_PureSilver",
+        "coord2_ref": "E2/F6+F13+E3/PS01-PS04",
+        "passed": true,
+        "elapsed_ms": 1360.0,
+        "effect": {
+          "cloudflared_ablated": true,
+          "wave1_failover_and_inband_s0_v2": true,
+          "wave2_leapfrog_to_s0_v2_and_inband_s1_v2": true,
+          "inband_renew_scoped_only_no_primary_leak": true,
+          "old_tokens_revoked_after_grace_cur_valid": true,
+          "freshness_signature_rotated": true,
+          "ui_4state_contract": true,
+          "pareto_frontier_and_pinggy_2026_regex": true,
+          "anti_gresham_rank_delivery_and_copy_counter": true
+        },
+        "notes": []
+      }
+    }
+  },
+  "decoupled_parallel": {
+    "passed": true,
+    "race_rounds": 3,
+    "elapsed_ms": 16672.0,
+    "parallel_invariants": {
+      "R1_concurrent_station_boot_single_builtin": {
+        "passed": true,
+        "rounds_passed": 3,
+        "rounds_total": 3,
+        "last_round": {
+          "passed": true,
+          "unique_builtin_ports": [
+            54324
+          ],
+          "errors": [],
+          "prefs_valid_json": true
+        }
+      },
+      "R2_concurrent_config_atomic_write": {
+        "passed": true,
+        "rounds_passed": 3,
+        "rounds_total": 3,
+        "last_round": {
+          "passed": true,
+          "errors": [],
+          "tmp_leftovers": 0
+        }
+      },
+      "R3_concurrent_bus_seq_unique_monotonic": {
+        "passed": true,
+        "rounds_passed": 3,
+        "rounds_total": 3,
+        "last_round": {
+          "passed": true,
+          "total_events": 120,
+          "duplicate_seqs": 0,
+          "max_seq": 120
+        }
+      },
+      "R4_concurrent_mixed_traffic_and_3_probers": {
+        "passed": true,
+        "rounds_passed": 3,
+        "rounds_total": 3,
+        "last_round": {
+          "passed": true,
+          "burst_errors": [],
+          "all_3_ready": true,
+          "ov_primaries": [
+            "tailscale_funnel"
+          ],
+          "pvl_primaries": [
+            "tailscale_funnel"
+          ],
+          "attacker_all_403": true
+        }
+      },
+      "R5_concurrent_url_discovery_single_epoch_bump": {
+        "passed": true,
+        "rounds_passed": 3,
+        "rounds_total": 3,
+        "last_round": {
+          "passed": true,
+          "e_route_delta": 1,
+          "expected_delta": 1
+        }
+      }
+    }
+  },
+  "live_public_tier2": null,
+  "bidirectional_mismatches": [],
+  "backpropagation_faults": []
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#F5E8D0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E47B34"/>
+      <stop offset="100%" stop-color="#C85819"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#bg)" stroke="url(#ring)" stroke-width="14"/>
+  <!-- Three-pillar core emblem: Ingress (left) = Handshake (bridge) = PC Control (right) -->
+  <rect x="48" y="88" width="32" height="92" rx="10" fill="#24303C"/>
+  <rect x="112" y="64" width="32" height="116" rx="10" fill="#D96B27"/>
+  <rect x="176" y="88" width="32" height="92" rx="10" fill="#24303C"/>
+  <rect x="66" y="124" width="124" height="18" rx="9" fill="#24303C"/>
+  <circle cx="128" cy="133" r="14" fill="#FFFDF8" stroke="#D96B27" stroke-width="6"/>
+  <!-- Verified green spark dot -->
+  <circle cx="196" cy="60" r="18" fill="#2F6F4E" stroke="#FFFDF8" stroke-width="6"/>
+</svg>
