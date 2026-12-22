@@ -1152,6 +1152,7 @@ class TestPureSilverPurity(unittest.TestCase):
             rt = CoreRuntime(state_dir=td, control_port=0, settle_window_s=5.0)
             try:
                 # Stub all line runners so start_fallback_cascade never touches network/binaries
+                rt.lines["tailscale_funnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
                 for name in ("cloudflared", "ssh_backup"):
                     slot = rt.lines[name]
                     slot.runner.diagnostics = lambda: {"binary_installed": True, "known_hosts_pinned": True, "all_pareto_pinned": True}  # type: ignore[assignment]
@@ -6389,6 +6390,285 @@ class TestPureSilverPurity(unittest.TestCase):
         finally:
             open_srv.shutdown()
             open_srv.server_close()
+
+    def test_v160_signup_free_stable_routes_without_extra_routing(self) -> None:
+        """v1.6.0: Harden Tailscale Funnel & ngrok Free AND ensure registered routes launch single-line with ZERO extra routing."""
+        from unittest import mock
+        from ingress.line_ngrok import NgrokLine
+        from ingress.line_tailscale_funnel import TailscaleFunnelConfig, TailscaleFunnelLine
+        from ingress import readiness as rd
+        from station.gemini_pc_adapter import build_gemini_agent_invitation, build_gemini_agent_skill_doc
+        from station.gpc_client import GpcClient
+
+        # 1. Tailscale Funnel: AuthURL parsing, funnel_enable_url capture, and ownership-checked stop() off-cleanup
+        ts_cmds: list[list[str]] = []
+        ts_logged_in = [False]
+
+        class _FakeProc:
+            def __init__(self, lines: list[str]) -> None:
+                self.stdout = iter(lines)
+                self._rc: int | None = None
+                self.pid = 41234
+
+            def poll(self) -> int | None:
+                return self._rc
+
+            def terminate(self) -> None:
+                self._rc = 0
+
+            def wait(self, timeout: float | None = None) -> int:
+                self._rc = 0
+                return 0
+
+            def kill(self) -> None:
+                self._rc = -9
+
+        def fake_ts_run(cmd: list[str], **kwargs: Any) -> Any:
+            ts_cmds.append(list(cmd))
+
+            class _R:
+                def __init__(self, rc: int, out: str) -> None:
+                    self.returncode = rc
+                    self.stdout = out
+                    self.stderr = ""
+
+            if cmd[1:3] == ["status", "--json"]:
+                return _R(
+                    0,
+                    json.dumps(
+                        {
+                            "BackendState": "Running" if ts_logged_in[0] else "NeedsLogin",
+                            "AuthURL": "" if ts_logged_in[0] else "https://login.tailscale.com/a/mock-login-123",
+                            "Self": {"DNSName": "my-pc.tailnet.ts.net."},
+                        }
+                    ),
+                )
+            if cmd[1:4] == ["funnel", "status", "--json"]:
+                return _R(
+                    0,
+                    json.dumps(
+                        {
+                            "Web": {
+                                "my-pc.tailnet.ts.net:8443": {
+                                    "Handlers": {"/": {"Proxy": "http://127.0.0.1:28443"}}
+                                },
+                                "my-pc.tailnet.ts.net:10000": {
+                                    "Handlers": {"/": {"Proxy": "http://127.0.0.1:39999"}}
+                                },
+                            }
+                        }
+                    ),
+                )
+            return _R(0, "")
+
+        with tempfile.TemporaryDirectory() as td_lines:
+            ts_line = TailscaleFunnelLine(
+                state_dir=td_lines,
+                local_port=28443,
+                config=TailscaleFunnelConfig(https_port=8443),
+                run_fn=fake_ts_run,
+                binary_path="tailscale.exe",
+                popen_fn=lambda argv, **kw: _FakeProc(
+                    [
+                        "Funnel is not enabled on your tailnet.\n",
+                        "To enable, visit:\n",
+                        "  https://login.tailscale.com/f/funnel?node=abc123\n",
+                    ]
+                ),
+            )
+            diag_login = ts_line.diagnostics()
+            self.assertFalse(diag_login["logged_in"])
+            self.assertEqual(diag_login["auth_url"], "https://login.tailscale.com/a/mock-login-123")
+
+            # Verify ownership helper: owns 8443 (127.0.0.1:28443), does NOT own 10000 (127.0.0.1:39999)!
+            self.assertTrue(ts_line._is_our_funnel_port("tailscale.exe", 8443))
+            self.assertFalse(ts_line._is_our_funnel_port("tailscale.exe", 10000))
+
+            # Start against mock output with funnel_enable_url, let watcher parse, then stop() -> MUST run `funnel --https=8443 off`
+            ts_logged_in[0] = True
+            ts_line.start()
+            deadline = time.time() + 2.0
+            while time.time() < deadline and not ts_line.status().get("funnel_enable_url"):
+                time.sleep(0.02)
+            self.assertEqual(
+                ts_line.status().get("funnel_enable_url"),
+                "https://login.tailscale.com/f/funnel?node=abc123",
+            )
+            ts_cmds.clear()
+            ts_line.stop()
+            off_cmds = [c for c in ts_cmds if c[1:] == ["funnel", "--https=8443", "off"]]
+            self.assertEqual(len(off_cmds), 1, f"Expected explicit funnel off cleanup for owned port 8443, got {ts_cmds}")
+
+            # Foreign port safety: if local_port does NOT own port 10000, stop() MUST NOT turn off 10000!
+            ts_foreign = TailscaleFunnelLine(
+                state_dir=td_lines,
+                local_port=28443,
+                config=TailscaleFunnelConfig(https_port=10000),
+                run_fn=fake_ts_run,
+                binary_path="tailscale.exe",
+            )
+            ts_foreign._active_https_port = 10000
+            ts_foreign._proc = _FakeProc([])
+            ts_cmds.clear()
+            ts_foreign.stop()
+            foreign_off = [c for c in ts_cmds if "off" in c]
+            self.assertEqual(foreign_off, [], f"Must NEVER turn off a foreign app's Funnel port: {foreign_off}")
+
+            # 2. ngrok Free: explicit error codes & explicitly_configured flag (no raw token leak)
+            for err_msg, expected_code in (
+                ('t=0 lvl=eror msg="ERR_NGROK_4018 authentication failed"\n', "ngrok_authtoken_required"),
+                ('t=0 lvl=eror msg="ERR_NGROK_105 invalid authtoken"\n', "ngrok_authtoken_invalid"),
+                ('t=0 lvl=eror msg="ERR_NGROK_334 endpoint already online"\n', "ngrok_static_domain_already_online"),
+            ):
+                ng_err_line = NgrokLine(
+                    state_dir=td_lines,
+                    local_port=28555,
+                    binary_path="ngrok.exe",
+                    popen_fn=lambda argv, _m=err_msg, **kw: _FakeProc([_m]),
+                )
+                ng_err_line.start()
+                deadline = time.time() + 2.0
+                while time.time() < deadline and not ng_err_line.status().get("last_error"):
+                    time.sleep(0.02)
+                self.assertEqual(ng_err_line.status().get("last_error"), expected_code)
+                ng_err_line.stop()
+
+            ng_diag_line = NgrokLine(state_dir=td_lines, local_port=28556, binary_path="ngrok.exe")
+            d0 = ng_diag_line.diagnostics()
+            self.assertFalse(d0["explicitly_configured"])
+            self.assertIn("has_system_authtoken", d0)
+            ng_diag_line.configure(authtoken="test_ngrok_tok_1234567890", static_domain="my-pc.ngrok-free.dev")
+            d1 = ng_diag_line.diagnostics()
+            self.assertTrue(d1["explicitly_configured"])
+            self.assertNotIn("test_ngrok_tok_1234567890", json.dumps(d1))
+
+        # 3. ngrok-skip-browser-warning header scoped strictly to ngrok hosts + non-443 DoH/SNI port forwarding
+        gc = GpcClient(
+            [
+                {"url": "https://my-pc.ngrok-free.dev", "key": "k_ng", "line": "ngrok", "tls_tier": "provider_edge"},
+                {"url": "https://my-pc.tailnet.ts.net:8443", "key": "k_ts", "line": "tailscale_funnel", "tls_tier": "provider_edge"},
+                {"url": "https://abc.trycloudflare.com", "key": "k_cf", "line": "cloudflared", "tls_tier": "provider_edge"},
+            ],
+            renew_verify_key="rhk_testverifykey1234567890",
+        )
+        h_ng = gc._endpoint_headers(gc.endpoints[0])
+        h_ts = gc._endpoint_headers(gc.endpoints[1])
+        h_cf = gc._endpoint_headers(gc.endpoints[2])
+        self.assertEqual(h_ng.get("ngrok-skip-browser-warning"), "1")
+        self.assertNotIn("ngrok-skip-browser-warning", h_ts)
+        self.assertNotIn("ngrok-skip-browser-warning", h_cf)
+
+        inv_ng = build_gemini_agent_invitation(
+            public_url="https://my-pc.ngrok-free.dev",
+            key_placeholder_or_value="k_ng",
+            primary_line="ngrok",
+            ready_verified=True,
+            station_ready=True,
+            lang="zh",
+        )
+        self.assertIn("ngrok-skip-browser-warning: 1", inv_ng)
+        self.assertIn("单线直连", inv_ng)
+        inv_ts = build_gemini_agent_invitation(
+            public_url="https://my-pc.tailnet.ts.net:8443",
+            key_placeholder_or_value="k_ts",
+            primary_line="tailscale_funnel",
+            ready_verified=True,
+            station_ready=True,
+            lang="en",
+        )
+        self.assertNotIn("ngrok-skip-browser-warning", inv_ts)
+        self.assertIn("direct single line", inv_ts)
+        skill_doc = build_gemini_agent_skill_doc(lang="en")
+        self.assertIn("ngrok-skip-browser-warning", skill_doc)
+
+        # Verify readiness._https_get_via_resolved_ip forwards non-443 port & scoped ngrok header
+        captured_connects: list[tuple[str, int]] = []
+        captured_reqs: list[bytes] = []
+
+        class _FakeTlsSock:
+            def __init__(self) -> None:
+                self._buf = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nX-Core-Ingress-Plane: tailscale_funnel\r\n\r\n{\"ok\":true}"
+
+            def sendall(self, data: bytes) -> None:
+                captured_reqs.append(data)
+
+            def makefile(self, mode: str = "rb", *args: Any, **kwargs: Any) -> Any:
+                import io
+                return io.BytesIO(self._buf)
+
+            def close(self) -> None:
+                pass
+
+        class _FakeRawSock:
+            def close(self) -> None:
+                pass
+
+        class _FakeCtx:
+            def wrap_socket(self, raw: Any, server_hostname: str = "") -> _FakeTlsSock:
+                return _FakeTlsSock()
+
+        def fake_create_conn(addr: tuple[str, int], timeout: float = 4.0) -> _FakeRawSock:
+            captured_connects.append(addr)
+            return _FakeRawSock()
+
+        with mock.patch("socket.create_connection", side_effect=fake_create_conn), mock.patch(
+            "ssl.create_default_context", return_value=_FakeCtx()
+        ):
+            st_ts, _ = rd._https_get_via_resolved_ip("my-pc.tailnet.ts.net", "100.64.0.1", "/health", 3.0, port=8443)
+            self.assertEqual(st_ts, 200)
+            self.assertEqual(captured_connects[-1], ("100.64.0.1", 8443))
+            self.assertIn(b"Host: my-pc.tailnet.ts.net:8443\r\n", captured_reqs[-1])
+            self.assertNotIn(b"ngrok-skip-browser-warning", captured_reqs[-1])
+
+            st_ng, _ = rd._https_get_via_resolved_ip("my-pc.ngrok-free.dev", "3.20.1.1", "/health", 3.0, port=443)
+            self.assertEqual(st_ng, 200)
+            self.assertEqual(captured_connects[-1], ("3.20.1.1", 443))
+            self.assertIn(b"ngrok-skip-browser-warning: 1\r\n", captured_reqs[-1])
+
+        # 4. CoreRuntime.start_fallback_cascade(): ZERO tautology / ZERO extra routing on registered routes!
+        with tempfile.TemporaryDirectory() as td:
+            rt = CoreRuntime(state_dir=td, control_port=0, settle_window_s=8.0)
+            try:
+                started_calls: list[str] = []
+                for lname, slot in rt.lines.items():
+                    slot.start = (lambda n=lname, s=slot: started_calls.append(n) or s.prober.notify_started() or {"running": True})  # type: ignore[assignment]
+                    slot.runner.status = lambda: {"running": False, "public_url": None}  # type: ignore[assignment]
+
+                # Case A: Tailscale Funnel already signed in -> starts ONLY tailscale_funnel (never cloudflared/ssh_backup!)
+                rt.lines["tailscale_funnel"].runner.diagnostics = lambda: {  # type: ignore[assignment]
+                    "binary_installed": True,
+                    "logged_in": True,
+                    "all_funnel_ports_occupied": False,
+                }
+                res_ts = rt.start_fallback_cascade()
+                self.assertEqual(res_ts.get("mode"), "direct_registered")
+                self.assertEqual(res_ts.get("selected_line"), "tailscale_funnel")
+                self.assertEqual(started_calls, ["tailscale_funnel"])
+                self.assertNotIn("cloudflared", res_ts)
+                self.assertNotIn("ssh_backup", res_ts)
+                self.assertFalse(rt.overview()["prompt_freshness"]["settling"])
+
+                # Case B: Tailscale NOT signed in, ngrok explicitly configured in Core -> starts ONLY ngrok!
+                started_calls.clear()
+                rt.lines["tailscale_funnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["ngrok"].runner.configure(static_domain="my-pc.ngrok-free.dev")
+                res_ng = rt.start_fallback_cascade()
+                self.assertEqual(res_ng.get("mode"), "direct_registered")
+                self.assertEqual(res_ng.get("selected_line"), "ngrok")
+                self.assertEqual(started_calls, ["ngrok"])
+                self.assertNotIn("cloudflared", res_ng)
+                self.assertNotIn("ssh_backup", res_ng)
+
+                # Case C: No registered route explicitly configured -> falls back cleanly to no-signup free (cloudflared + ssh_backup)
+                started_calls.clear()
+                rt.lines["ngrok"].runner.configure(static_domain="")
+                rt.lines["cloudflared"].runner.diagnostics = lambda: {"binary_installed": True, "mode": "quick"}  # type: ignore[assignment]
+                rt.lines["ssh_backup"].runner.diagnostics = lambda: {"binary_installed": True, "known_hosts_pinned": True, "all_pareto_pinned": True}  # type: ignore[assignment]
+                res_fb = rt.start_fallback_cascade()
+                self.assertEqual(res_fb.get("mode"), "no_signup_fallback")
+                self.assertEqual(started_calls, ["cloudflared", "ssh_backup"])
+            finally:
+                rt.stop_all()
 
 
 if __name__ == "__main__":

@@ -59,15 +59,20 @@ Gemini PC Core includes a self-contained local MCP server (Python standard libra
 
 ---
 
-## Current Connection Scope (Honest Status)
+## Connection Routes (No-Signup Free vs. Free Signup)
 
-Public tunneling options span four combinations of **(no signup vs. account required) × (free vs. paid)**. Right now, Gemini PC Core focuses only on the **no-signup, free direct-connect route**:
+Public tunneling spans **(no signup vs. free signup) × (free vs. paid)**. Gemini PC Core supports both **No-Signup + Free** and **Free Signup + Fixed Domain**, following one simple rule:
 
-| Route | Status | Notes |
-| :--- | :--- | :--- |
-| **Cloudflare Quick Tunnel** | Supported (no signup, free) | Temporary random HTTPS URL; no account needed. |
-| **Built-in OpenSSH Fallback** | Supported (no signup, free) | Uses Windows' built-in `ssh.exe` with free public SSH relays (`a.pinggy.io` / `localhost.run`) when needed. *Note: free public relays terminate TLS at the relay server, so use separate temporary credentials and avoid running sensitive tasks over third-party relays.* |
-| **Account-based / Paid / Custom Domain** | Experimental / Future | Tailscale Funnel, ngrok, and custom-domain adapters exist in the codebase as early prototypes and are not yet our primary supported experience. |
+> **Automatic fallback is used *only* for no-signup routes; registered routes connect directly as a single line with zero extra routing.**  
+> If a service cannot work on your network, you would not be able to register and set it up in the first place. Once you sign in or configure it, you have already chosen your route—so Gemini PC Core connects straight over that stable domain without stacking redundant fallback tunnels or third-party relays.
+
+| Quadrant | Route | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| **No Signup · Free** | **Cloudflare Quick Tunnel** | Supported | Temporary random HTTPS URL with zero account required. |
+| **No Signup · Free** | **Built-in OpenSSH Fallback** | Supported | Uses Windows' built-in `ssh.exe` (`a.pinggy.io` / `localhost.run`) as automatic fallback for the no-signup path. *Note: free public relays terminate TLS at the relay server; separate temporary credentials are used, and sensitive tasks are better run over a direct or registered fixed route.* |
+| **Free Signup · Free** | **Tailscale Funnel** | Supported (single line) | Free personal tier (Google sign-in supported) gives a permanent `*.ts.net` HTTPS domain with zero interstitial page. Runs directly as a single stable line with no extra routing. |
+| **Free Signup · Free** | **ngrok Free** | Supported (single line) | Free account includes 1 permanent static domain (`*.ngrok-free.app/.dev`) with browser-warning bypass handled automatically. Runs directly as a single stable line with no extra routing. |
+| **Advanced / Own Domain** | **Custom Domain / Cloudflare Named** | Optional | Point your own HTTPS reverse proxy (Caddy / Nginx / Frp / Cloudflare Named Tunnel) to a fixed local port; also single-line direct. |
 
 ---
 

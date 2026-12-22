@@ -140,7 +140,7 @@
       padding: 8px 13px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;
       text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
     }
-    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary, a.btn-link.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     button.btn-outline-amber { background: #FFFBF4; color: #A65314; border: 1.5px solid #D98A2B; }
     button.btn-outline-amber:hover { background: #FDF0DF; }
     button.ok-btn { background: var(--ok); color: #fff; border-color: var(--ok); }
@@ -299,7 +299,7 @@
               </div>
               <span id="step2-badge" class="badge soft">未连接</span>
             </div>
-            <div id="step2-desc" class="step-desc" style="margin-top:8px;">仅在你点击后才开放免费公网通道（主备双活 + 掉线自愈）</div>
+            <div id="step2-desc" class="step-desc" style="margin-top:8px;">仅在你点击后才开放公网通道；若已配置注册固定域则单线直连</div>
           </div>
           <div class="step-actions">
             <button id="btn-step-connect" class="primary step-cta">⚡ 一键连接公网</button>
@@ -336,7 +336,7 @@
       <!-- 默认收起的高级密钥与原文区（仅在外部引擎缺密钥时自动展开，绝不打扰 3 步主路径） -->
       <div id="adv-panel" class="adv-panel hidden">
         <div class="endpoint-line">
-          <div id="primary-endpoint-text" class="mono">正在自动拉起 6 分免费直连通道...</div>
+          <div id="primary-endpoint-text" class="mono">尚无在线公网地址 — 点击第 2 步「一键连接公网」或启动下方已注册通道</div>
           <div class="row">
             <button id="btn-copy-primary" class="sm hidden">复制地址</button>
           </div>
@@ -353,15 +353,15 @@
       </div>
     </section>
 
-    <!-- 核心焦点 2：严格按冷启动分 6 -> 5 -> 4 -> 3 排序的冷启动与升级阶梯（永不折叠兜底） -->
+    <!-- 核心焦点 2：按「免注册免费」与「注册且免费稳定固定域」分区 -->
     <section class="card">
       <div class="between">
         <div>
-          <h2 id="t-ladder-title" class="hero-title">公网入口阶梯（按冷启动分 6→3 排序 · 升级看安/速/稳）</h2>
-          <div id="t-ladder-sub" class="sub">先靠 6 分零注册通道秒连；需要重启不换固定域名、更快更稳时，按下方升级三灯一步爬坡</div>
+          <h2 id="t-ladder-title" class="hero-title">公网通道选择</h2>
+          <div id="t-ladder-sub" class="sub">免注册通道开箱即用并自动补备；已注册的免费固定域（Tailscale / ngrok）直接单线直连，不叠加多余路由</div>
         </div>
         <div class="row">
-          <button id="btn-fallback-start" class="ok-btn sm">⚡ 补齐/重连免费通道</button>
+          <button id="btn-fallback-start" class="ok-btn sm">⚡ 一键连接 / 刷新</button>
           <button id="btn-probe-all" class="sm">重探</button>
         </div>
       </div>
@@ -370,12 +370,12 @@
       <div id="secret-once-box" class="notice info"></div>
 
       <div class="tier-label">
-        <span id="t-cold-label">冷启动直连 · 6 分（直连 · 免费 · 免域名）</span>
+        <span id="t-cold-label">免注册 · 免费直连（零账号开箱即用，自动补备）</span>
       </div>
       <div id="cold-grid" class="grid-cards"></div>
 
       <div class="tier-label">
-        <span id="t-upgrade-label">后续升级途径 · 5 → 4 → 3 分（提升：安全 · 速度 · 固定域稳定）</span>
+        <span id="t-upgrade-label">注册且免费 · 稳定固定域 / 自有域名（单线直连，无需路由）</span>
       </div>
       <div id="upgrade-grid" class="grid-cards"></div>
 
@@ -395,6 +395,7 @@
             <div id="drawer-diag" class="axes" style="margin-bottom:8px;"></div>
             <ol id="drawer-steps" class="steps"></ol>
             <div class="row">
+              <a id="drawer-action-link" class="btn-link primary sm hidden" href="#" target="_blank" rel="noopener noreferrer"></a>
               <a id="drawer-signup-link" class="btn-link sm" href="#" target="_blank" rel="noopener noreferrer">打开官网</a>
               <button id="btn-copy-install-cmd" class="sm">复制命令</button>
             </div>

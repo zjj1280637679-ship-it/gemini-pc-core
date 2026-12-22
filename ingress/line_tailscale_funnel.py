@@ -27,6 +27,7 @@ LINE_NAME = "tailscale_funnel"
 TLS_TIER = "provider_edge"
 
 TS_URL_RE = re.compile(r"https://[a-z0-9](?:[a-z0-9.-]{0,120}[a-z0-9])?\.ts\.net(?::\d+)?\b", re.IGNORECASE)
+TS_ENABLE_URL_RE = re.compile(r"https://login\.tailscale\.com/f/funnel[^\s\"'<>]*", re.IGNORECASE)
 ALLOWED_FUNNEL_PORTS = (443, 8443, 10000)
 
 
@@ -80,6 +81,7 @@ class TailscaleFunnelLine:
         self._detected_dns_name: str | None = None
         self._active_https_port: int | None = None
         self._port_conflict_avoided: int | None = None
+        self._funnel_enable_url: str | None = None
         self._last_error: str = ""
         self._telemetry_path = self.state_dir / "state" / "line_tailscale_funnel_telemetry.json"
 
@@ -113,13 +115,16 @@ class TailscaleFunnelLine:
             self_info = data.get("Self") if isinstance(data.get("Self"), dict) else {}
             dns_raw = str(self_info.get("DNSName") or "").strip().rstrip(".")
             dns_name = dns_raw if dns_raw.endswith(".ts.net") else None
+            auth_raw = str(data.get("AuthURL") or "").strip()
+            auth_url = auth_raw if auth_raw.startswith("https://") else None
             return {
                 "logged_in": bstate == "Running" and bool(dns_name),
                 "backend_state": bstate,
                 "dns_name": dns_name,
+                "auth_url": auth_url,
             }
         except Exception:
-            return {"logged_in": False, "backend_state": "unreachable", "dns_name": None}
+            return {"logged_in": False, "backend_state": "unreachable", "dns_name": None, "auth_url": None}
 
     def _format_funnel_url(self, dns_name: str, https_port: int | None = None) -> str:
         hp = int(https_port or self.config.https_port or 443)
@@ -166,9 +171,44 @@ class TailscaleFunnelLine:
             pass
         return occupied
 
+    def _is_our_funnel_port(self, exe: str, https_port: int) -> bool:
+        """Return True ONLY if `tailscale funnel status --json` maps `https_port` to our local_port."""
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        my_target = f"127.0.0.1:{self.local_port}"
+        try:
+            proc = self._run(
+                [exe, "funnel", "status", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=3,
+                creationflags=creationflags,
+            )
+            if proc.returncode != 0 or not (proc.stdout or "").strip():
+                return False
+            data = json.loads(proc.stdout)
+            if not isinstance(data, dict):
+                return False
+            web = data.get("Web") or {}
+            if isinstance(web, dict):
+                for host_port, cfg in web.items():
+                    m_p = re.search(r":(\d+)$", str(host_port))
+                    p_num = int(m_p.group(1)) if m_p else 443
+                    if p_num == int(https_port) and my_target in json.dumps(cfg, ensure_ascii=False):
+                        return True
+            tcp = data.get("TCP") or {}
+            if isinstance(tcp, dict):
+                cfg = tcp.get(str(int(https_port)))
+                if cfg is not None and my_target in json.dumps(cfg, ensure_ascii=False):
+                    return True
+        except Exception:
+            pass
+        return False
+
     def diagnostics(self) -> dict[str, Any]:
         exe = self._binary_override or find_tailscale_binary()
-        cli_st = self._probe_tailscale_cli_status(exe) if exe else {"logged_in": False, "backend_state": "not_installed", "dns_name": None}
+        cli_st = self._probe_tailscale_cli_status(exe) if exe else {"logged_in": False, "backend_state": "not_installed", "dns_name": None, "auth_url": None}
         with self._lock:
             if cli_st.get("dns_name"):
                 self._detected_dns_name = cli_st["dns_name"]
@@ -179,6 +219,8 @@ class TailscaleFunnelLine:
                 "logged_in": bool(cli_st.get("logged_in")),
                 "backend_state": cli_st.get("backend_state"),
                 "dns_name": cli_st.get("dns_name"),
+                "auth_url": cli_st.get("auth_url"),
+                "funnel_enable_url": self._funnel_enable_url,
                 "https_port": int(self.config.https_port or 443),
                 "allowed_ports": list(ALLOWED_FUNNEL_PORTS),
             }
@@ -218,6 +260,7 @@ class TailscaleFunnelLine:
         with self._lock:
             self._stopping.clear()
             self._last_error = ""
+            self._funnel_enable_url = None
             self._detected_dns_name = dns_name
             self._active_https_port = hp
             self._port_conflict_avoided = avoided
@@ -250,7 +293,14 @@ class TailscaleFunnelLine:
                     if self._stopping.is_set() or self._proc is not proc:
                         break
                 low = line.lower()
-                if "funnel is not enabled" in low or "enable funnel" in low:
+                m_en = TS_ENABLE_URL_RE.search(line)
+                if m_en:
+                    with self._lock:
+                        if self._proc is proc:
+                            self._funnel_enable_url = m_en.group(0).rstrip(".,;)")
+                            self._last_error = "tailscale_funnel_not_enabled_in_admin_console"
+                            self._persist()
+                elif "funnel is not enabled" in low or "enable funnel" in low:
                     with self._lock:
                         if self._proc is not proc:
                             break
@@ -285,9 +335,11 @@ class TailscaleFunnelLine:
         with self._lock:
             proc = self._proc
             reader = self._reader
+            active_hp = self._active_https_port
             self._proc = None
             self._reader = None
             self._public_url = None
+            self._active_https_port = None
             self._persist()
         if proc is not None:
             try:
@@ -296,6 +348,24 @@ class TailscaleFunnelLine:
             except Exception:
                 try:
                     proc.kill()
+                except Exception:
+                    pass
+        # On Windows, TerminateProcess skips SIGINT handlers in `tailscale funnel`.
+        # Explicitly turn off ONLY our own port mapping if still active (never touch foreign ports!).
+        if active_hp is not None:
+            exe = self._binary_override or find_tailscale_binary()
+            if exe and self._is_our_funnel_port(exe, active_hp):
+                try:
+                    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    self._run(
+                        [exe, "funnel", f"--https={int(active_hp)}", "off"],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=3,
+                        creationflags=creationflags,
+                    )
                 except Exception:
                     pass
         if reader is not None and reader is not threading.current_thread():
@@ -317,6 +387,7 @@ class TailscaleFunnelLine:
                 "https_port": int(self._active_https_port or self.config.https_port or 443),
                 "port_conflict_avoided": self._port_conflict_avoided,
                 "dns_name": self._detected_dns_name,
+                "funnel_enable_url": self._funnel_enable_url,
                 "running": alive,
                 "pid": getattr(self._proc, "pid", None) if alive else None,
                 "local_port": self.local_port,

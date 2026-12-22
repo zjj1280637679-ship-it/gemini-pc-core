@@ -1,6 +1,6 @@
 # Gemini PC Core 文档索引（docs/INDEX）
 
-> **当前版本**：`v1.5.9` · 零第三方 `pip` 依赖的本地 Windows 操控内核与单文件安装包。  
+> **当前版本**：`v1.6.0` · 零第三方 `pip` 依赖的本地 Windows 操控内核与单文件安装包。  
 > **推荐入口**：[README.zh-CN.md](../README.zh-CN.md) · [README.md](../README.md) · [SECURITY.md](../SECURITY.md) · [CHANGELOG.md](../CHANGELOG.md)
 
 | 文档 | 说明 |

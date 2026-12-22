@@ -1,5 +1,14 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.6.0] - 2026-12-22
+
+### Added & Improved
+- **正式支持「注册 + 免费」稳定固定域通道（Tailscale Funnel 与 ngrok 免费版 · 单线直连，不叠加冗余路由）**：
+  - **去同义反复直连策略（`server.py`）**：已注册通道由用户完成注册即已完成选路；点击「连接」或运行 `python run_core.py connect` 时，若检测到已登录的 `Tailscale Funnel`、已配置的 `ngrok`、`Cloudflare Named` 或自定义域名，直接单线启动该固定通道并跳过收集等待，绝不叠加随机临时隧道或第三方 SSH 中继。自动兜底仅保留给免注册临时路径。
+  - **Tailscale Funnel 实机加固（`ingress/line_tailscale_funnel.py`、`ingress/readiness.py`）**：自动捕获官方登录链接（`auth_url`）与一键开通 Funnel 链接（`funnel_enable_url`）并在控制台抽屉直接提供按钮；Windows 停止通道时先核对 `127.0.0.1:<local_port>` 归属再显式关闭对应 Funnel 端口（绝不误关同机其他应用端口）；修复 DoH+SNI 探活硬编码 `443` 端口问题以原生支持 `:8443` / `:10000`。
+  - **ngrok 免费版实机加固（`ingress/line_ngrok.py`、`ingress/readiness.py`、`station/gpc_client.py`、`station/gemini_pc_adapter.py`）**：补齐 WinGet 安装路径发现与本机 `ngrok.yml` 凭据只读提示，细化常见错误提示（缺少/无效 Authtoken、静态域名已被占用），并在探活、云端客户端与邀请函中自动仅对 ngrok 域名附加跳过浏览器提示页请求头。
+  - **控制台与文档朴素化（`ui/index.html`、`ui/app.js`、`ingress/guidance.py`、`README.md`、`README.zh-CN.md`、`assets/architecture_hero.svg`）**：将通道列表清晰分为「免注册 · 免费直连」与「注册且免费 · 稳定固定域（单线直连，无需路由）」两组，去除晦涩评分标签，并在使用注册稳定通道时不再提示「补齐热备」。
+
 ## [1.5.9] - 2026-12-22
 
 ### Improved

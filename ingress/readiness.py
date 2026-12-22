@@ -24,6 +24,7 @@ import urllib.request
 from typing import Any, Callable
 
 from core.decision_kernel import (
+    NGROK_HOST_SUFFIXES,
     PINGGY_HOST_SUFFIXES,
     ChannelHealthState,
     EpochVector,
@@ -35,6 +36,11 @@ from handshake.bus import HandshakeBus
 def _is_pinggy_host(host: str) -> bool:
     h = (host or "").strip().lower()
     return bool(h and h.endswith(PINGGY_HOST_SUFFIXES))
+
+
+def _is_ngrok_host(host: str) -> bool:
+    h = (host or "").strip().lower()
+    return bool(h and h.endswith(NGROK_HOST_SUFFIXES))
 
 
 def _resolve_via_doh(host: str, timeout_s: float = 4.0) -> tuple[list[str], str]:
@@ -57,22 +63,31 @@ def _resolve_via_doh(host: str, timeout_s: float = 4.0) -> tuple[list[str], str]
     return [], ""
 
 
-def _https_get_via_resolved_ip(host: str, ip: str, path: str, timeout_s: float = 5.0) -> tuple[int, bytes]:
+def _https_get_via_resolved_ip(
+    host: str,
+    ip: str,
+    path: str,
+    timeout_s: float = 5.0,
+    port: int = 443,
+) -> tuple[int, bytes]:
     """Perform a full X.509 certificate + SNI verified HTTPS GET directly against resolved edge IP."""
+    eff_port = int(port or 443)
     ctx = ssl.create_default_context()
-    raw = socket.create_connection((ip, 443), timeout=timeout_s)
+    raw = socket.create_connection((ip, eff_port), timeout=timeout_s)
     tls_sock = ctx.wrap_socket(raw, server_hostname=host)
     try:
-        conn = http.client.HTTPSConnection(host, 443, timeout=timeout_s, context=ctx)
+        conn = http.client.HTTPSConnection(host, eff_port, timeout=timeout_s, context=ctx)
         conn.sock = tls_sock
         hdrs = {
-            "Host": host,
+            "Host": host if eff_port == 443 else f"{host}:{eff_port}",
             "Accept": "application/json",
             "Connection": "close",
             "User-Agent": "gemini-pc-core-prober/0.1",
         }
         if _is_pinggy_host(host):
             hdrs["X-Pinggy-No-Screen"] = "true"
+        if _is_ngrok_host(host):
+            hdrs["ngrok-skip-browser-warning"] = "1"
         conn.request("GET", path, headers=hdrs)
         resp = conn.getresponse()
         body = resp.read()
@@ -125,6 +140,8 @@ def probe_public_health(
         req_hdrs = {"Accept": "application/json", "User-Agent": "gemini-pc-core-prober/0.1"}
         if _is_pinggy_host(host):
             req_hdrs["X-Pinggy-No-Screen"] = "true"
+        if _is_ngrok_host(host):
+            req_hdrs["ngrok-skip-browser-warning"] = "1"
         req = urllib.request.Request(
             url,
             method="GET",
@@ -150,7 +167,13 @@ def probe_public_health(
             if ips:
                 try:
                     t1 = time.monotonic()
-                    status, body = _https_get_via_resolved_ip(host, ips[0], path, timeout_s=timeout_s)
+                    status, body = _https_get_via_resolved_ip(
+                        host,
+                        ips[0],
+                        path,
+                        timeout_s=timeout_s,
+                        port=int(parsed.port or 443),
+                    )
                     dt_ms = round((time.monotonic() - t1) * 1000.0, 1)
                     ok, reason = _validate_health_payload(
                         status,

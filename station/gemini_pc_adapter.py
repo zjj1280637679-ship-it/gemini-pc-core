@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from core.decision_kernel import PINGGY_HOST_SUFFIXES, EpochVector
+from core.decision_kernel import NGROK_HOST_SUFFIXES, PINGGY_HOST_SUFFIXES, EpochVector
 from handshake.bus import HandshakeBus
 
 STATION_ID = "gemini-agent-pc"
@@ -79,6 +79,7 @@ def _render_bootstrap_snippet(
         lang_lit = '"zh"'
 
     pinggy_lit = repr(tuple(PINGGY_HOST_SUFFIXES))
+    ngrok_lit = repr(tuple(NGROK_HOST_SUFFIXES))
     rk_lit = json.dumps(str(renew_verify_key or "").strip(), ensure_ascii=False)
     return f"""import hashlib, importlib.util, os, tempfile, urllib.error, urllib.request
 from urllib.parse import urlsplit as _us
@@ -107,8 +108,11 @@ def _load_gpc():
             hdrs = {{"Authorization": f"Bearer {{ep['key']}}", "User-Agent": ua, "X-Core-Bootstrap": "client_sdk"}}
             if ep.get("edge_header") and ep.get("edge_key"):
                 hdrs[str(ep["edge_header"])] = str(ep["edge_key"])
-            if (_us(u).hostname or "").lower().endswith({pinggy_lit}):
+            _h_host = (_us(u).hostname or "").lower()
+            if _h_host.endswith({pinggy_lit}):
                 hdrs["X-Pinggy-No-Screen"] = "true"
+            if _h_host.endswith({ngrok_lit}):
+                hdrs["ngrok-skip-browser-warning"] = "1"
             try:
                 req = urllib.request.Request(f"{{u}}/mcp", data=b"{{}}", headers=hdrs, method="POST")
                 with urllib.request.urlopen(req, timeout=15) as r:
@@ -213,6 +217,8 @@ def _collect_endpoints_spec(
         extras: list[str] = []
         if any(s in base.lower() for s in PINGGY_HOST_SUFFIXES):
             extras.append("X-Pinggy-No-Screen: true")
+        if any(s in base.lower() for s in NGROK_HOST_SUFFIXES):
+            extras.append("ngrok-skip-browser-warning: 1")
         if p_eh:
             extras.append(f"{p_eh}: {p_ek}" if p_ek else p_eh)
         extra_str = (" · " + ", ".join(extras)) if extras else ""
@@ -249,6 +255,8 @@ def _collect_endpoints_spec(
         extras = []
         if any(s in u.lower() for s in PINGGY_HOST_SUFFIXES):
             extras.append("X-Pinggy-No-Screen: true")
+        if any(s in u.lower() for s in NGROK_HOST_SUFFIXES):
+            extras.append("ngrok-skip-browser-warning: 1")
         eh_name = str(ep.get("edge_header_name") or ep.get("edge_header") or "").strip()
         eh_key = str(ep.get("edge_key") or ep.get("gateway_token") or "").strip()
         if eh_name:
@@ -340,11 +348,14 @@ def build_gemini_agent_invitation(
     pins_block = "\n".join(pin_lines)
 
     if is_en:
-        state_line = (
-            f"Service ready ({engine_label}, {standby_count} backup)."
-            if (base and ready_verified and station_ready)
-            else "Status: waiting for Step 2 connection in my local console."
-        )
+        if base and ready_verified and station_ready:
+            state_line = (
+                f"Service ready ({engine_label}, {standby_count} backup)."
+                if standby_count > 0
+                else f"Service ready ({engine_label}, direct single line)."
+            )
+        else:
+            state_line = "Status: waiting for Step 2 connection in my local console."
         return (
             "Please connect to my local Windows MCP service to help with my task.\n"
             f"{state_line}\n\n"
@@ -362,11 +373,14 @@ def build_gemini_agent_invitation(
             "3. Please omit raw tokens in your replies and keep them out of URL query parameters."
         )
 
-    state_line = (
-        f"服务已就绪（{engine_label}，备用 {standby_count} 条）。"
-        if (base and ready_verified and station_ready)
-        else "状态：请先在我的本地控制台完成第 2 步连接。"
-    )
+    if base and ready_verified and station_ready:
+        state_line = (
+            f"服务已就绪（{engine_label}，备用 {standby_count} 条）。"
+            if standby_count > 0
+            else f"服务已就绪（{engine_label}，单线直连）。"
+        )
+    else:
+        state_line = "状态：请先在我的本地控制台完成第 2 步连接。"
     return (
         "请连接我的本地 Windows MCP 服务，协助我处理接下来的任务。\n"
         f"{state_line}\n\n"

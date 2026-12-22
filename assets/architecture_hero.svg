@@ -82,7 +82,7 @@
     <text x="26" y="33" text-anchor="middle" class="font-sans step-num">2</text>
     <text x="48" y="33" class="font-sans card-title">Click Connect (Explicit Control)</text>
     <text x="18" y="60" class="font-sans card-sub">Public tunnel opens only after you click Connect.</text>
-    <text x="18" y="79" class="font-sans card-sub">No-signup free route · One-click Disconnect anytime.</text>
+    <text x="18" y="79" class="font-sans card-sub">No-signup free OR free fixed domain · One-click stop.</text>
     <rect x="18" y="91" width="318" height="22" rx="6" fill="#FFF4E6"/>
     <text x="28" y="106" class="font-sans pill-text" fill="#B0581D">Auto-rotates local access key on Disconnect</text>
   </g>
@@ -127,9 +127,9 @@
   <g transform="translate(420, 278)">
     <rect x="0" y="0" width="340" height="162" rx="12" fill="#FFFDF8" stroke="#D96B27" stroke-width="1.5"/>
     <text x="18" y="28" class="font-sans card-title">Public Tunnel &amp; Isolation Proxy</text>
-    <text x="18" y="47" class="font-sans card-sub">No-signup free direct-connect route</text>
+    <text x="18" y="47" class="font-sans card-sub">No-signup free OR free-signup fixed domain</text>
     <line x1="18" y1="59" x2="322" y2="59" stroke="#EEE4D4" stroke-width="1"/>
-    <text x="18" y="81" class="font-sans card-sub">• Cloudflare Quick Tunnel + OpenSSH fallback</text>
+    <text x="18" y="81" class="font-sans card-sub">• No-signup (Cloudflare / SSH) or Tailscale / ngrok</text>
     <text x="18" y="102" class="font-sans card-sub">• Public admin &amp; config routes strictly 403</text>
     <text x="18" y="123" class="font-sans card-sub">• Body size limits &amp; clean request framing</text>
     <text x="18" y="144" class="font-sans card-sub">• Separate temporary tokens for SSH relays</text>

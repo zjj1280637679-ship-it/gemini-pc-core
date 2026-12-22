@@ -1,12 +1,12 @@
 {
   "schema": "dual-coord-bidirectional-verification/v2.0",
-  "version": "1.5.9",
-  "generated_at_epoch": 1797906871,
+  "version": "1.6.0",
+  "generated_at_epoch": 1797908394,
   "overall_passed": true,
   "sandbox_bidir_v5": "T",
   "live_public_tier2_v5": "SUSP",
   "terminal_expectation_v5": "SUSP",
-  "elapsed_ms": 17078.0,
+  "elapsed_ms": 17656.0,
   "summary": {
     "coord_audit_passed": true,
     "coord_faults_count": 0,
@@ -92,22 +92,22 @@
   },
   "coord_audit": {
     "passed": true,
-    "version": "1.5.9",
-    "elapsed_ms": 734.0,
+    "version": "1.6.0",
+    "elapsed_ms": 781.0,
     "broken_anchors_count": 0,
     "faults": []
   },
   "forward_serial": {
     "mode": "forward_serial",
     "passed": true,
-    "elapsed_ms": 6937.0,
+    "elapsed_ms": 7266.0,
     "probes": {
       "P01": {
         "stage": "1_main_program",
         "coord1_ref": "S1+S5/Fork1/M_share_cold_boot",
         "coord2_ref": "E2/F6+E4",
         "passed": true,
-        "elapsed_ms": 234.0,
+        "elapsed_ms": 344.0,
         "effect": {
           "registered": true,
           "active_engine": "builtin",
@@ -122,7 +122,7 @@
         "coord1_ref": "S2/D2/Fork2",
         "coord2_ref": "E2/F1+F10",
         "passed": true,
-        "elapsed_ms": 188.0,
+        "elapsed_ms": 203.0,
         "effect": {
           "cold_order_monotonic": true,
           "overview_primary": "tailscale_funnel",
@@ -150,7 +150,7 @@
         "coord1_ref": "S2+S3/Fork3",
         "coord2_ref": "E2/F5+E4",
         "passed": true,
-        "elapsed_ms": 609.0,
+        "elapsed_ms": 578.0,
         "effect": {
           "old_tok_revoked": true,
           "new_tok_survived_old_watcher": true,
@@ -164,7 +164,7 @@
         "coord1_ref": "S3+S4/Fork3",
         "coord2_ref": "E2/F5+F6",
         "passed": true,
-        "elapsed_ms": 266.0,
+        "elapsed_ms": 297.0,
         "effect": {
           "ablation_alive": true,
           "primary_is_ssh": true,
@@ -178,7 +178,7 @@
         "coord1_ref": "S4/M_idle_footprint",
         "coord2_ref": "E4/handshake",
         "passed": true,
-        "elapsed_ms": 15.0,
+        "elapsed_ms": 16.0,
         "effect": {
           "route_event_seq_strictly_monotonic_past_100": true,
           "last_seq": 115,
@@ -207,7 +207,7 @@
         "coord1_ref": "S3/M_physical_cutoff_and_registry",
         "coord2_ref": "E2/F4+E3/PS02",
         "passed": true,
-        "elapsed_ms": 157.0,
+        "elapsed_ms": 250.0,
         "effect": {
           "exact_bound_status": 413,
           "exact_bound_conn_close": true,
@@ -241,7 +241,7 @@
         "coord1_ref": "S1+S5/Fork1/M_share_cold_boot",
         "coord2_ref": "E1+E4",
         "passed": true,
-        "elapsed_ms": 312.0,
+        "elapsed_ms": 359.0,
         "effect": {
           "overview_200_zero_leaks": true,
           "reveal_key_200": true,
@@ -257,7 +257,7 @@
         "coord1_ref": "S2/Fork3/M_failover_seamless",
         "coord2_ref": "E2/F5+E3/PS04",
         "passed": true,
-        "elapsed_ms": 610.0,
+        "elapsed_ms": 641.0,
         "effect": {
           "primary_attempted_once": true,
           "relay_only_saw_scoped_token": true,
@@ -272,7 +272,7 @@
         "coord1_ref": "S3/M_public_deny_rate+M_physical_cutoff_and_registry",
         "coord2_ref": "E2/F3+F5",
         "passed": true,
-        "elapsed_ms": 1343.0,
+        "elapsed_ms": 1391.0,
         "effect": {
           "public_admin_all_403": true,
           "public_query_token_400": true,
@@ -288,7 +288,7 @@
         "coord1_ref": "S2/Fork3/LiveParity",
         "coord2_ref": "E2/F5+F8",
         "passed": true,
-        "elapsed_ms": 610.0,
+        "elapsed_ms": 593.0,
         "effect": {
           "external_registered": true,
           "unarmed_honest_before_sync": true,
@@ -303,7 +303,7 @@
         "coord1_ref": "S4+S5/Coexistence",
         "coord2_ref": "E2/F9+E4",
         "passed": true,
-        "elapsed_ms": 515.0,
+        "elapsed_ms": 516.0,
         "effect": {
           "immune_to_foreign_bridge": true,
           "control_plane_auto_shifted": true,
@@ -319,7 +319,7 @@
         "coord1_ref": "S2/D2/CounterfactualW0-W6",
         "coord2_ref": "E2/F10+E4",
         "passed": true,
-        "elapsed_ms": 16.0,
+        "elapsed_ms": 94.0,
         "effect": {
           "all_7_worlds_matched": true,
           "distinct_top_winners_ge_4": true,
@@ -333,7 +333,7 @@
         "coord1_ref": "S1+S2+S3/M_3step",
         "coord2_ref": "E2/F11+F12+E4",
         "passed": true,
-        "elapsed_ms": 125.0,
+        "elapsed_ms": 250.0,
         "effect": {
           "ssh_auto_reconnected_fresh_url": true,
           "ssh_token_rotated_on_reconnect": true,
@@ -348,7 +348,7 @@
         "coord1_ref": "S1+S2+S3/Q2_PureSilver",
         "coord2_ref": "E2/F6+F13+E3/PS01-PS04",
         "passed": true,
-        "elapsed_ms": 1203.0,
+        "elapsed_ms": 1000.0,
         "effect": {
           "cloudflared_ablated": true,
           "wave1_failover_and_inband_s0_v2": true,
@@ -367,7 +367,7 @@
   "decoupled_parallel": {
     "passed": true,
     "race_rounds": 3,
-    "elapsed_ms": 9391.0,
+    "elapsed_ms": 9609.0,
     "parallel_invariants": {
       "R1_concurrent_station_boot_single_builtin": {
         "passed": true,
@@ -376,7 +376,7 @@
         "last_round": {
           "passed": true,
           "unique_builtin_ports": [
-            55304
+            54721
           ],
           "errors": [],
           "prefs_valid_json": true

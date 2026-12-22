@@ -54,6 +54,12 @@ PINGGY_HOST_SUFFIXES: tuple[str, ...] = (
     ".free.pinggy.net",
     ".pinggy.link",
 )
+NGROK_HOST_SUFFIXES: tuple[str, ...] = (
+    ".ngrok-free.app",
+    ".ngrok-free.dev",
+    ".ngrok.app",
+    ".ngrok.io",
+)
 
 
 def is_trust_strictly_higher(src_tier: str, dst_tier: str) -> bool:

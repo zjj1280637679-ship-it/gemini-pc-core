@@ -31,12 +31,40 @@ def find_ngrok_binary() -> str | None:
         return found
     local_app = os.environ.get("LOCALAPPDATA") or ""
     if local_app:
+        for direct in (
+            Path(local_app) / "Microsoft" / "WinGet" / "Links" / "ngrok.exe",
+            Path(local_app) / "ngrok" / "ngrok.exe",
+        ):
+            if direct.is_file():
+                return str(direct)
         winget_dir = Path(local_app) / "Microsoft" / "WinGet" / "Packages"
         if winget_dir.is_dir():
             for cand in winget_dir.glob("Ngrok.Ngrok*/ngrok.exe"):
                 if cand.is_file():
                     return str(cand)
     return None
+
+
+def _has_system_ngrok_authtoken() -> bool:
+    """Boolean-only check for an existing authtoken in standard ngrok.yml (NEVER reads/exposes value)."""
+    cands: list[Path] = []
+    local_app = os.environ.get("LOCALAPPDATA") or ""
+    if local_app:
+        cands.append(Path(local_app) / "ngrok" / "ngrok.yml")
+    cands.append(Path.home() / ".config" / "ngrok" / "ngrok.yml")
+    for p in cands:
+        try:
+            if not p.is_file():
+                continue
+            for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                s = line.strip()
+                if s.startswith("authtoken:"):
+                    val = s.split(":", 1)[1].strip().strip("\"'")
+                    if len(val) >= 8:
+                        return True
+        except OSError:
+            continue
+    return False
 
 
 @dataclass
@@ -110,14 +138,18 @@ class NgrokLine:
 
     def diagnostics(self) -> dict[str, Any]:
         exe = self._binary_override or find_ngrok_binary()
+        sys_tok = _has_system_ngrok_authtoken()
         with self._lock:
+            explicit_tok = bool((self.config.authtoken or "").strip() or os.environ.get("NGROK_AUTHTOKEN"))
             return {
                 "binary_installed": bool(exe),
                 "binary_path": exe,
                 "winget_available": bool(shutil.which("winget")),
                 "static_domain": self.config.static_domain,
                 "region": self.config.region,
-                "has_authtoken": bool((self.config.authtoken or "").strip() or os.environ.get("NGROK_AUTHTOKEN")),
+                "has_authtoken": bool(explicit_tok or sys_tok),
+                "has_system_authtoken": sys_tok,
+                "explicitly_configured": bool((self.config.authtoken or "").strip() or self.config.static_domain),
             }
 
     def start(self) -> dict[str, Any]:
@@ -172,6 +204,12 @@ class NgrokLine:
                         code = em.group(1).upper()
                         if code == "ERR_NGROK_108":
                             self._last_error = "coexistence_conflict:ERR_NGROK_108_another_ngrok_active"
+                        elif code == "ERR_NGROK_4018":
+                            self._last_error = "ngrok_authtoken_required"
+                        elif code == "ERR_NGROK_105":
+                            self._last_error = "ngrok_authtoken_invalid"
+                        elif code == "ERR_NGROK_334":
+                            self._last_error = "ngrok_static_domain_already_online"
                         else:
                             self._last_error = code
                         self._persist()

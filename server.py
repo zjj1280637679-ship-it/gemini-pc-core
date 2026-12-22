@@ -1013,15 +1013,81 @@ class CoreRuntime:
             "line": slot.snapshot(),
         }
 
+    def _detect_registered_direct_line(self) -> tuple[str, Any, bool] | None:
+        """Return `(line_name, slot, already_running)` if the user has already routed/configured a stable registered path.
+
+        Registered routes (`custom_domain`, `cloudflared` named mode, `tailscale_funnel`, `ngrok`)
+        are already pre-selected by the user (if a service cannot work in their network, they cannot
+        register/configure it). Launching ephemeral fallback routing on top of them would be pure tautology.
+        """
+        candidates: list[tuple[str, Any]] = []
+        for lname in ("custom_domain", "cloudflared", "tailscale_funnel", "ngrok"):
+            slot = self.lines.get(lname)
+            if slot is None:
+                continue
+            if lname == "cloudflared":
+                if str(getattr(slot.runner.config, "mode", "quick") or "quick").lower() != "named":
+                    continue
+            candidates.append((lname, slot))
+
+        # 1. If the user already started a registered route, keep that single route (never stack fallback lines).
+        for lname, slot in candidates:
+            if slot.runner.status().get("running"):
+                return lname, slot, True
+
+        # 2. Otherwise check if the user has explicitly configured / signed into a registered route.
+        for lname, slot in candidates:
+            if lname == "custom_domain":
+                if slot.runner.configured_public_url():
+                    return lname, slot, False
+            elif lname == "cloudflared":
+                cfg = slot.runner.config
+                if cfg.named_public_url and cfg.named_tunnel_token:
+                    return lname, slot, False
+            elif lname == "tailscale_funnel":
+                diag = slot.runner.diagnostics()
+                if diag.get("binary_installed") and diag.get("logged_in") and not diag.get("all_funnel_ports_occupied"):
+                    return lname, slot, False
+            elif lname == "ngrok":
+                cfg = slot.runner.config
+                if cfg.authtoken or cfg.static_domain:
+                    return lname, slot, False
+        return None
+
     def start_fallback_cascade(self, *, include_ssh_auto_pin: bool = True) -> dict[str, Any]:
-        """One-click aggregate connect: ensure station ready + start/heal primary & hot standby lines."""
+        """One-click connect: direct single line for user-registered routes; fallback cascade ONLY for no-signup free."""
         results: dict[str, Any] = {}
         # 0. Ensure P3 station is registered & ready before opening public ingress
         if not self.station.snapshot().get("registered_ready"):
             ok_st, st_msg, _ = self.register_station_auto()
             results["station"] = {"status": "ready" if ok_st else "degraded", "reason": st_msg}
 
-        # 1. Cloudflare (quick zero-account or user's configured named tunnel)
+        # 1. Registered stable route: user already routed by signing up/configuring -> direct single line, ZERO extra routing!
+        reg_pick = self._detect_registered_direct_line()
+        if reg_pick is not None:
+            reg_name, reg_slot, already_running = reg_pick
+            results["mode"] = "direct_registered"
+            results["selected_line"] = reg_name
+            reg_snap = reg_slot.snapshot()
+            if already_running and reg_snap["health_state"] != "DEGRADED":
+                if not reg_snap["ready_verified"]:
+                    reg_slot.probe_now()
+                results[reg_name] = {"status": "already_running"}
+            else:
+                try:
+                    if already_running:
+                        reg_slot.stop(return_snapshot=False)
+                    reg_slot.start()
+                    results[reg_name] = {"status": "restarted" if already_running else "started"}
+                except Exception as exc:
+                    results[reg_name] = {"status": "error", "error": str(exc)}
+            with self._state_lock:
+                self._connect_wave_lines = {reg_name}
+                self._connect_settle_until_mono = 0.0
+            return results
+
+        # 2. No-signup free route ONLY: ephemeral tunnels have no user pre-routing, so start primary + standby fallback.
+        results["mode"] = "no_signup_fallback"
         cf = self.lines.get("cloudflared")
         if cf is not None:
             cf_snap = cf.snapshot()
@@ -1032,13 +1098,12 @@ class CoreRuntime:
             else:
                 try:
                     if cf_snap["running"]:
-                        cf.stop()
+                        cf.stop(return_snapshot=False)
                     cf.start()
                     results["cloudflared"] = {"status": "restarted" if cf_snap["running"] else "started"}
                 except Exception as exc:
                     results["cloudflared"] = {"status": "error", "error": str(exc)}
 
-        # 2. Local zero-account OpenSSH fallback (auto-pin host key safely if missing)
         ssh = self.lines.get("ssh_backup")
         if ssh is not None:
             ssh_snap = ssh.snapshot()
@@ -1049,7 +1114,7 @@ class CoreRuntime:
             else:
                 try:
                     if ssh_snap["running"]:
-                        ssh.stop()
+                        ssh.stop(return_snapshot=False)
                     diag = ssh.runner.diagnostics()
                     if include_ssh_auto_pin and not diag.get("all_pareto_pinned", diag.get("known_hosts_pinned")):
                         try:
@@ -1064,48 +1129,6 @@ class CoreRuntime:
                     }
                 except Exception as exc:
                     results["ssh_backup"] = {"status": "error", "error": str(exc)}
-
-        # 3. Tailscale Funnel (auto-start if installed & already signed in via Google SSO)
-        ts = self.lines.get("tailscale_funnel")
-        if ts is not None:
-            if ts.runner.status().get("running"):
-                results["tailscale_funnel"] = {"status": "already_running"}
-            elif ts.runner.diagnostics().get("logged_in"):
-                try:
-                    ts.start()
-                    results["tailscale_funnel"] = {"status": "started"}
-                except Exception as exc:
-                    results["tailscale_funnel"] = {"status": "error", "error": str(exc)}
-            else:
-                results["tailscale_funnel"] = {"status": "skipped_not_logged_in"}
-
-        # 4. ngrok (only auto-start if user explicitly configured authtoken or static_domain)
-        ng = self.lines.get("ngrok")
-        if ng is not None:
-            if ng.runner.status().get("running"):
-                results["ngrok"] = {"status": "already_running"}
-            elif ng.runner.config.authtoken or ng.runner.config.static_domain:
-                try:
-                    ng.start()
-                    results["ngrok"] = {"status": "started"}
-                except Exception as exc:
-                    results["ngrok"] = {"status": "error", "error": str(exc)}
-            else:
-                results["ngrok"] = {"status": "skipped_not_configured"}
-
-        # 4. custom_domain (auto-start if user configured a custom HTTPS domain)
-        cd = self.lines.get("custom_domain")
-        if cd is not None:
-            if cd.runner.status().get("running"):
-                results["custom_domain"] = {"status": "already_running"}
-            elif cd.runner.configured_public_url():
-                try:
-                    cd.start()
-                    results["custom_domain"] = {"status": "started"}
-                except Exception as exc:
-                    results["custom_domain"] = {"status": "error", "error": str(exc)}
-            else:
-                results["custom_domain"] = {"status": "skipped_not_configured"}
 
         wave_lines = {
             lname

@@ -33,7 +33,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote as _urlquote, urlsplit as _urlsplit
 
-CLIENT_SDK_VERSION = "1.5.9"
+CLIENT_SDK_VERSION = "1.6.0"
 
 _TIER_RANK: dict[str, int] = {
     "self": 3,
@@ -45,6 +45,13 @@ _PINGGY_SUFFIXES: tuple[str, ...] = (
     ".pinggy-free.link",
     ".free.pinggy.net",
     ".pinggy.link",
+)
+
+_NGROK_SUFFIXES: tuple[str, ...] = (
+    ".ngrok-free.app",
+    ".ngrok-free.dev",
+    ".ngrok.app",
+    ".ngrok.io",
 )
 
 _IDEMPOTENT_METHODS: frozenset[str] = frozenset(
@@ -73,11 +80,13 @@ _DEAD_TUNNEL_502_SIGNATURES: tuple[str, ...] = (
     "tunnel is closed",
     "not connected",
     "no such tunnel",
+    "err_ngrok_3200",
 )
 
 _REMOTE_EDGE_SERVER_HINTS: tuple[str, ...] = (
     "cloudflare",
     "pinggy",
+    "ngrok",
     "nginx",
     "caddy",
 )
@@ -628,6 +637,8 @@ class GpcClient:
         host = (_urlsplit(ep["url"]).hostname or "").lower()
         if host.endswith(_PINGGY_SUFFIXES):
             h["X-Pinggy-No-Screen"] = "true"
+        if host.endswith(_NGROK_SUFFIXES):
+            h["ngrok-skip-browser-warning"] = "1"
         if include_epoch:
             ep_line = str(ep.get("line") or ep.get("role") or "").strip()
             if ep_line and ep_line in self.line_epochs and int(self.line_epochs[ep_line]) >= 0:

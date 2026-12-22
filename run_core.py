@@ -603,8 +603,14 @@ def _cmd_connect(args: argparse.Namespace) -> int:
     if status_code != 200:
         print(f"Error (HTTP {status_code}): {data.get('error', data)}", file=sys.stderr)
         return 1
-    print("Connected (fallback cascade started):")
-    for k, v in (data.get("results") or {}).items():
+    results = data.get("results") or {}
+    if results.get("mode") == "direct_registered":
+        print(f"Connected (direct registered route: {results.get('selected_line', '-')}):")
+    else:
+        print("Connected (no-signup fallback started):")
+    for k, v in results.items():
+        if k in ("mode", "selected_line"):
+            continue
         print(f"  - {k}: {v}")
     return 0
 
