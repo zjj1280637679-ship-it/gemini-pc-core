@@ -10,7 +10,7 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.5.6`
+- `version`: `v1.5.7`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16`
 
@@ -141,7 +141,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.5.6`
+- `version`: `v1.5.7`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -222,7 +222,7 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.5.6`
+- `version`: `v1.5.7`
 - `outcomes`: `S1, S5`
 - `modules`: `M13, M17, M18, M19, M20`
 
@@ -311,7 +311,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.5.6`
+- `version`: `v1.5.7`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -416,7 +416,7 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.5.6`
+- `version`: `v1.5.7`
 - `outcomes`: `S3, S4`
 - `modules`: `M01..M23`
 
@@ -460,7 +460,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.5.6`
+- `version`: `v1.5.7`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -631,3 +631,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.5.6` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.5.6 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.5.6"`，保持纯标准库零内部依赖与全部安全不变量。 |
 | `v1.5.6` | `PS05` | 闭世界治理对齐 v1.5.6 | `S3, S4` | 保持 `M01–M23`（23 模块 / 31 文件零新增）闭世界不变，同步 `E2`/`E3`/`library/cards/S5-desktop-carrier.md` 及全仓公开文档至 `v1.5.6`。 |
 | `v1.5.6` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 33 项 / 7 分组热调 Schema 与 `M22` API 聚合拓扑不变。 |
+| `v1.5.7` | `PS01` | 断连自动换钥与 50ms 快速关停 | `S2, S3, S4, S5` | `M15`（`server.py`）新增 `rotate_builtin_key()`（含 `POST /api/station/rotate-builtin-key`）、`stop_all_ingress()` 默认自动挡联动轮换内置访问密钥（可在热调切手动挡），并将回环与工位 HTTP 服务 `serve_forever` 收紧为 `poll_interval=0.05s`；`M16`（`run_core.py`）新增 `rotate-key` 与 `open` 子命令。 |
+| `v1.5.7` | `PS02` | 外部未鉴权上游闭拒与本地单次票据 | `S2, S3, S4, S5` | `M04`（`ingress/proxy_listener.py`）在 `external` 模式下通过 `_upstream_enforces_auth()` 阻止无鉴权上游被任意令牌穿透、将 `/api/panel` 与 `/api/ui` 纳入公网 `403`；`M15`（`ControlPlaneServer`）彻底停止在未鉴权 `GET /` HTML 中下发会话令牌，改用 30s 单次引导票据 `POST /api/panel/bootstrap-ticket` + `claim-ticket` 换取 `HttpOnly; SameSite=Strict` 会话 Cookie。 |
+| `v1.5.7` | `PS03` | Win32 8.3 双边对称、全量操作日志与门面去黑话 | `S1, S5` | `M13`（`station/builtin_win_control.py`）在 `_is_under_dir`/`_check_write_protection`/`BuiltinFileTransferManager.__init__` 双边对称展开 Windows 8.3 长路径（根治长用户名 CI 漏洞）并新增 `rotate_access_token()`；`M04`/`M15`/`M18` 将弹窗冷却与日志解耦，全量记录每次 `tools/call` 与 `/files/*` 脱敏摘要；`M17`/`M18`/`M19` 补齐一次性票据解锁卡片与「更换密钥」按钮。 |
+| `v1.5.7` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.5.7 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.5.7"`，保持纯标准库零内部依赖与全部安全不变量。 |
+| `v1.5.7` | `PS05` | 闭世界治理对齐与门面文档朴素化 | `S3, S4` | 保持 `M01–M23`（23 模块 / 31 文件零新增）闭世界不变，全面重写 `README.md`/`README.zh-CN.md`/`SECURITY.md` 与 Release 模板，去除晦涩黑话与零碎令牌前缀并修正文档事实误差，由 GitHub Actions 全绿自动发布。 |
+| `v1.5.7` | `PS06` | 热调扩至 34 项（新增断连自动换钥开关） | `S2, S3, S4, S5` | `M21`（`core/tuning.py`）在 `station` 分组新增第 34 项热调参数 `station.auto_rotate_key_on_disconnect`（`bool`，默认 `True` 自动挡，关闭切手动挡），经 `M22` 实时推送至 `M15`。 |

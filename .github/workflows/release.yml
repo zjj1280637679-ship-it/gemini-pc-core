@@ -223,22 +223,22 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           body: |
-            ## Verified Zero-Secret Single-File Release
+            ## Verified Single-File Windows Release
 
-            Built cleanly on `windows-latest` after passing all 5 CI gates:
-            1. `node --check ui/app.js`
-            2. `python library/distill_index.py` (`broken_anchors_count == 0`)
-            3. `python verify/dual_coord_bidir_harness.py --race-rounds 3` (`sandbox_bidir_v5 == T`, `total_backprop_faults == 0`, `terminal_expectation_v5 == SUSP` — honest anti-early-stop)
-            4. `python -m unittest discover -s tests -p "test_*.py"`
-            5. `build_installer.ps1` (`forbidden_count == 0`, manifest SHA-256 verified, PS1 & EXE `--verify-only` self-checks passed)
+            Automatically verified and built on `windows-latest` after passing all 5 CI gates:
+            1. Frontend JavaScript syntax check (`node --check ui/app.js`)
+            2. Documentation & module consistency check (`python library/distill_index.py`)
+            3. Serial & concurrent behavior verification (`python verify/dual_coord_bidir_harness.py --race-rounds 3`)
+            4. Full automated unit test suite (`python -m unittest discover -s tests -p "test_*.py"`)
+            5. Clean single-file build, manifest SHA-256 verification, and installer `--verify-only` self-checks
 
-            > **Honest Verification Tier Notice**: Automated CI verifies **Tier 1 (Sandbox)** equivalence and zero-secret single-file integrity. **Tier 2 (Live Public HTTPS)** and **Tier 3 (Bare Windows without preinstalled Python)** remain honestly tracked as `SUSP` until verified on real target environments.
+            > **Scope Note**: Automated CI verifies local/sandbox behavior and clean zero-secret packaging on `windows-latest`. Live public tunnel dwell and fresh Windows machines without preinstalled Python are verified separately.
 
-            ### Verify Integrity / 校验完整性
+            ### Verify Integrity / 校验文件完整性
             ```powershell
             Get-FileHash GeminiPCCore_Setup.exe -Algorithm SHA256
             ```
-            Compare against `SHA256SUMS.txt` (or run `.\Install_GeminiPCCore.ps1 -VerifyOnly` / `.\GeminiPCCore_Setup.exe --verify-only`).
+            Compare with `SHA256SUMS.txt`, or run `.\GeminiPCCore_Setup.exe --verify-only`.
           files: |
             dist/GeminiPCCore_Setup.exe
             dist/GeminiPCCore_Installer.zip

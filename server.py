@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
+import hmac
 import importlib
 import json
 import locale
@@ -31,6 +32,7 @@ from core.config_redact import (
     SECRET_TOKEN_PREFIXES,
     atomic_write_text,
     redact_object,
+    redact_text_by_value,
     scan_text_for_secrets,
 )
 from core.decision_kernel import ChannelHealthState, EpochVector
@@ -230,6 +232,8 @@ class CoreRuntime:
         self._load_agent_access_log()
         self._builtin_access_token: str | None = None
         self._builtin_mcp: BuiltinWindowsMcpServer | None = None
+        self._auto_rotate_key_on_disconnect: bool = True
+        self._last_disconnect_rotated_key: bool = False
         self.tuning = RuntimeTuningStore(state_dir=self.state_dir)
         self.hub = ApiHub()
         self.epochs = EpochVector()
@@ -521,16 +525,20 @@ class CoreRuntime:
                 return
             clean: list[dict[str, Any]] = []
             max_seq = 0
-            for item in entries[:200]:
+            for item in entries[:300]:
                 if not isinstance(item, dict):
                     continue
                 seq = int(item.get("entry_seq") or 0)
                 if seq > max_seq:
                     max_seq = seq
                 norm_id, self_rep = self._normalize_agent_identity(str(item.get("agent_identity") or ""))
+                raw_sum = str(item.get("action_summary") or "").strip()[:140]
+                clean_sum = redact_text_by_value(raw_sum) if raw_sum else ""
+                ev_type = str(item.get("event_type") or "entry").strip()[:24] or "entry"
                 clean.append(
                     {
                         "entry_seq": seq,
+                        "event_type": ev_type,
                         "timestamp": float(item.get("timestamp") or 0.0),
                         "iso_time": str(item.get("iso_time") or "")[:32],
                         "plane": str(item.get("plane") or "")[:32],
@@ -540,6 +548,7 @@ class CoreRuntime:
                         "path": str(item.get("path") or "")[:64],
                         "rpc_method": str(item.get("rpc_method") or "")[:64],
                         "tool_name": str(item.get("tool_name") or "")[:64],
+                        "action_summary": clean_sum,
                     }
                 )
             with self._presence_lock:
@@ -562,7 +571,7 @@ class CoreRuntime:
         payload = {
             "schema": "agent-access-log/v1",
             "count": len(self._agent_access_log),
-            "entries": self._agent_access_log[:200],
+            "entries": self._agent_access_log[:300],
         }
         try:
             atomic_write_text(self._agent_log_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
@@ -570,13 +579,20 @@ class CoreRuntime:
             pass
 
     def _record_agent_activity(self, event: dict[str, Any]) -> None:
-        """Record sanitized cloud Agent activity from an authenticated public ingress listener."""
+        """Record sanitized cloud Agent activity from an authenticated public ingress listener.
+
+        Desktop entry popups stay rate-limited by `is_new_entry` (`entry_seq` + cooldown), while
+        every `tools/call` and `/files/*` operation is persisted to the local audit log with a
+        redacted short summary so users can always inspect what the agent executed.
+        """
         now_ts = time.time()
         plane = str(event.get("plane") or "").strip()[:32]
         tls_tier = str(event.get("tls_tier") or "").strip()[:32]
         path = str(event.get("path") or "").strip()[:64]
         rpc_method = str(event.get("rpc_method") or "").strip()[:64]
         tool_name = str(event.get("tool_name") or "").strip()[:64]
+        raw_sum = str(event.get("action_summary") or "").strip()
+        clean_sum = redact_text_by_value(" ".join(raw_sum.replace("\r", " ").replace("\n", " ").split()))[:140] if raw_sum else ""
         raw_id = str(event.get("agent_identity") or event.get("client_name") or "")
         norm_id, self_rep = self._normalize_agent_identity(raw_id)
         with self._presence_lock:
@@ -619,10 +635,16 @@ class CoreRuntime:
             if is_new_entry:
                 self._agent_entry_seq += 1
                 self._agent_last_entry_at = now_ts
+
+            is_tool_call = rpc_method == "tools/call"
+            is_file_op = path.startswith("/files/")
+            if is_new_entry or is_tool_call or is_file_op:
+                ev_type = "entry" if is_new_entry else ("tool_call" if is_tool_call else "file_transfer")
                 entry_id = norm_id if self_rep else self._agent_last_agent_identity
                 entry_self_rep = True if self_rep else self._agent_last_self_reported
                 entry = {
                     "entry_seq": self._agent_entry_seq,
+                    "event_type": ev_type,
                     "timestamp": round(now_ts, 3),
                     "iso_time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now_ts)),
                     "plane": self._agent_last_plane,
@@ -630,12 +652,13 @@ class CoreRuntime:
                     "agent_identity": entry_id,
                     "self_reported": entry_self_rep,
                     "path": self._agent_last_path,
-                    "rpc_method": self._agent_last_rpc_method,
+                    "rpc_method": rpc_method or self._agent_last_rpc_method,
                     "tool_name": tool_name,
+                    "action_summary": clean_sum,
                 }
                 self._agent_access_log.insert(0, entry)
-                if len(self._agent_access_log) > 200:
-                    self._agent_access_log = self._agent_access_log[:200]
+                if len(self._agent_access_log) > 300:
+                    self._agent_access_log = self._agent_access_log[:300]
                 self._persist_agent_access_log_locked()
 
     def agent_presence_snapshot(self, *, include_recent: bool = True) -> dict[str, Any]:
@@ -700,6 +723,9 @@ class CoreRuntime:
                 self._agent_popup_duration_s = max(3.0, min(60.0, float(values["ui.agent_entry_popup_duration_s"])))
 
     def _apply_station_tuning(self, values: dict[str, Any]) -> None:
+        if "station.auto_rotate_key_on_disconnect" in values:
+            with self._state_lock:
+                self._auto_rotate_key_on_disconnect = bool(values["station.auto_rotate_key_on_disconnect"])
         if self._builtin_mcp is not None and hasattr(self._builtin_mcp, "apply_tuning"):
             self._builtin_mcp.apply_tuning(values)
 
@@ -1105,6 +1131,8 @@ class CoreRuntime:
             self._connect_wave_lines.clear()
             self._connect_settle_until_mono = 0.0
             self._renew_hmac_key = "rhk_" + secrets.token_urlsafe(24)
+            should_rotate = bool(self._auto_rotate_key_on_disconnect and self._builtin_access_token)
+            self._last_disconnect_rotated_key = False
         with self._presence_lock:
             self._agent_disconnected_at = time.time()
         stopped: dict[str, str] = {}
@@ -1113,7 +1141,30 @@ class CoreRuntime:
             if was_running or slot.prober.hysteresis.snapshot().get("state") != "STOPPED":
                 slot.stop()
                 stopped[name] = "stopped"
+        if should_rotate:
+            self.rotate_builtin_key()
+            with self._state_lock:
+                self._last_disconnect_rotated_key = True
         return stopped
+
+    def rotate_builtin_key(self) -> dict[str, Any]:
+        """Atomically rotate the built-in local access key, invalidate prior sessions, and persist cleanly."""
+        with self._state_lock:
+            new_tok = "bpc_" + secrets.token_urlsafe(24)
+            self._builtin_access_token = new_tok
+            if self._builtin_mcp is not None:
+                self._builtin_mcp.rotate_access_token(new_tok)
+            if self.active_engine == "builtin":
+                self.station.set_upstream_bearer(new_tok)
+            eng = self.active_engine
+        self._save_persisted_line_configs()
+        return {
+            "ok": True,
+            "rotated": True,
+            "active_engine": eng,
+            "has_builtin_key": True,
+            "key": new_tok,
+        }
 
     def _ensure_builtin_started(self) -> BuiltinWindowsMcpServer:
         with self._state_lock:
@@ -1942,6 +1993,61 @@ class ControlPlaneServer:
         self.runtime.ui_enabled = bool(self.serve_ui and (UI_DIR / "index.html").is_file())
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
+        self._panel_auth_lock = threading.Lock()
+        self._panel_tickets: dict[str, float] = {}
+        self._panel_cookies: dict[str, float] = {}
+
+    def _mint_panel_ticket(self) -> str:
+        now = time.monotonic()
+        tkt = "tkt_" + secrets.token_urlsafe(24)
+        with self._panel_auth_lock:
+            expired = [k for k, exp in self._panel_tickets.items() if exp <= now]
+            for k in expired:
+                self._panel_tickets.pop(k, None)
+            if len(self._panel_tickets) >= 32:
+                self._panel_tickets.clear()
+            self._panel_tickets[tkt] = now + 30.0
+        return tkt
+
+    def _extract_panel_cookie(self, handler: BaseHTTPRequestHandler) -> str:
+        raw = str(handler.headers.get("Cookie") or "")
+        for part in raw.split(";"):
+            kv = part.strip()
+            if kv.startswith("gpc_panel="):
+                return kv[len("gpc_panel="):].strip()
+        return ""
+
+    def _mint_panel_cookie_locked(self, now: float) -> str:
+        expired = [k for k, exp in self._panel_cookies.items() if exp <= now]
+        for k in expired:
+            self._panel_cookies.pop(k, None)
+        if len(self._panel_cookies) >= 32:
+            self._panel_cookies.clear()
+        ck = secrets.token_urlsafe(24)
+        self._panel_cookies[ck] = now + 86400.0
+        return ck
+
+    def _claim_panel_session(self, handler: BaseHTTPRequestHandler, ticket: str) -> tuple[bool, str | None]:
+        now = time.monotonic()
+        tkt = (ticket or "").strip()
+        ck_in = self._extract_panel_cookie(handler)
+        hdr_tok = (handler.headers.get("X-Core-Token") or "").strip()
+        with self._panel_auth_lock:
+            if tkt:
+                exp = self._panel_tickets.pop(tkt, None)
+                if exp is not None and exp > now:
+                    ck = self._mint_panel_cookie_locked(now)
+                    return True, ck
+                return False, None
+            if hdr_tok and hmac.compare_digest(hdr_tok, self.runtime.session_token):
+                ck = self._mint_panel_cookie_locked(now)
+                return True, ck
+            if ck_in:
+                exp = self._panel_cookies.get(ck_in)
+                if exp is not None and exp > now:
+                    self._panel_cookies[ck_in] = now + 86400.0
+                    return True, None
+        return False, None
 
     def start(self) -> int:
         parent = self
@@ -1990,11 +2096,19 @@ class ControlPlaneServer:
         self.bind_port = int(self._httpd.server_address[1])
         self.runtime.control_port = self.bind_port
         self.runtime.bus.transport.address = f"127.0.0.1:{self.bind_port}"
-        self._thread = threading.Thread(target=self._httpd.serve_forever, name="core-control-plane", daemon=True)
+        self._thread = threading.Thread(
+            target=self._httpd.serve_forever,
+            kwargs={"poll_interval": 0.05},
+            name="core-control-plane",
+            daemon=True,
+        )
         self._thread.start()
         return self.bind_port
 
     def stop(self) -> None:
+        with self._panel_auth_lock:
+            self._panel_tickets.clear()
+            self._panel_cookies.clear()
         if self._httpd is not None:
             try:
                 self._httpd.shutdown()
@@ -2008,15 +2122,19 @@ class ControlPlaneServer:
         clean_path = raw_path.split("?", 1)[0]
         peer_ip = handler.client_address[0] if handler.client_address else ""
 
-        # Public loopback static UI + /health + app identity icons enforce 5-way DNS-Rebinding guard
-        is_ui_or_health = method == "GET" and clean_path in (
-            "/",
-            "/health",
-            "/ui/app.js",
-            "/favicon.svg",
-            "/icon.png",
-            "/manifest.json",
-        )
+        # Public loopback static UI + /health + app identity icons + ticket claim enforce 5-way DNS-Rebinding guard
+        is_ui_or_health = (
+            method == "GET"
+            and clean_path
+            in (
+                "/",
+                "/health",
+                "/ui/app.js",
+                "/favicon.svg",
+                "/icon.png",
+                "/manifest.json",
+            )
+        ) or (method == "POST" and clean_path == "/api/panel/claim-ticket")
         ok, reason = check_loopback_zero_trust(
             peer_ip=peer_ip,
             headers=handler.headers,
@@ -2066,6 +2184,7 @@ class ControlPlaneServer:
                             "/api/topology",
                             "/api/agent-log",
                             "/api/agent-log/clear",
+                            "/api/station/rotate-builtin-key",
                             "/api/ingress/fallback-start",
                             "/api/ingress/disconnect-all",
                             "/api/ingress/probe-all",
@@ -2078,7 +2197,9 @@ class ControlPlaneServer:
             lang_info = self.runtime.resolve_ui_lang()
             eff_lang = lang_info["effective"]
             lang_mode = "manual" if lang_info["configured"] in ("zh", "en") else "auto"
-            html = html.replace("__CORE_SESSION_TOKEN__", self.runtime.session_token)
+            # Multi-user local isolation: NEVER embed the session token in unauthenticated GET / HTML!
+            # Launchers mint a single-use 30s ticket via POST /api/panel/bootstrap-ticket and claim via /api/panel/claim-ticket.
+            html = html.replace("__CORE_SESSION_TOKEN__", "")
             html = html.replace("__CORE_DEFAULT_LANG__", lang_info["system_default"])
             html = html.replace("__CORE_UI_LANG__", eff_lang)
             html = html.replace("__CORE_UI_LANG_MODE__", lang_mode)
@@ -2233,8 +2354,44 @@ class ControlPlaneServer:
             send_json_framed(handler, 200 if ok_m else 502, {"ok": ok_m, "reason": m_msg, "mode": self.runtime.station_mode, "active_engine": self.runtime.active_engine, "data": m_data})
             return
 
+        if method == "POST" and clean_path == "/api/panel/claim-ticket":
+            tkt = str(payload.get("ticket") or "")
+            ok_claim, new_ck = self._claim_panel_session(handler, tkt)
+            if not ok_claim:
+                send_json_framed(
+                    handler,
+                    401,
+                    {"ok": False, "error": "panel_auth_required"},
+                    extra_headers={"Cache-Control": "no-store"},
+                )
+                return
+            xh: dict[str, str] = {"Cache-Control": "no-store"}
+            if new_ck:
+                xh["Set-Cookie"] = f"gpc_panel={new_ck}; HttpOnly; SameSite=Strict; Path=/"
+            send_json_framed(
+                handler,
+                200,
+                {"ok": True, "session_token": self.runtime.session_token},
+                extra_headers=xh,
+            )
+            return
+
+        if method == "POST" and clean_path == "/api/panel/bootstrap-ticket":
+            tkt = self._mint_panel_ticket()
+            send_json_framed(
+                handler,
+                200,
+                {"ok": True, "ticket": tkt, "expires_in_s": 30},
+                extra_headers={"Cache-Control": "no-store"},
+            )
+            return
+
         if method == "POST" and clean_path == "/api/station/reveal-builtin-key":
             send_json_framed(handler, 200, self.runtime.reveal_builtin_key())
+            return
+
+        if method == "POST" and clean_path == "/api/station/rotate-builtin-key":
+            send_json_framed(handler, 200, self.runtime.rotate_builtin_key())
             return
 
         if method == "POST" and clean_path == "/api/station/set-upstream-bearer":
@@ -2256,7 +2413,15 @@ class ControlPlaneServer:
 
         if method == "POST" and clean_path == "/api/ingress/disconnect-all":
             res = self.runtime.stop_all_ingress()
-            send_json_framed(handler, 200, {"ok": True, "stopped": res})
+            send_json_framed(
+                handler,
+                200,
+                {
+                    "ok": True,
+                    "stopped": res,
+                    "builtin_key_rotated": bool(self.runtime._last_disconnect_rotated_key),
+                },
+            )
             return
 
         if method == "POST" and clean_path.startswith("/api/lines/"):

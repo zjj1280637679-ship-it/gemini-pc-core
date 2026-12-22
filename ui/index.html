@@ -248,6 +248,21 @@
       </div>
     </header>
 
+    <!-- 多用户本机安全解锁卡片（仅裸访问 127.0.0.1 且无一次性票据/会话 Cookie 时显示） -->
+    <section id="panel-unlock-card" class="card hidden">
+      <div class="between">
+        <div>
+          <h2 id="t-unlock-title" class="hero-title">需要本机会话授权</h2>
+          <div id="t-unlock-desc" class="sub">为防止同机其他进程未经授权访问控制台，请通过桌面图标、系统托盘或运行 <code>python run_core.py open</code> 打开；也可粘贴 <code>state/cli_session.token</code> 中的会话码解锁。</div>
+        </div>
+      </div>
+      <div class="key-bar" style="margin-top:10px;">
+        <input id="panel-unlock-input" type="password" placeholder="粘贴本地会话码（state/cli_session.token）" />
+        <button id="btn-panel-unlock" class="primary sm">解锁控制台</button>
+      </div>
+      <div id="panel-unlock-err" class="sub" style="margin-top:6px; color:var(--danger);"></div>
+    </section>
+
     <!-- 核心焦点 1：严格 3 步硬指标（安装 -> 连接 -> 复制提示词） -->
     <section class="card">
       <div class="between">
@@ -329,6 +344,7 @@
         <div class="key-bar">
           <input id="key-input" type="password" placeholder="在此填入访问密钥（仅在本地浏览器内存拼入提示词，绝不上传）" />
           <button id="btn-fill-builtin" class="sm">重填内置密钥</button>
+          <button id="btn-rotate-builtin-key" class="sm">更换密钥</button>
           <button id="btn-toggle-key" class="sm">显示</button>
           <button id="btn-toggle-preview" class="ghost sm">预览原文</button>
         </div>
@@ -486,9 +502,9 @@
             <thead>
               <tr>
                 <th id="th-alog-time">时间</th>
-                <th id="th-alog-identity">自报家门（Agent 身份 / 关联账号）</th>
+                <th id="th-alog-identity">代理身份</th>
                 <th id="th-alog-plane">入口通道</th>
-                <th id="th-alog-action">动作 / 路径</th>
+                <th id="th-alog-action">操作与摘要</th>
               </tr>
             </thead>
             <tbody id="agent-log-body"></tbody>

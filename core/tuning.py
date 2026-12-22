@@ -1,6 +1,6 @@
-"""Data-Driven Hot-Reloadable Runtime Tuning Store (`M21` · Gemini PC Core v1.4.1).
+"""Data-Driven Hot-Reloadable Runtime Tuning Store (`M21` · Gemini PC Core v1.5.7).
 
-Single source of truth (`TUNING_SCHEMA`) for 33 safe, bounded runtime policy parameters:
+Single source of truth (`TUNING_SCHEMA`) for 34 safe, bounded runtime policy parameters:
 - Persists ONLY non-default overrides atomically to `state/runtime_tuning.json` (zero secrets!).
 - Validates types (rejecting bool-as-int/float, NaN/Inf, CR/LF/control chars), min/max bounds,
   secret patterns (`scan_text_for_secrets`), and cross-parameter invariants atomically.
@@ -398,6 +398,21 @@ TUNING_SCHEMA: tuple[TuningParamSpec, ...] = (
         label_en="Max Single Upload Size",
         desc_zh="内置 /files/* 与 FileTransfer 引擎允许的单文件最大体积。",
         desc_en="Maximum single-file size accepted by built-in /files/* and FileTransfer.",
+    ),
+    TuningParamSpec(
+        key="station.auto_rotate_key_on_disconnect",
+        group="station",
+        type="bool",
+        default=True,
+        min=None,
+        max=None,
+        unit="",
+        module="M15",
+        hot_apply_mode="immediate",
+        label_zh="断开公网时自动更换密钥（自动挡）",
+        label_en="Auto-Rotate Key on Disconnect (Auto Mode)",
+        desc_zh="开启（默认自动挡）：每次点击「断开公网」后自动更换新的本机访问密钥，使旧邀请函立刻失效；关闭（手动挡）：保留当前密钥，仅在手动点击「更换密钥」时更新。",
+        desc_en="Enabled (default Auto mode): automatically rotates the local access key on Disconnect so previous invitations expire immediately. Disabled (Manual mode): keeps the current key until you manually click Rotate Key.",
     ),
     # --- client (7, M14) ---
     TuningParamSpec(

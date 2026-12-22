@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
-from core.config_redact import ALL_SECRET_TOKEN_PREFIXES
+from core.config_redact import ALL_SECRET_TOKEN_PREFIXES, redact_text_by_value
 from core.decision_kernel import V5, is_trust_strictly_higher
 from core.framing import (
     DEFAULT_MAX_BODY_BYTES,
@@ -52,6 +52,8 @@ PUBLIC_ADMIN_DENY_PREFIXES: tuple[str, ...] = (
     "/api/tuning",
     "/api/topology",
     "/api/agent-log",
+    "/api/panel",
+    "/api/ui",
     "/status",
     "/ui/",
 )
@@ -186,6 +188,8 @@ class IsolatedProxyListener:
         self._delivered_target_line: str = ""
         self._inband_deliveries_count: int = 0
         self._last_inband_delivery_at: float = 0.0
+        self._upstream_auth_lock = threading.Lock()
+        self._upstream_auth_cache: dict[str, tuple[float, bool]] = {}
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self.port: int = 0
@@ -271,6 +275,7 @@ class IsolatedProxyListener:
         self.port = int(self._httpd.server_address[1])
         self._thread = threading.Thread(
             target=self._httpd.serve_forever,
+            kwargs={"poll_interval": 0.05},
             name=f"ingress-proxy-{self.profile.line_name}",
             daemon=True,
         )
@@ -279,6 +284,8 @@ class IsolatedProxyListener:
 
     def stop(self) -> None:
         self._reset_inband_delivery_stats()
+        with self._upstream_auth_lock:
+            self._upstream_auth_cache.clear()
         if self._httpd is not None:
             try:
                 self._httpd.shutdown()
@@ -305,6 +312,48 @@ class IsolatedProxyListener:
         if auth.lower().startswith("bearer "):
             return auth[7:].strip()
         return ""
+
+    def _upstream_enforces_auth(self, upstream_url: str) -> bool:
+        """Fail-Closed check for external upstreams: return True ONLY if upstream rejects unauthenticated /mcp."""
+        key = (upstream_url or "").strip().rstrip("/")
+        if not key:
+            return False
+        now = time.monotonic()
+        with self._upstream_auth_lock:
+            cached = self._upstream_auth_cache.get(key)
+            if cached is not None and (now - cached[0]) < 30.0:
+                return cached[1]
+        enforces = False
+        try:
+            p_up = urllib.parse.urlsplit(key)
+            u_host = p_up.hostname or "127.0.0.1"
+            u_port = p_up.port or (443 if p_up.scheme == "https" else 80)
+            u_base = p_up.path.rstrip("/")
+            c_cls = http.client.HTTPSConnection if p_up.scheme == "https" else http.client.HTTPConnection
+            conn = c_cls(u_host, u_port, timeout=2.0)
+            try:
+                conn.request(
+                    "POST",
+                    f"{u_base}/mcp",
+                    body=b'{"jsonrpc":"2.0","id":"auth_check","method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"gpc-auth-check","version":"1.0"}}}',
+                    headers={
+                        "Content-Type": "application/json",
+                        "Accept": "application/json, text/event-stream",
+                        "Host": f"{u_host}:{u_port}",
+                    },
+                )
+                r = conn.getresponse()
+                r.read()
+                enforces = r.status in (401, 403)
+            finally:
+                conn.close()
+        except Exception:
+            enforces = False
+        with self._upstream_auth_lock:
+            if len(self._upstream_auth_cache) > 32:
+                self._upstream_auth_cache.clear()
+            self._upstream_auth_cache[key] = (now, enforces)
+        return enforces
 
     def _build_inband_renew_headers_with_epoch(self) -> tuple[dict[str, str], int | None, bool]:
         """Build same-line or strict downward-standby in-band renewal headers (`F13`) with zero-leak guard.
@@ -521,8 +570,8 @@ class IsolatedProxyListener:
                     return
                 forward_bearer = self._upstream_bearer_getter()
             else:
-                # self / provider_edge: accept P2 gpc_* scoped token (swapping to upstream bearer if configured)
-                # OR pass through valid upstream Bearer (e.g. PC Bridge pcb_* / OAuth token)
+                # self / provider_edge: accept P2 gpc_* scoped token (swapping to upstream bearer if configured),
+                # configured local upstream_bearer, OR delegated bearer ONLY when external upstream enforces auth.
                 if bearer.startswith("gpc_"):
                     bus_verdict, bus_reason, _ = self.bus.verify_token(bearer, expected_aud=self.station_id)
                     if bus_verdict is not V5.T:
@@ -535,7 +584,33 @@ class IsolatedProxyListener:
                         return
                     forward_bearer = self._upstream_bearer_getter() or bearer
                 else:
-                    forward_bearer = bearer
+                    expected_ub = (self._upstream_bearer_getter() or "").strip()
+                    allow_fallback = (
+                        bool(self._allow_upstream_bootstrap_fallback_getter())
+                        if self._allow_upstream_bootstrap_fallback_getter is not None
+                        else False
+                    )
+                    if expected_ub and hmac.compare_digest(bearer, expected_ub):
+                        forward_bearer = bearer
+                    elif expected_ub and not allow_fallback:
+                        send_json_framed(
+                            handler,
+                            401,
+                            {"ok": False, "error": "invalid_bearer_token"},
+                            drain_before_send=True,
+                        )
+                        return
+                    else:
+                        # External mode without matching local bearer: refuse to pass arbitrary Bearer to an open upstream!
+                        if not self._upstream_enforces_auth(ent.upstream_url):
+                            send_json_framed(
+                                handler,
+                                401,
+                                {"ok": False, "error": "external_upstream_unauthenticated_requires_gateway_token"},
+                                drain_before_send=True,
+                            )
+                            return
+                        forward_bearer = bearer
 
         # 6b. Authenticated pure-header bootstrap fetch for standalone client SDK (`M23`) or skill doc (`v1.5.5`)
         boot_hdr = (handler.headers.get("X-Core-Bootstrap") or "").strip().lower()
@@ -555,8 +630,8 @@ class IsolatedProxyListener:
                     if self._allow_upstream_bootstrap_fallback_getter is not None
                     else False
                 )
-                if (not auth_ok) and ((not expected_ub) or allow_fallback):
-                    # External upstream without local upstream_bearer, or explicit external-mode fallback
+                if (not auth_ok) and ((not expected_ub) or allow_fallback) and self._upstream_enforces_auth(ent.upstream_url):
+                    # External upstream confirmed to enforce auth -> verify bearer via upstream initialize
                     try:
                         p_up = urllib.parse.urlsplit(ent.upstream_url)
                         u_host = p_up.hostname or "127.0.0.1"
@@ -724,10 +799,75 @@ class IsolatedProxyListener:
             return True
         return s.lower() == "gemini-agent-sandbox"
 
+    @staticmethod
+    def _summarize_action(
+        *,
+        method: str,
+        raw_path: str,
+        clean_path: str,
+        rpc_method: str,
+        tool_name: str,
+        tool_args: dict[str, Any] | None,
+        body: bytes,
+    ) -> str:
+        """Build a short, single-line, secret-redacted audit summary for tools/call and /files/*."""
+        summary = ""
+        args = tool_args if isinstance(tool_args, dict) else {}
+        if rpc_method == "tools/call" and tool_name:
+            if tool_name == "Shell":
+                cmd = str(args.get("command") or args.get("cmd") or "").strip()
+                summary = cmd
+            elif tool_name in ("FileRead", "FileWrite"):
+                summary = str(args.get("path") or "").strip()
+            elif tool_name == "FileSearch":
+                d = str(args.get("directory") or "").strip()
+                pat = str(args.get("pattern") or "").strip()
+                summary = f"{d} ({pat})" if (d and pat) else (d or pat)
+            elif tool_name == "FileTransfer":
+                op = str(args.get("op") or "").strip()
+                tgt = str(args.get("path") or args.get("upload_id") or "").strip()
+                summary = f"{op} {tgt}".strip()
+            elif tool_name == "Act":
+                act = str(args.get("action") or "").strip()
+                tgt = str(args.get("target") or args.get("app") or args.get("window_title") or args.get("keys") or "").strip()
+                summary = f"{act} {tgt}".strip()
+            elif tool_name == "Observe":
+                lim = args.get("limit")
+                summary = f"limit={lim}" if lim is not None else "windows"
+            else:
+                for k in ("path", "command", "action", "op", "url", "target"):
+                    v = args.get(k)
+                    if isinstance(v, str) and v.strip():
+                        summary = v.strip()
+                        break
+        elif clean_path.startswith("/files/"):
+            if clean_path == "/files/download":
+                qs = urllib.parse.parse_qs(urllib.parse.urlsplit(raw_path).query)
+                p = (qs.get("path") or [""])[0].strip()
+                summary = f"download {p}".strip()
+            elif clean_path == "/files/upload/init" and body and len(body) <= 16384:
+                try:
+                    j = json.loads(body.decode("utf-8", "replace"))
+                    if isinstance(j, dict) and j.get("path"):
+                        summary = f"upload_init {str(j['path']).strip()}"
+                except Exception:
+                    summary = "upload_init"
+            else:
+                summary = f"{method} {clean_path}"
+        if not summary:
+            return ""
+        clean = " ".join(summary.replace("\r", " ").replace("\n", " ").replace("\t", " ").split())
+        clean = "".join(ch for ch in clean if ord(ch) >= 32 and ord(ch) != 127)
+        clean = redact_text_by_value(clean)
+        if len(clean) > 140:
+            clean = clean[:137] + "..."
+        return clean
+
     def _emit_agent_activity(
         self,
         *,
         method: str,
+        raw_path: str = "",
         clean_path: str,
         status: int,
         body: bytes,
@@ -738,6 +878,7 @@ class IsolatedProxyListener:
             return
         rpc_method = ""
         tool_name = ""
+        tool_args: dict[str, Any] | None = None
         client_name = ""
         if method == "POST" and clean_path == "/mcp" and body and len(body) <= 16384:
             try:
@@ -748,6 +889,9 @@ class IsolatedProxyListener:
                     if isinstance(params, dict):
                         if rpc_method == "tools/call":
                             tool_name = str(params.get("name") or "").strip()[:64]
+                            raw_args = params.get("arguments")
+                            if isinstance(raw_args, dict):
+                                tool_args = raw_args
                         cinfo = params.get("clientInfo")
                         if isinstance(cinfo, dict):
                             cname = str(cinfo.get("name") or "").strip()
@@ -771,6 +915,15 @@ class IsolatedProxyListener:
             chosen_identity = client_name
         else:
             chosen_identity = hdr_id or client_name
+        action_summary = self._summarize_action(
+            method=method,
+            raw_path=raw_path or clean_path,
+            clean_path=clean_path,
+            rpc_method=rpc_method,
+            tool_name=tool_name,
+            tool_args=tool_args,
+            body=body,
+        )
         try:
             cb(
                 {
@@ -781,6 +934,7 @@ class IsolatedProxyListener:
                     "status": int(status),
                     "rpc_method": rpc_method,
                     "tool_name": tool_name,
+                    "action_summary": action_summary,
                     "client_name": client_name,
                     "agent_identity": chosen_identity,
                 }
@@ -860,6 +1014,7 @@ class IsolatedProxyListener:
             if (not is_unauth_discovery) and resp.status < 400 and self._on_agent_activity is not None:
                 self._emit_agent_activity(
                     method=method,
+                    raw_path=raw_path,
                     clean_path=clean_path,
                     status=resp.status,
                     body=body,

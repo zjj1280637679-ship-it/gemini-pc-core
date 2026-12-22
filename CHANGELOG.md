@@ -1,5 +1,16 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.5.7] - 2026-12-22
+
+### Fixed & Hardened
+- **Windows 8.3 短路径双边对称校验（`station/builtin_win_control.py`）**：在目录保护初始化与比较两侧对称展开 Windows 长路径，修复用户名超过 8 字符（如 GitHub Actions `runneradmin` / `RUNNER~1`）时保护目录匹配失效的真实安全缺陷，并同步补齐反方向 8.3 回归单测。
+- **全量本地操作审计日志（与弹窗冷却解耦）**：右下角桌面提醒继续保持防打扰冷却，同时将每一次工具调用（`Shell` / `FileWrite` / `FileRead` / `FileTransfer` / `Act` 等）与文件传输均记录至本地操作日志（附脱敏简短摘要），方便事后追溯；控制台与 `run_core.py agent-log` 同步展示。
+- **内置访问密钥自动轮换（默认自动挡）+ 手动更换（高级手动挡）**：新增 `station.auto_rotate_key_on_disconnect`（默认开启，点击「断开公网」后自动更换新的本机访问密钥并清空旧会话），高级区域新增手动「更换密钥」按钮与 `python run_core.py rotate-key`。
+- **外部未鉴权上游闭拒保护（`ingress/proxy_listener.py`）**：切换至外部引擎且外部服务本身未做鉴权时，公网代理拒绝任意 `Authorization` 头穿透，强制要求合法网关凭据。
+- **本地控制面多用户隔离（零首页明文会话令牌）**：未鉴权 `GET /` 不再向 HTML 注入本机会话令牌；桌面快捷方式、托盘与 `python run_core.py open` 改用 30 秒单次引导票据换取 `HttpOnly; SameSite=Strict` 会话 Cookie，直接访问首页时显示本地解锁提示。
+- **快速关停与 CI 稳定性修复**：回环 HTTP 服务 `serve_forever` 轮询间隔收紧至 `50 ms`，显著加快一键断开响应并消除低配 CI 虚拟机超时抖动；修复双槽去重单测非原子快照竞态。
+- **文档清理与事实对齐**：重写 `README.md`、`README.zh-CN.md`、`SECURITY.md` 与 GitHub Release 模板，改为清晰平实的日常说明，去除晦涩术语，如实说明当前聚焦免注册免费直连路线，并修正开机自启、默认命令与安装包体积描述；版本附件统一改为由 GitHub Actions 全绿自动发布。
+
 ## [1.5.6] - 2026-12-22
 
 ### Added（安装脚本、卸载脚本及单文件安装器全链路双语化）

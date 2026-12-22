@@ -540,9 +540,15 @@ class TestPureSilverPurity(unittest.TestCase):
                     eps = line.active_endpoints()
                     urls = [ep["url"] for ep in eps]
                     st = line.status()
-                    # Invariant: NEVER report duplicate URLs or fake active_slot_count > unique urls!
+                    st_slot_urls = [
+                        s["public_url"]
+                        for s in (st.get("slots") or [])
+                        if s.get("running") and s.get("public_url")
+                    ]
+                    # Invariant: NEVER report duplicate URLs or fake active_slot_count > unique urls (atomic per snapshot)!
                     self.assertEqual(len(urls), len(set(urls)), f"Duplicate URLs leaked in active_endpoints: {urls}")
-                    self.assertEqual(st.get("active_slot_count"), len(set(urls)), f"Fake active_slot_count: {st}")
+                    self.assertEqual(len(st_slot_urls), len(set(st_slot_urls)), f"Duplicate URLs in status slots: {st}")
+                    self.assertEqual(st.get("active_slot_count"), len(set(st_slot_urls)), f"Fake active_slot_count: {st}")
                     if set(urls) == {"https://dup-same.app.lhr.life", "https://distinct-b.app.lhr.life"}:
                         saw_distinct_pair = True
                         break
@@ -1987,7 +1993,7 @@ class TestPureSilverPurity(unittest.TestCase):
                 self.assertEqual(d_en["ui_lang"]["configured"], "en")
                 self.assertEqual(d_en["ui_lang"]["effective"], "en")
 
-                # GET / injects meta tags & Cache-Control: no-store
+                # GET / injects language meta tags, Cache-Control: no-store, and NEVER embeds session_token!
                 conn.request("GET", "/", headers={"Host": f"127.0.0.1:{port}"})
                 r_html = conn.getresponse()
                 html_txt = r_html.read().decode("utf-8")
@@ -1997,6 +2003,9 @@ class TestPureSilverPurity(unittest.TestCase):
                 self.assertIn('<meta name="core-ui-lang-mode" content="manual" />', html_txt)
                 self.assertIn('<meta name="core-default-lang" content="', html_txt)
                 self.assertNotIn("__CORE_UI_LANG__", html_txt)
+                self.assertNotIn("__CORE_SESSION_TOKEN__", html_txt)
+                self.assertNotIn(rt.session_token, html_txt)
+                self.assertEqual(scan_text_for_secrets(html_txt), [])
 
                 # GET /ui/app.js also sends Cache-Control: no-store
                 conn.request("GET", "/ui/app.js", headers={"Host": f"127.0.0.1:{port}"})
@@ -3860,6 +3869,7 @@ class TestPureSilverPurity(unittest.TestCase):
             proxy = IsolatedProxyListener(
                 profile=LineTrustProfile("cloudflared", "provider_edge", require_scoped_token=False),
                 bus=bus,
+                upstream_bearer_getter=lambda: "test_tok_12345",
             )
             proxy.upstream_timeout_s = 5.0
             pport = proxy.start()
@@ -4338,6 +4348,7 @@ class TestPureSilverPurity(unittest.TestCase):
         from station.builtin_win_control import (
             BuiltinFileTransferManager,
             _default_work_dir,
+            _expand_deepest_existing_long_path,
             execute_builtin_tool,
         )
 
@@ -4367,8 +4378,8 @@ class TestPureSilverPurity(unittest.TestCase):
                     sh_pwd = execute_builtin_tool("Shell", {"command": "(Get-Location).Path", "timeout_s": 10})
                     self.assertTrue(sh_pwd["ok"], sh_pwd)
                     self.assertEqual(
-                        os.path.normcase(os.path.abspath(sh_pwd["stdout"].strip())),
-                        os.path.normcase(os.path.abspath(str(td_p))),
+                        os.path.normcase(_expand_deepest_existing_long_path(os.path.abspath(sh_pwd["stdout"].strip()))),
+                        os.path.normcase(_expand_deepest_existing_long_path(os.path.abspath(str(td_p)))),
                     )
 
             # 3) Write-only protection (installed app/ + uninstaller) vs read-allowed separation
@@ -4428,6 +4439,36 @@ class TestPureSilverPurity(unittest.TestCase):
                 r_short_app = execute_builtin_tool("FileWrite", {"path": new_app_short, "content": "x"}, file_manager=fm)
                 self.assertFalse(r_short_app["ok"], f"8.3 short path bypassed write_protected_dirs: {new_app_short}")
                 self.assertEqual(r_short_app["error"], "installed_app_write_protected")
+
+                # 4b) Reverse 8.3 symmetry (Windows runners with >8-char usernames like RUNNER~1):
+                # When protected_dirs / write_protected_dirs are initialized with 8.3 short paths,
+                # long-path requests MUST still be blocked symmetrically!
+                secret_in_state = state_dir / "local_secrets.json"
+                secret_in_state.write_text('{"secret":"top"}\n', encoding="utf-8")
+                fm_short_init = BuiltinFileTransferManager(
+                    staging_dir=td_p / "stg_short_init",
+                    protected_dirs=[short_state],
+                    write_protected_dirs=[short_app],
+                    write_protected_files=[os.path.join(os.path.dirname(short_app), "uninstall.ps1")],
+                )
+                r_rev_rd = execute_builtin_tool("FileRead", {"path": str(secret_in_state)}, file_manager=fm_short_init)
+                self.assertFalse(r_rev_rd["ok"], f"Long path bypassed short-init protected_dirs: {r_rev_rd}")
+                self.assertEqual(r_rev_rd["error"], "protected_core_directory_forbidden")
+                r_rev_dl = execute_builtin_tool(
+                    "FileTransfer", {"op": "download_chunk", "path": str(secret_in_state)}, file_manager=fm_short_init
+                )
+                self.assertFalse(r_rev_dl["ok"], f"FileTransfer bypassed short-init protected_dirs: {r_rev_dl}")
+                self.assertEqual(r_rev_dl["error"], "protected_core_directory_forbidden")
+                r_rev_wr = execute_builtin_tool(
+                    "FileWrite", {"path": str(app_dir / "hijack_long.py"), "content": "x"}, file_manager=fm_short_init
+                )
+                self.assertFalse(r_rev_wr["ok"], f"Long path bypassed short-init write_protected_dirs: {r_rev_wr}")
+                self.assertEqual(r_rev_wr["error"], "installed_app_write_protected")
+                r_rev_uninst = execute_builtin_tool(
+                    "FileWrite", {"path": str(uninst_f), "content": "x"}, file_manager=fm_short_init
+                )
+                self.assertFalse(r_rev_uninst["ok"], f"Long path bypassed short-init write_protected_files: {r_rev_uninst}")
+                self.assertEqual(r_rev_uninst["error"], "installed_app_write_protected")
 
     def test_v142_chunk_retry_idempotency_session_heal_and_non_pii_prompt(self) -> None:
         import hashlib
@@ -5582,7 +5623,7 @@ class TestPureSilverPurity(unittest.TestCase):
                 cb1.close()
                 self.assertEqual(rb1.status, 401)
                 self.assertEqual(up_hits, [])
-                # External mode mismatch -> falls back to upstream boot_auth -> 200 for ext_good_tok, 401 for bad
+                # External mode mismatch -> checks upstream enforces auth ("" -> 401), then falls back to boot_auth
                 ext_flag["external"] = True
                 cb2 = http.client.HTTPConnection("127.0.0.1", b_port, timeout=5)
                 cb2.request("POST", "/mcp", body=b"", headers={"Authorization": "Bearer ext_good_tok", "X-Core-Bootstrap": "client_sdk"})
@@ -5590,14 +5631,14 @@ class TestPureSilverPurity(unittest.TestCase):
                 rb2.read()
                 cb2.close()
                 self.assertEqual(rb2.status, 200)
-                self.assertEqual(up_hits, ["Bearer ext_good_tok"])
+                self.assertEqual(up_hits, ["", "Bearer ext_good_tok"])
                 cb3 = http.client.HTTPConnection("127.0.0.1", b_port, timeout=5)
                 cb3.request("POST", "/mcp", body=b"", headers={"Authorization": "Bearer ext_bad_tok", "X-Core-Bootstrap": "client_sdk"})
                 rb3 = cb3.getresponse()
                 rb3.read()
                 cb3.close()
                 self.assertEqual(rb3.status, 401)
-                self.assertEqual(up_hits, ["Bearer ext_good_tok", "Bearer ext_bad_tok"])
+                self.assertEqual(up_hits, ["", "Bearer ext_good_tok", "Bearer ext_bad_tok"])
             finally:
                 p_boot.stop()
         finally:
@@ -6113,6 +6154,236 @@ class TestPureSilverPurity(unittest.TestCase):
                     self.assertNotIn("Length", out_obj["ui"])
                     if must_preserve:
                         self.assertEqual(out_obj["cloudflared"], {"mode": "quick"})
+
+    def test_v157_audit_log_key_rotation_external_fail_closed_and_panel_tickets(self) -> None:
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from core.config_redact import scan_text_for_secrets
+        from core.decision_kernel import EpochVector
+        from handshake.bus import HandshakeBus
+        from ingress.proxy_listener import IsolatedProxyListener, LineTrustProfile
+        from server import ControlPlaneServer, CoreRuntime
+        from station.gemini_pc_adapter import get_client_sdk_bytes_and_sha256
+
+        # 1) Full tools/call & /files/* audit logging decoupled from desktop popup cooldown + key auto/manual rotation + panel tickets
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            rt = CoreRuntime(state_dir=td, control_port=0, upstream_url="http://127.0.0.1:19947")
+            rt.register_station_auto()
+            key_v1 = rt.reveal_builtin_key()["key"]
+            cp = ControlPlaneServer(rt, bind_port=0)
+            cport = cp.start()
+            cf_proxy = rt.lines["cloudflared"].proxy
+            pport = cf_proxy.start()
+            auth_cp = {"Host": f"127.0.0.1:{cport}", "X-Core-Token": rt.session_token, "Content-Type": "application/json"}
+            try:
+                # 1a) Unauthenticated GET / NEVER embeds session_token; single-use ticket + HttpOnly cookie work
+                c_cp = http.client.HTTPConnection("127.0.0.1", cport, timeout=5)
+                c_cp.request("GET", "/", headers={"Host": f"127.0.0.1:{cport}"})
+                r_root = c_cp.getresponse()
+                root_html = r_root.read().decode("utf-8")
+                self.assertEqual(r_root.status, 200)
+                self.assertNotIn(rt.session_token, root_html)
+                self.assertEqual(scan_text_for_secrets(root_html), [])
+
+                # Bare claim without ticket/cookie -> 401
+                c_cp.request("POST", "/api/panel/claim-ticket", body=b"{}", headers={"Host": f"127.0.0.1:{cport}", "Content-Type": "application/json"})
+                r_unauth_claim = c_cp.getresponse()
+                r_unauth_claim.read()
+                self.assertEqual(r_unauth_claim.status, 401)
+
+                # Mint single-use ticket -> first claim succeeds & sets HttpOnly SameSite=Strict cookie; replay fails 401
+                c_cp.request("POST", "/api/panel/bootstrap-ticket", body=b"{}", headers=auth_cp)
+                r_tkt = c_cp.getresponse()
+                d_tkt = json.loads(r_tkt.read().decode("utf-8"))
+                self.assertEqual(r_tkt.status, 200)
+                tkt = d_tkt["ticket"]
+
+                c_cp.request("POST", "/api/panel/claim-ticket", body=json.dumps({"ticket": tkt}).encode(), headers={"Host": f"127.0.0.1:{cport}", "Content-Type": "application/json"})
+                r_cl1 = c_cp.getresponse()
+                set_ck = r_cl1.getheader("Set-Cookie") or ""
+                d_cl1 = json.loads(r_cl1.read().decode("utf-8"))
+                self.assertEqual(r_cl1.status, 200)
+                self.assertEqual(d_cl1["session_token"], rt.session_token)
+                self.assertIn("HttpOnly", set_ck)
+                self.assertIn("SameSite=Strict", set_ck)
+                cookie_pair = set_ck.split(";", 1)[0]
+
+                # Second replay of same single-use ticket -> 401!
+                c_cp.request("POST", "/api/panel/claim-ticket", body=json.dumps({"ticket": tkt}).encode(), headers={"Host": f"127.0.0.1:{cport}", "Content-Type": "application/json"})
+                r_cl2 = c_cp.getresponse()
+                r_cl2.read()
+                self.assertEqual(r_cl2.status, 401)
+
+                # Reload claim with ONLY the HttpOnly cookie -> 200!
+                c_cp.request("POST", "/api/panel/claim-ticket", body=b"{}", headers={"Host": f"127.0.0.1:{cport}", "Content-Type": "application/json", "Cookie": cookie_pair})
+                r_ck = c_cp.getresponse()
+                d_ck = json.loads(r_ck.read().decode("utf-8"))
+                self.assertEqual(r_ck.status, 200)
+                self.assertEqual(d_ck["session_token"], rt.session_token)
+
+                # Public proxy hard-blocks /api/panel/* with 403!
+                c_pub_chk = http.client.HTTPConnection("127.0.0.1", pport, timeout=5)
+                for p_adm in ("/api/panel/bootstrap-ticket", "/api/panel/claim-ticket", "/api/station/rotate-builtin-key"):
+                    c_pub_chk.request("POST", p_adm, body=b"{}")
+                    r_pa = c_pub_chk.getresponse()
+                    r_pa.read()
+                    self.assertEqual(r_pa.status, 403, f"Expected 403 on public {p_adm}, got {r_pa.status}")
+                c_pub_chk.close()
+
+                # 1b) Full tools/call audit logging while entry_seq stays 1 inside cooldown (no popup spam!)
+                def _pub_mcp(tok: str, body_obj: dict) -> int:
+                    cc = http.client.HTTPConnection("127.0.0.1", pport, timeout=10)
+                    cc.request(
+                        "POST",
+                        "/mcp",
+                        body=json.dumps(body_obj).encode("utf-8"),
+                        headers={
+                            "Content-Type": "application/json",
+                            "Authorization": f"Bearer {tok}",
+                            "X-Core-Agent-Identity": "Gemini-Audit-Test",
+                        },
+                    )
+                    rr = cc.getresponse()
+                    rr.read()
+                    cc.close()
+                    return rr.status
+
+                self.assertEqual(_pub_mcp(key_v1, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}), 200)
+                target_file = td_p / "audit_sample.txt"
+                self.assertEqual(
+                    _pub_mcp(
+                        key_v1,
+                        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "FileWrite", "arguments": {"path": str(target_file), "content": "hello"}}},
+                    ),
+                    200,
+                )
+                self.assertEqual(
+                    _pub_mcp(
+                        key_v1,
+                        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "FileRead", "arguments": {"path": str(target_file)}}},
+                    ),
+                    200,
+                )
+                # Popup sequence stays 1 (no spam!), while audit log captures ALL 3 actions with summaries!
+                self.assertEqual(rt.agent_presence_snapshot()["entry_seq"], 1)
+                log_now = rt.get_agent_access_log()
+                self.assertEqual(log_now["count"], 3)
+                tools_logged = [e["tool_name"] for e in log_now["entries"]]
+                self.assertEqual(tools_logged, ["FileRead", "FileWrite", ""])
+                self.assertIn("audit_sample.txt", log_now["entries"][0]["action_summary"])
+                self.assertIn("audit_sample.txt", log_now["entries"][1]["action_summary"])
+                self.assertEqual(log_now["entries"][0]["event_type"], "tool_call")
+                self.assertEqual(log_now["entries"][2]["event_type"], "entry")
+
+                # 1c) Default Auto Mode: disconnect-all rotates built-in key automatically!
+                self.assertTrue(rt.tuning.get("station.auto_rotate_key_on_disconnect"))
+                c_cp.request("POST", "/api/ingress/disconnect-all", body=b"{}", headers=auth_cp)
+                r_dc1 = c_cp.getresponse()
+                d_dc1 = json.loads(r_dc1.read().decode("utf-8"))
+                self.assertEqual(r_dc1.status, 200)
+                self.assertTrue(d_dc1["builtin_key_rotated"])
+                key_v2 = rt.reveal_builtin_key()["key"]
+                self.assertNotEqual(key_v2, key_v1)
+                # Restart proxy to verify old key_v1 is 401 and new key_v2 is 200!
+                pport = cf_proxy.start()
+                self.assertEqual(_pub_mcp(key_v1, {"jsonrpc": "2.0", "id": 4, "method": "initialize", "params": {}}), 401)
+                self.assertEqual(_pub_mcp(key_v2, {"jsonrpc": "2.0", "id": 5, "method": "initialize", "params": {}}), 200)
+
+                # 1d) Manual Mode: station.auto_rotate_key_on_disconnect = False preserves key across disconnect;
+                # manual POST /api/station/rotate-builtin-key rotates immediately!
+                rt.tuning.update({"station.auto_rotate_key_on_disconnect": False})
+                c_cp.request("POST", "/api/ingress/disconnect-all", body=b"{}", headers=auth_cp)
+                r_dc2 = c_cp.getresponse()
+                d_dc2 = json.loads(r_dc2.read().decode("utf-8"))
+                self.assertEqual(r_dc2.status, 200)
+                self.assertFalse(d_dc2["builtin_key_rotated"])
+                self.assertEqual(rt.reveal_builtin_key()["key"], key_v2)
+
+                c_cp.request("POST", "/api/station/rotate-builtin-key", body=b"{}", headers=auth_cp)
+                r_rot = c_cp.getresponse()
+                d_rot = json.loads(r_rot.read().decode("utf-8"))
+                self.assertEqual(r_rot.status, 200)
+                self.assertTrue(d_rot["rotated"])
+                key_v3 = d_rot["key"]
+                self.assertNotEqual(key_v3, key_v2)
+                pport = cf_proxy.start()
+                self.assertEqual(_pub_mcp(key_v2, {"jsonrpc": "2.0", "id": 6, "method": "initialize", "params": {}}), 401)
+                self.assertEqual(_pub_mcp(key_v3, {"jsonrpc": "2.0", "id": 7, "method": "initialize", "params": {}}), 200)
+                c_cp.close()
+            finally:
+                cp.stop()
+                rt.stop_all()
+
+        # 2) External unauthenticated upstream MUST fail-closed against arbitrary Bearer x (both /mcp and X-Core-Bootstrap)
+        class _OpenExternalH(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, fmt, *a): return
+            def do_GET(self) -> None:
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def do_POST(self) -> None:
+                cl = int(self.headers.get("Content-Length") or "0")
+                if cl > 0:
+                    self.rfile.read(cl)
+                body = b'{"jsonrpc":"2.0","id":1,"result":{"open":true}}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        open_srv = ThreadingHTTPServer(("127.0.0.1", 0), _OpenExternalH)
+        threading.Thread(target=open_srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        try:
+            bus_o = HandshakeBus(epochs=EpochVector())
+            bus_o.register_entity(
+                entity_id="gemini-agent-pc",
+                kind="station",
+                display_name="OpenExt",
+                upstream_url=f"http://127.0.0.1:{int(open_srv.server_address[1])}",
+                routes=["/mcp"],
+            )
+            gpc_tok, _ = bus_o.issue_token(sub="test-agent", aud="gemini-agent-pc", scopes=["mcp"])
+            p_open = IsolatedProxyListener(
+                profile=LineTrustProfile("cloudflared", "provider_edge", require_scoped_token=False),
+                bus=bus_o,
+                upstream_bearer_getter=lambda: "",
+                client_sdk_getter=get_client_sdk_bytes_and_sha256,
+                allow_upstream_bootstrap_fallback_getter=lambda: True,
+            )
+            op_port = p_open.start()
+            try:
+                co = http.client.HTTPConnection("127.0.0.1", op_port, timeout=5)
+                # Arbitrary Bearer x MUST be rejected 401!
+                co.request("POST", "/mcp", body=b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}', headers={"Authorization": "Bearer x", "Content-Type": "application/json"})
+                ro1 = co.getresponse()
+                d_o1 = json.loads(ro1.read().decode("utf-8"))
+                self.assertEqual(ro1.status, 401)
+                self.assertEqual(d_o1["error"], "external_upstream_unauthenticated_requires_gateway_token")
+
+                # Bootstrap fetch with Bearer x MUST ALSO be rejected 401!
+                co.request("POST", "/mcp", body=b"", headers={"Authorization": "Bearer x", "X-Core-Bootstrap": "client_sdk"})
+                ro2 = co.getresponse()
+                ro2.read()
+                self.assertEqual(ro2.status, 401)
+
+                # Valid gateway-issued gpc_* token STILL succeeds 200!
+                co.request("POST", "/mcp", body=b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}', headers={"Authorization": f"Bearer {gpc_tok}", "Content-Type": "application/json"})
+                ro3 = co.getresponse()
+                ro3.read()
+                self.assertEqual(ro3.status, 200)
+                co.close()
+            finally:
+                p_open.stop()
+        finally:
+            open_srv.shutdown()
+            open_srv.server_close()
 
 
 if __name__ == "__main__":

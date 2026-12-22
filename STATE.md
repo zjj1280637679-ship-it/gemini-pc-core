@@ -1,6 +1,6 @@
 # Gemini PC Core · L0 当前态（STATE）
 
-> **更新时间**：`2026-12-22` · **版本**：`v1.5.6` · **实现槽状态**：`Public OSS Release Baseline (双坐标系 × 反早停 × F9 共存 × F10 反事实 × F11 载体/运动分离 × F12 M01–M23 闭世界 × M21 热调 / M22 ApiHub / M23 独立 SDK + 全层 Fail-Closed rhk_* HMAC + 弹窗审计主权 + S5 原子下载验活 + 双阶段邀请函⇄技能文档解耦 + 全链路双语安装/卸载)`  
+> **更新时间**：`2026-12-22` · **版本**：`v1.5.7` · **当前状态**：`Public OSS Release (零第三方依赖 · 仅本机待命启动 · 断连自动换钥与手动挡 · 全量操作审计日志 · 单次票据本地控制台隔离 · Win32 8.3 双边对称保护 · 外部未鉴权上游闭拒)`  
 > **核心契约与方法论**：[README.md](./README.md) · [README.zh-CN.md](./README.zh-CN.md) · [docs/METHODOLOGY.md](./docs/METHODOLOGY.md) · [SECURITY.md](./SECURITY.md)  
 > **控制面**：`http://127.0.0.1:18095/`（严格回环六重防 DNS Rebinding · 中英双语切换 · 零第三方 `pip` 依赖）
 
@@ -16,7 +16,7 @@
   - 桌面快捷方式：通过 `[Environment]::GetFolderPath('Desktop')` 写入 7 帧 HiDPI `.ico` 快捷方式，零黑框独立启动。
   - 零密钥分发产物：`build_installer.ps1` 白名单编译生成 `dist/GeminiPCCore_Setup.exe`、`dist/GeminiPCCore_Installer.zip`、`dist/Install_GeminiPCCore.ps1`（含原生 C# `GeminiPCCore_Tray.exe`，硬门禁 `FORBIDDEN_COUNT = 0`）。
 - **V5 反早停三阶验证真值（拒绝低阶假绿，详见 [verification_report.json](./library/verification_report.json)）**：
-  - **Tier 1 · 沙盒双向等价（`sandbox_bidir_v5 = T`）**：`python -m verify` 全量通过（双坐标系与 `C0` 闭世界 `M01–M23` 注册表 / `PS01–PS06` 伪代码治理 / `CLIENT_SDK_VERSION == VERSION` 审计 `0` 故障 + `17/17` 正向 4 阶段串行 + `5/5` 多轮解耦并发竞态 + `0` 双向偏差 + `0` 反向传播故障）+ 全量自动化单测（含 `CF-1`–`CF-7`、全层 Fail-Closed `rhk_*` HMAC、截断 PE/安装验活、双阶段邀请函⇄技能文档解耦与全链路双语安装/卸载）+ `node --check ui/app.js` 退出 `0` + 双坐标系图书馆 AST、公开链接与路径泄漏 `0` 异常。
+  - **Tier 1 · 沙盒双向等价（`sandbox_bidir_v5 = T`）**：`python -m verify` 全量通过（双坐标系与 `C0` 闭世界 `M01–M23` 注册表 / `PS01–PS06` 伪代码治理 / `CLIENT_SDK_VERSION == VERSION` 审计 `0` 故障 + `17/17` 正向 4 阶段串行 + `5/5` 多轮解耦并发竞态 + `0` 双向偏差 + `0` 反向传播故障）+ 全量自动化单测（含 Win32 8.3 双边对称保护、全量工具审计日志、断连自动/手动换钥、外部未鉴权上游闭拒、本地单次票据会话与双语安装/卸载）+ `node --check ui/app.js` 退出 `0` + 图书馆 AST、公开链接与路径泄漏 `0` 异常。
   - **Tier 2 · 真公网稳态驻留（`live_public_tier2_v5 = SUSP` · 离线 CI）**：按 F8 分层契约解耦，离线 CI 绝不擅自开公网隧道；需真公网实测时请显式运行 `python -m verify --include-live --dwell-samples 3`（单次实测快照保存在 [verification_report.json](./library/verification_report.json)）。
   - **Tier 3 · 裸机无 Python 实机抽检（`terminal_expectation_v5 = SUSP`）**：`S5` 需要未预装 Python 的干净 Windows 实体机完成一次完整冷安装抽检；在实机完成前，账本诚实保持 `SUSP` 并输出 `early_stop_gaps`，严禁早停假绿。
 

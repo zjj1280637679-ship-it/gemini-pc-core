@@ -23,13 +23,13 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 class TestTuningAndApiHub(unittest.TestCase):
     def test_m21_schema_30_params_validation_invariants_atomic_rollback_and_hot_reload(self) -> None:
-        self.assertEqual(len(TUNING_SCHEMA), 33)
+        self.assertEqual(len(TUNING_SCHEMA), 34)
         groups: dict[str, int] = {}
         for spec in TUNING_SCHEMA:
             groups[spec.group] = groups.get(spec.group, 0) + 1
         self.assertEqual(
             groups,
-            {"readiness": 6, "connect": 1, "ssh_backup": 8, "proxy": 3, "station": 5, "client": 7, "ui": 3},
+            {"readiness": 6, "connect": 1, "ssh_backup": 8, "proxy": 3, "station": 6, "client": 7, "ui": 3},
         )
 
         with tempfile.TemporaryDirectory() as td:
@@ -38,7 +38,7 @@ class TestTuningAndApiHub(unittest.TestCase):
             self.assertTrue(snap0["ok"])
             self.assertEqual(snap0["revision"], 1)
             self.assertEqual(snap0["overrides"], {})
-            self.assertEqual(len(snap0["schema"]), 33)
+            self.assertEqual(len(snap0["schema"]), 34)
             self.assertEqual(snap0["values"]["proxy.upstream_timeout_s"], 90.0)
 
             # Reject unknown keys, bool-as-int/float, int-as-bool, NaN, Inf, out-of-range, control chars, secrets
@@ -230,7 +230,7 @@ class TestTuningAndApiHub(unittest.TestCase):
                 r_get = c.getresponse()
                 d_get = json.loads(r_get.read().decode("utf-8"))
                 self.assertEqual(r_get.status, 200)
-                self.assertEqual(len(d_get["schema"]), 33)
+                self.assertEqual(len(d_get["schema"]), 34)
 
                 c.request("GET", "/api/topology", headers=auth_h)
                 r_topo = c.getresponse()
@@ -351,7 +351,7 @@ class TestTuningAndApiHub(unittest.TestCase):
             )
             self.assertEqual(p_get0.returncode, 0, p_get0.stderr)
             d_get0 = json.loads(p_get0.stdout)
-            self.assertEqual(len(d_get0["schema"]), 33)
+            self.assertEqual(len(d_get0["schema"]), 34)
 
             p_set0 = subprocess.run(
                 [

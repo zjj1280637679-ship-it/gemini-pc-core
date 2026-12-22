@@ -51,6 +51,8 @@ SUBCOMMANDS = frozenset(
         "tuning",
         "topology",
         "agent-log",
+        "rotate-key",
+        "open",
     }
 )
 
@@ -510,7 +512,8 @@ def _cmd_serve(args: argparse.Namespace) -> int:
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{bound_port}/health", timeout=3) as r:
                 if r.status == 200:
-                    webbrowser.open(f"http://127.0.0.1:{bound_port}/")
+                    tkt = srv._mint_panel_ticket()
+                    webbrowser.open(f"http://127.0.0.1:{bound_port}/#ticket={tkt}")
         except Exception:
             pass
 
@@ -907,7 +910,7 @@ def _read_offline_agent_log_entries(log_path: Path) -> list[dict[str, Any]]:
         key=lambda e: (float(e.get("timestamp") or 0.0), int(e.get("entry_seq") or 0)),
         reverse=True,
     )
-    return entries[:200]
+    return entries[:300]
 
 
 def _print_agent_log_human(data: dict[str, Any], *, mode: str, cleared: bool) -> None:
@@ -931,8 +934,51 @@ def _print_agent_log_human(data: dict[str, Any], *, mode: str, cleared: bool) ->
         rpc = str(e.get("rpc_method") or "").strip()
         tool = str(e.get("tool_name") or "").strip()
         path = str(e.get("path") or "").strip()
+        summary = str(e.get("action_summary") or "").strip()
         action = f"{rpc}:{tool}" if (rpc and tool) else (rpc or path or "-")
+        if summary:
+            action = f"{action} -> {summary}"
         print(f"  #{seq:<4} [{ts}] {ident} ({tag}) | plane={plane} | {action}")
+
+
+def _cmd_rotate_key(args: argparse.Namespace) -> int:
+    found = _require_daemon(args)
+    if found is None:
+        return 1
+    port, _, token = found
+    status_code, data = _api_request(port, token, "POST", "/api/station/rotate-builtin-key", {})
+    safe = redact_object(data)
+    if args.json:
+        _print_json(safe)
+        return 0 if status_code == 200 else 1
+    if status_code != 200:
+        print(f"Error (HTTP {status_code}): {safe.get('error', safe)}", file=sys.stderr)
+        return 1
+    print("Built-in local access key rotated. Previous invitations are now invalid.")
+    return 0
+
+
+def _cmd_open(args: argparse.Namespace) -> int:
+    found = _require_daemon(args)
+    if found is None:
+        return 1
+    port, _, token = found
+    status_code, data = _api_request(port, token, "POST", "/api/panel/bootstrap-ticket", {})
+    if status_code != 200 or not data.get("ticket"):
+        err = redact_object(data)
+        if args.json:
+            _print_json(err)
+        else:
+            print(f"Error (HTTP {status_code}): {err.get('error', err)}", file=sys.stderr)
+        return 1
+    tkt = str(data["ticket"])
+    url = f"http://127.0.0.1:{port}/#ticket={tkt}"
+    webbrowser.open(url)
+    if args.json:
+        _print_json({"ok": True, "control_url": f"http://127.0.0.1:{port}/", "opened": True})
+    else:
+        print(f"Opened local control panel at http://127.0.0.1:{port}/ (single-use ticket issued).")
+    return 0
 
 
 def _cmd_agent_log(args: argparse.Namespace) -> int:
@@ -1082,6 +1128,16 @@ def _build_parser() -> argparse.ArgumentParser:
     p_alog.add_argument("--clear", action="store_true", help="Clear all persisted remote Agent access log entries")
     _add_client_common_args(p_alog)
     p_alog.set_defaults(func=_cmd_agent_log)
+
+    # 11. rotate-key
+    p_rot = sub.add_parser("rotate-key", help="Rotate the built-in local access key immediately (POST /api/station/rotate-builtin-key)")
+    _add_client_common_args(p_rot)
+    p_rot.set_defaults(func=_cmd_rotate_key)
+
+    # 12. open
+    p_open = sub.add_parser("open", help="Open the local Web UI with a single-use authentication ticket")
+    _add_client_common_args(p_open)
+    p_open.set_defaults(func=_cmd_open)
 
     return parser
 

@@ -800,8 +800,8 @@ def _expand_deepest_existing_long_path(norm_str: str) -> str:
 
 def _is_under_dir(candidate: Path, forbidden_dir: Path) -> bool:
     try:
-        c_norm = os.path.normcase(os.path.abspath(str(candidate)))
-        f_norm = os.path.normcase(os.path.abspath(str(forbidden_dir))).rstrip("\\/")
+        c_norm = os.path.normcase(_expand_deepest_existing_long_path(os.path.abspath(str(candidate))))
+        f_norm = os.path.normcase(_expand_deepest_existing_long_path(os.path.abspath(str(forbidden_dir)))).rstrip("\\/")
         return c_norm == f_norm or c_norm.startswith(f_norm + os.sep)
     except Exception:
         return True
@@ -818,9 +818,9 @@ def _check_write_protection(
         if _is_under_dir(target, wpdir):
             raise PermissionError("installed_app_write_protected")
     if write_protected_files:
-        t_norm = os.path.normcase(os.path.abspath(str(target)))
+        t_norm = os.path.normcase(_expand_deepest_existing_long_path(os.path.abspath(str(target))))
         for wpf in write_protected_files:
-            if t_norm == os.path.normcase(os.path.abspath(str(wpf))):
+            if t_norm == os.path.normcase(_expand_deepest_existing_long_path(os.path.abspath(str(wpf)))):
                 raise PermissionError("installed_app_write_protected")
 
 
@@ -1012,11 +1012,18 @@ class BuiltinFileTransferManager:
         write_protected_dirs: list[Path | str] | None = None,
         write_protected_files: list[Path | str] | None = None,
     ) -> None:
-        self.staging_dir = Path(staging_dir) if staging_dir else (Path(tempfile.gettempdir()) / "gpc_builtin_staging")
-        self.protected_dirs: list[Path] = [Path(p) for p in (protected_dirs or [])]
+        raw_staging = Path(staging_dir) if staging_dir else (Path(tempfile.gettempdir()) / "gpc_builtin_staging")
+        self.staging_dir = Path(_expand_deepest_existing_long_path(os.path.abspath(str(raw_staging))))
+        self.protected_dirs: list[Path] = [
+            Path(_expand_deepest_existing_long_path(os.path.abspath(str(p)))) for p in (protected_dirs or [])
+        ]
         self.protected_dirs.append(self.staging_dir)
-        self.write_protected_dirs: list[Path] = [Path(p) for p in (write_protected_dirs or [])]
-        self.write_protected_files: list[Path] = [Path(p) for p in (write_protected_files or [])]
+        self.write_protected_dirs: list[Path] = [
+            Path(_expand_deepest_existing_long_path(os.path.abspath(str(p)))) for p in (write_protected_dirs or [])
+        ]
+        self.write_protected_files: list[Path] = [
+            Path(_expand_deepest_existing_long_path(os.path.abspath(str(p)))) for p in (write_protected_files or [])
+        ]
         self.max_file_bytes: int = MAX_FILE_BYTES
         self.max_chunk_bytes: int = MAX_CHUNK_BYTES
         self.file_read_max_scan_bytes: int = 4 * 1024 * 1024
@@ -1618,7 +1625,18 @@ class BuiltinWindowsMcpServer:
 
     @property
     def access_token(self) -> str:
-        return self._access_token
+        with self._lock:
+            return self._access_token
+
+    def rotate_access_token(self, new_token: str | None = None) -> str:
+        """Atomically rotate the built-in access token and invalidate prior sessions & idempotency entries."""
+        tok = (new_token or "").strip() or ("bpc_" + secrets.token_urlsafe(24))
+        with self._lock:
+            self._access_token = tok
+            self._sessions.clear()
+        with self._idem_lock:
+            self._idem_cache.clear()
+        return tok
 
     @property
     def url(self) -> str:
@@ -1658,7 +1676,12 @@ class BuiltinWindowsMcpServer:
 
         self._httpd = _Reusable(("127.0.0.1", 0), Handler)
         self.port = int(self._httpd.server_address[1])
-        self._thread = threading.Thread(target=self._httpd.serve_forever, name="builtin-win-mcp", daemon=True)
+        self._thread = threading.Thread(
+            target=self._httpd.serve_forever,
+            kwargs={"poll_interval": 0.05},
+            name="builtin-win-mcp",
+            daemon=True,
+        )
         self._thread.start()
         return self.port
 
@@ -1680,7 +1703,7 @@ class BuiltinWindowsMcpServer:
     def _check_bearer_auth(self, handler: BaseHTTPRequestHandler) -> bool:
         auth = (handler.headers.get("Authorization") or "").strip()
         bearer = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
-        if not bearer or not hmac.compare_digest(bearer, self._access_token):
+        if not bearer or not hmac.compare_digest(bearer, self.access_token):
             origin = self._public_origin(handler)
             send_json_framed(
                 handler,

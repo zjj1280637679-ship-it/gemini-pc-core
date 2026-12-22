@@ -101,6 +101,23 @@ if (-not (Test-Healthy)) {
 
 $activePort = Resolve-ActivePort
 $url = "http://127.0.0.1:$activePort/"
+try {
+    $tokFile = Join-Path $dataDir 'state\cli_session.token'
+    if (Test-Path -LiteralPath $tokFile) {
+        $rawTok = (Get-Content -LiteralPath $tokFile -Raw -Encoding UTF8).Trim()
+        $tok = $rawTok
+        try {
+            $parsedTok = $rawTok | ConvertFrom-Json
+            if ($parsedTok -and $parsedTok.session_token) { $tok = [string]$parsedTok.session_token }
+        } catch {}
+        if ($tok) {
+            $resp = Invoke-RestMethod -Uri "http://127.0.0.1:$activePort/api/panel/bootstrap-ticket" -Method Post -Headers @{ 'X-Core-Token' = $tok } -Body '{}' -ContentType 'application/json' -TimeoutSec 2 -ErrorAction Stop
+            if ($resp -and $resp.ok -and $resp.ticket) {
+                $url = "http://127.0.0.1:$activePort/#ticket=$($resp.ticket)"
+            }
+        }
+    }
+} catch {}
 
 $browsers = @(
     "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",

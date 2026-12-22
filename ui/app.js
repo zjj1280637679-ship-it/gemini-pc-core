@@ -2,7 +2,7 @@
 
 (function () {
   const tokenMeta = document.querySelector('meta[name="core-session"]');
-  const SESSION_TOKEN = tokenMeta ? tokenMeta.getAttribute("content") || "" : "";
+  let SESSION_TOKEN = tokenMeta ? tokenMeta.getAttribute("content") || "" : "";
   const defaultLangMeta = document.querySelector('meta[name="core-default-lang"]');
   const uiLangMeta = document.querySelector('meta[name="core-ui-lang"]');
   const uiLangModeMeta = document.querySelector('meta[name="core-ui-lang-mode"]');
@@ -75,11 +75,19 @@
       agentLogBtn: "📋 接入记录",
       agentLogRefresh: "刷新",
       agentLogClear: "清空记录",
-      agentLogEmpty: "暂无云端 Agent 接入记录。当外部 Agent 首次通过公网通道进入时，其自报家门身份与接入时间会自动记录于此。",
+      agentLogEmpty: "暂无云端代理操作记录。连接后，每次接入、工具调用与文件传输都会在此留下脱敏摘要。",
       thAlogTime: "时间",
-      thAlogIdentity: "自报家门（Agent 身份 / 关联账号）",
+      thAlogIdentity: "代理身份",
       thAlogPlane: "入口通道",
-      thAlogAction: "动作 / 路径",
+      thAlogAction: "操作与摘要",
+      rotateKeyBtn: "更换密钥",
+      unlockTitle: "需要本机会话授权",
+      unlockDesc: "为保护多用户本机安全，请通过桌面图标、系统托盘或 python run_core.py open 打开；也可粘贴 state/cli_session.token 中的会话码解锁。",
+      unlockPh: "粘贴本地会话码（state/cli_session.token）",
+      unlockBtn: "解锁控制台",
+      evEntry: "接入",
+      evTool: "工具",
+      evFile: "文件",
       selfReportedYes: "已自报",
       selfReportedNo: "未自报",
       unnamedAgent: "匿名 Agent",
@@ -173,11 +181,19 @@
       agentLogBtn: "📋 Access Log",
       agentLogRefresh: "Refresh",
       agentLogClear: "Clear Log",
-      agentLogEmpty: "No remote Agent access entries yet. When an external Agent enters via a public tunnel, its self-reported identity and timestamp will be logged here.",
+      agentLogEmpty: "No remote agent activity yet. Connections, tool calls, and file transfers will be logged here with redacted summaries.",
       thAlogTime: "Time",
-      thAlogIdentity: "Agent Identity (Self-Reported / Account)",
-      thAlogPlane: "Ingress Plane",
-      thAlogAction: "Action / Path",
+      thAlogIdentity: "Agent Identity",
+      thAlogPlane: "Channel",
+      thAlogAction: "Action & Summary",
+      rotateKeyBtn: "Rotate Key",
+      unlockTitle: "Local Session Authorization Required",
+      unlockDesc: "For multi-user local protection, open this panel via the Desktop icon, Tray, or `python run_core.py open`, or paste your session code from state/cli_session.token.",
+      unlockPh: "Paste local session code (state/cli_session.token)",
+      unlockBtn: "Unlock Console",
+      evEntry: "Entry",
+      evTool: "Tool",
+      evFile: "File",
       selfReportedYes: "Self-Reported",
       selfReportedNo: "Unnamed",
       unnamedAgent: "Unnamed Agent",
@@ -251,6 +267,11 @@
   const elFooter = document.getElementById("footer-status");
   const elBtnTogglePreview = document.getElementById("btn-toggle-preview");
   const elBtnFillBuiltin = document.getElementById("btn-fill-builtin");
+  const elBtnRotateBuiltin = document.getElementById("btn-rotate-builtin-key");
+  const elUnlockCard = document.getElementById("panel-unlock-card");
+  const elUnlockInput = document.getElementById("panel-unlock-input");
+  const elBtnUnlock = document.getElementById("btn-panel-unlock");
+  const elUnlockErr = document.getElementById("panel-unlock-err");
   const elKeyHint = document.getElementById("key-hint");
   const elSelEngineMode = document.getElementById("sel-engine-mode");
   const elStepCard1 = document.getElementById("step-card-1");
@@ -460,6 +481,13 @@
     if (elBtnToggleAgentLog) updateAgentLogFooterBtn();
     if (elBtnAgentLogRefresh) elBtnAgentLogRefresh.textContent = t("agentLogRefresh");
     if (elBtnAgentLogClear) elBtnAgentLogClear.textContent = t("agentLogClear");
+    if (elBtnRotateBuiltin) elBtnRotateBuiltin.textContent = t("rotateKeyBtn");
+    const elUnlockTitle = document.getElementById("t-unlock-title");
+    if (elUnlockTitle) elUnlockTitle.textContent = t("unlockTitle");
+    const elUnlockDesc = document.getElementById("t-unlock-desc");
+    if (elUnlockDesc) elUnlockDesc.textContent = t("unlockDesc");
+    if (elUnlockInput) elUnlockInput.placeholder = t("unlockPh");
+    if (elBtnUnlock) elBtnUnlock.textContent = t("unlockBtn");
     if (elBtnTuningApply) elBtnTuningApply.textContent = t("tuningApply");
     if (elBtnTuningReload) elBtnTuningReload.textContent = t("tuningReload");
     if (elBtnTuningReset) elBtnTuningReset.textContent = t("tuningReset");
@@ -1498,6 +1526,78 @@
     return false;
   }
 
+  async function rotateBuiltinKeyManual() {
+    const res = await api("/api/station/rotate-builtin-key", "POST", {});
+    if (res && res.ok && res.key) {
+      elKeyInput.value = res.key;
+      lastSyncedUpstreamBearer = res.key;
+      step3Copied = false;
+      currentEntryCopyCount = 0;
+      renderPrompt();
+      if (latestOverview && latestOverview.station) {
+        updateKeyActionUI(latestOverview.station);
+        renderThreeStepFlow(latestOverview);
+      }
+      if (elCopyToast) {
+        elCopyToast.style.color = "var(--ok)";
+        elCopyToast.textContent = lang === "en"
+          ? "Local access key rotated — previous invitations are now invalid."
+          : "已更换新的本地访问密钥，旧邀请函已失效。";
+      }
+      showNotice("ok", lang === "en"
+        ? "Access key rotated cleanly. Re-copy the invitation if you are connected."
+        : "已更换新的本地访问密钥；如当前处于连接状态，请重新复制最新邀请函。");
+      return true;
+    }
+    showNotice("err", (lang === "en" ? "Key rotation failed: " : "更换密钥失败: ") + ((res && res.error) || "unknown"));
+    return false;
+  }
+
+  async function claimPanelSession(ticket, manualToken) {
+    const hdrs = { "Content-Type": "application/json", "Accept": "application/json" };
+    if (manualToken) hdrs["X-Core-Token"] = manualToken;
+    const resp = await fetch("/api/panel/claim-ticket", {
+      method: "POST",
+      headers: hdrs,
+      credentials: "same-origin",
+      body: JSON.stringify(ticket ? { ticket: ticket } : {}),
+    });
+    let data = {};
+    try { data = await resp.json(); } catch (e) { data = { ok: false }; }
+    if (resp.ok && data && data.ok && data.session_token) {
+      SESSION_TOKEN = String(data.session_token);
+      if (elUnlockCard) elUnlockCard.classList.add("hidden");
+      if (elUnlockErr) elUnlockErr.textContent = "";
+      return true;
+    }
+    return false;
+  }
+
+  async function bootstrapPanelAuth() {
+    if (SESSION_TOKEN) {
+      if (elUnlockCard) elUnlockCard.classList.add("hidden");
+      return true;
+    }
+    let ticket = "";
+    try {
+      const h = String(window.location.hash || "");
+      const m = h.match(/[#&]ticket=([^&]+)/);
+      if (m && m[1]) {
+        ticket = decodeURIComponent(m[1]);
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      }
+    } catch (e) {}
+    try {
+      if (ticket && await claimPanelSession(ticket, "")) return true;
+      if (await claimPanelSession("", "")) return true;
+    } catch (e) {}
+    if (elUnlockCard) elUnlockCard.classList.remove("hidden");
+    setBadge(elBanner, "warn", lang === "en" ? "Auth Required" : "等待本机解锁");
+    return false;
+  }
+
   async function refresh() {
     try {
       const ov = await api("/api/overview", "GET");
@@ -1659,9 +1759,16 @@
     try {
       const res = await api("/api/ingress/disconnect-all", "POST", {});
       if (res.ok) {
+        if (res.builtin_key_rotated) {
+          await fillBuiltinKeySilent();
+        }
         showNotice("info", lang === "en"
-          ? "Disconnected — all public tunnels closed. Back to local-only standby."
-          : "已断开全部公网通道，恢复为仅本机待命（未开放公网）。");
+          ? (res.builtin_key_rotated
+            ? "Disconnected — all public tunnels closed and local access key automatically rotated."
+            : "Disconnected — all public tunnels closed. Back to local-only standby.")
+          : (res.builtin_key_rotated
+            ? "已断开全部公网通道，并已自动更换新的本地访问密钥（旧邀请函已失效）。"
+            : "已断开全部公网通道，恢复为仅本机待命（未开放公网）。"));
       } else {
         showNotice("err", (lang === "en" ? "Disconnect failed: " : "断开失败: ") + res.error);
       }
@@ -1673,6 +1780,21 @@
   }
 
   elBtnFillBuiltin.addEventListener("click", switchToBuiltinAndFill);
+  if (elBtnRotateBuiltin) elBtnRotateBuiltin.addEventListener("click", rotateBuiltinKeyManual);
+  if (elBtnUnlock) {
+    elBtnUnlock.addEventListener("click", async function () {
+      const tok = elUnlockInput ? String(elUnlockInput.value || "").trim() : "";
+      if (!tok) return;
+      const ok = await claimPanelSession("", tok);
+      if (ok) {
+        if (elUnlockInput) elUnlockInput.value = "";
+        lastOverviewSig = "";
+        await refresh();
+      } else if (elUnlockErr) {
+        elUnlockErr.textContent = lang === "en" ? "Invalid session code. Please check state/cli_session.token." : "会话码无效，请核对 state/cli_session.token。";
+      }
+    });
+  }
   elBtnStep1Recover.addEventListener("click", switchToBuiltinAndFill);
   elBtnStepConnect.addEventListener("click", triggerOneClickConnect);
   elBtnStepDisconnect.addEventListener("click", triggerOneClickDisconnect);
@@ -2398,11 +2520,27 @@
 
       const tdAct = document.createElement("td");
       tdAct.className = "mono";
+      const actHead = document.createElement("div");
+      actHead.className = "row";
+      actHead.style.gap = "5px";
+      const evType = String(ent.event_type || "entry");
+      const evLabel = evType === "tool_call" ? t("evTool") : (evType === "file_transfer" ? t("evFile") : t("evEntry"));
+      actHead.appendChild(makePill(evLabel, evType === "tool_call" ? "hi" : ""));
       const actParts = [];
       if (ent.rpc_method) actParts.push(ent.rpc_method);
       if (ent.tool_name) actParts.push("[" + ent.tool_name + "]");
-      if (ent.path) actParts.push(ent.path);
-      tdAct.textContent = actParts.join(" ") || "-";
+      if (!ent.tool_name && ent.path) actParts.push(ent.path);
+      const actSpan = document.createElement("span");
+      actSpan.textContent = actParts.join(" ") || "-";
+      actHead.appendChild(actSpan);
+      tdAct.appendChild(actHead);
+      if (ent.action_summary) {
+        const sumDiv = document.createElement("div");
+        sumDiv.className = "sub mono";
+        sumDiv.style.marginTop = "3px";
+        sumDiv.textContent = String(ent.action_summary);
+        tdAct.appendChild(sumDiv);
+      }
       tr.appendChild(tdAct);
 
       elAgentLogBody.appendChild(tr);
@@ -2495,10 +2633,12 @@
   if (elBtnAgentLogClear) elBtnAgentLogClear.addEventListener("click", clearAgentLog);
 
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) { refresh(); } else if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    if (!document.hidden && SESSION_TOKEN) { refresh(); } else if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   });
 
   applyStaticLang();
   setInterval(function () { if (!document.hidden) renderStep3Countdown(); }, 1000);
-  refresh();
+  bootstrapPanelAuth().then(function (ok) {
+    if (ok) refresh();
+  });
 })();
