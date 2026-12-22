@@ -125,13 +125,13 @@ class ManagedLineSlot:
             self.prober.notify_url_discovered(self.runner.public_url())
         return self.snapshot(extra=res)
 
-    def stop(self) -> dict[str, Any]:
+    def stop(self, *, return_snapshot: bool = True) -> dict[str, Any]:
         self._url_seen_url = None
         self._url_seen_at_mono = 0.0
         self.runner.stop()
         self.prober.notify_stopped("user_stopped")
         self.proxy.stop()
-        return self.snapshot()
+        return self.snapshot() if return_snapshot else {"name": self.name, "running": False}
 
     def probe_now(self) -> dict[str, Any]:
         self.prober.probe_once()
@@ -1139,7 +1139,7 @@ class CoreRuntime:
         for name, slot in self.lines.items():
             was_running = bool(slot.runner.status().get("running"))
             if was_running or slot.prober.hysteresis.snapshot().get("state") != "STOPPED":
-                slot.stop()
+                slot.stop(return_snapshot=False)
                 stopped[name] = "stopped"
         if should_rotate:
             self.rotate_builtin_key()
