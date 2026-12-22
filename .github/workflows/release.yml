@@ -220,25 +220,34 @@ jobs:
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: "Gemini PC Core ${{ github.ref_name }}"
           generate_release_notes: true
           fail_on_unmatched_files: true
           body: |
-            ## Verified Single-File Windows Release
+            ## Download & Quick Start / 下载与快速上手
 
-            Automatically verified and built on `windows-latest` after passing all 5 CI gates:
-            1. Frontend JavaScript syntax check (`node --check ui/app.js`)
-            2. Documentation & module consistency check (`python library/distill_index.py`)
-            3. Serial & concurrent behavior verification (`python verify/dual_coord_bidir_harness.py --race-rounds 3`)
-            4. Full automated unit test suite (`python -m unittest discover -s tests -p "test_*.py"`)
-            5. Clean single-file build, manifest SHA-256 verification, and installer `--verify-only` self-checks
+            > **Recommended for most Windows users / 推荐绝大多数 Windows 用户**：Download **`GeminiPCCore_Setup.exe`** below and double-click to install (no admin/UAC prompt required; automatically installs official embedded Python 3.12 if Python 3.10+ is absent).
 
-            > **Scope Note**: Automated CI verifies local/sandbox behavior and clean zero-secret packaging on `windows-latest`. Live public tunnel dwell and fresh Windows machines without preinstalled Python are verified separately.
+            | File / 文件 | Purpose / 用途 |
+            | :--- | :--- |
+            | **`GeminiPCCore_Setup.exe`** | Single-file Windows installer (recommended · bilingual Chinese/English) / 单文件一键安装包（推荐，自动对齐系统语言） |
+            | `GeminiPCCore_Installer.zip` | Portable ZIP archive with manifest checksums / 绿色压缩包（含清单校验） |
+            | `Install_GeminiPCCore.ps1` | Self-contained PowerShell installer script / 独立 PowerShell 安装脚本 |
+            | `SHA256SUMS.txt` | SHA-256 verification checksums for all release files / 全部安装包哈希校验文件 |
+
+            ### 3-Step Usage / 三步使用
+            1. **Install / 安装** — Run `GeminiPCCore_Setup.exe` (starts quietly on `127.0.0.1` with no boot autostart).
+            2. **Connect / 连接** — Open from Desktop icon or system tray and click **Connect** (**一键连接公网**).
+            3. **Copy / 复制邀请函** — Copy the invitation to your cloud Gemini chat; click **Disconnect** (**断开公网**) when done (auto-rotates your local access key by default).
 
             ### Verify Integrity / 校验文件完整性
             ```powershell
             Get-FileHash GeminiPCCore_Setup.exe -Algorithm SHA256
             ```
             Compare with `SHA256SUMS.txt`, or run `.\GeminiPCCore_Setup.exe --verify-only`.
+
+            ### Build & Verification / 流水线验证说明
+            Built and verified automatically on `windows-latest` after all 5 automated CI checks passed (frontend syntax, module & documentation consistency, serial/concurrent behavior checks, full unit test suite, and clean zero-secret packaging self-checks). *Note: automated CI runs offline on runners with Python preinstalled; live public tunnel stability and fresh bare-metal Windows installs are verified separately.*
           files: |
             dist/GeminiPCCore_Setup.exe
             dist/GeminiPCCore_Installer.zip

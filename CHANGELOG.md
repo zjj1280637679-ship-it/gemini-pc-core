@@ -1,5 +1,11 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.5.9] - 2026-12-22
+
+### Improved
+- **正式发布页与下载入口**：在 [README.md](./README.md) 与 [README.zh-CN.md](./README.zh-CN.md) 顶部新增正式版徽章、GitHub Releases 入口与 `GeminiPCCore_Setup.exe` / `SHA256SUMS.txt` 直链；升级 Release 发布模板，明确说明 4 个下载附件的用途与三步使用方法。
+- **首页视觉与仓库门面整理**：重绘 `assets/architecture_hero.svg`（去除旧版本字样与内部术语），同步更新 `docs/INDEX.md`、`CONTRIBUTING.md` 与 Issue/PR 模板，使外部访客 30 秒内清晰了解安装与用法。
+
 ## [1.5.8] - 2026-12-22
 
 ### Fixed

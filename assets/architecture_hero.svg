@@ -1,306 +1,169 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="hero-title hero-desc">
-  <title id="hero-title">Gemini PC Core — Dual-Coordinate Architecture and Anti-Early-Stop Verification Loop</title>
-  <desc id="hero-desc">Minimalist warm-paper architecture diagram connecting the Dual-Coordinate Code Library (Ontology Plane and Entropy Plane), the Forward Serial and Decoupled Parallel Bidirectional Verification Loop with V5 Anti-Early-Stop Ledger, and the Three-Pillar Zero-Dependency Runtime (Public Ingress, Handshake Zero-Trust Bus, and Gemini Native Windows Station).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Gemini PC Core — Three-Step Connection and Local Windows Architecture</title>
+  <desc id="hero-desc">Clean overview diagram showing the three user steps (Install, Click Connect, Copy Invitation) and the flow from Cloud Gemini through the public tunnel proxy to the local Windows PC engine with 8 built-in tools and local activity logging.</desc>
 
   <defs>
     <style>
       .font-sans { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
       .font-mono { font-family: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; }
-      .title { font-size: 20px; font-weight: 700; fill: #1F2328; letter-spacing: -0.2px; }
-      .subtitle { font-size: 12.5px; font-weight: 500; fill: #57606A; }
-      .col-title { font-size: 14px; font-weight: 700; fill: #1F2328; }
-      .col-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.9px; fill: #D96B27; text-transform: uppercase; }
-      .card-title { font-size: 12.5px; font-weight: 700; fill: #1F2328; }
-      .card-sub { font-size: 11px; fill: #57606A; }
-      .cell-title { font-size: 11px; font-weight: 700; fill: #1F2328; }
-      .cell-sub { font-size: 10px; fill: #57606A; }
-      .mono-sm { font-size: 10.5px; font-weight: 600; fill: #1F2328; }
-      .badge-text { font-size: 10.5px; font-weight: 700; }
-      .arrow-label { font-size: 10px; font-weight: 700; fill: #57606A; }
+      .title { font-size: 21px; font-weight: 700; fill: #1F2328; letter-spacing: -0.2px; }
+      .subtitle { font-size: 13px; font-weight: 500; fill: #57606A; }
+      .section-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.9px; fill: #D96B27; text-transform: uppercase; }
+      .card-title { font-size: 14.5px; font-weight: 700; fill: #1F2328; }
+      .card-sub { font-size: 12px; fill: #57606A; }
+      .pill-text { font-size: 11px; font-weight: 700; }
+      .step-num { font-size: 13px; font-weight: 700; fill: #FFFDF8; }
+      .arrow-label { font-size: 11px; font-weight: 600; fill: #57606A; }
+      .tag-text { font-size: 11px; font-weight: 600; fill: #1F2328; }
     </style>
 
-    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F2328"/>
-    </marker>
     <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#D96B27"/>
     </marker>
     <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1F7A52"/>
     </marker>
+    <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#3B434C"/>
+    </marker>
   </defs>
 
-  <!-- Warm paper canvas -->
-  <rect x="0" y="0" width="1200" height="560" rx="16" fill="#FBF6EC"/>
-  <rect x="1" y="1" width="1198" height="558" rx="15" fill="none" stroke="#E5D9C3" stroke-width="2"/>
+  <!-- Warm paper background -->
+  <rect x="0" y="0" width="1200" height="470" rx="16" fill="#FBF6EC"/>
+  <rect x="1" y="1" width="1198" height="468" rx="15" fill="none" stroke="#E5D9C3" stroke-width="2"/>
 
-  <!-- Subtle top header -->
-  <g transform="translate(28, 22)">
-    <!-- Mini emblem -->
-    <rect x="0" y="2" width="34" height="34" rx="9" fill="#FFFDF8" stroke="#D96B27" stroke-width="2.2"/>
-    <rect x="6" y="13" width="5" height="14" rx="2" fill="#1F2328"/>
-    <rect x="14.5" y="9" width="5" height="18" rx="2" fill="#D96B27"/>
-    <rect x="23" y="13" width="5" height="14" rx="2" fill="#1F2328"/>
-    <circle cx="27" cy="9" r="3" fill="#1F7A52"/>
+  <!-- Header -->
+  <g transform="translate(30, 22)">
+    <rect x="0" y="2" width="36" height="36" rx="9" fill="#FFFDF8" stroke="#D96B27" stroke-width="2.2"/>
+    <rect x="7" y="14" width="5" height="14" rx="2" fill="#1F2328"/>
+    <rect x="15.5" y="9" width="5" height="19" rx="2" fill="#D96B27"/>
+    <rect x="24" y="14" width="5" height="14" rx="2" fill="#1F2328"/>
+    <circle cx="28" cy="10" r="3" fill="#1F7A52"/>
 
-    <text x="46" y="18" class="font-sans title">Gemini PC Core</text>
-    <text x="46" y="34" class="font-sans subtitle">Dual-Coordinate Code Library  ×  Bidirectional Anti-Early-Stop Loop  ×  Zero-Dependency Windows Runtime</text>
+    <text x="48" y="19" class="font-sans title">Gemini PC Core</text>
+    <text x="48" y="36" class="font-sans subtitle">Connect cloud Gemini Agents to your local Windows PC in three simple steps</text>
 
-    <!-- Right status pills -->
-    <g transform="translate(808, 6)">
-      <rect x="0" y="0" width="76" height="24" rx="12" fill="#FFFDF8" stroke="#DFD2BC" stroke-width="1.2"/>
-      <text x="38" y="15.5" text-anchor="middle" class="font-mono badge-text" fill="#1F2328">v1.0.2</text>
+    <!-- Clean feature pills -->
+    <g transform="translate(768, 8)">
+      <rect x="0" y="0" width="112" height="24" rx="12" fill="#FFFDF8" stroke="#DFD2BC" stroke-width="1.2"/>
+      <text x="56" y="15.5" text-anchor="middle" class="font-sans pill-text" fill="#1F2328">Windows 10 / 11</text>
 
-      <rect x="84" y="0" width="118" height="24" rx="12" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.2"/>
-      <text x="143" y="15.5" text-anchor="middle" class="font-mono badge-text" fill="#1F7A52">0 pip deps</text>
+      <rect x="122" y="0" width="106" height="24" rx="12" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.2"/>
+      <text x="175" y="15.5" text-anchor="middle" class="font-mono pill-text" fill="#1F7A52">0 pip deps</text>
 
-      <rect x="210" y="0" width="126" height="24" rx="12" fill="#FDF3E1" stroke="#E8C98F" stroke-width="1.2"/>
-      <text x="273" y="15.5" text-anchor="middle" class="font-mono badge-text" fill="#B4690E">Honest V5</text>
+      <rect x="238" y="0" width="132" height="24" rx="12" fill="#FFF4E6" stroke="#E8C299" stroke-width="1.2"/>
+      <text x="304" y="15.5" text-anchor="middle" class="font-sans pill-text" fill="#B0581D">Local Standby</text>
     </g>
   </g>
 
-  <line x1="28" y1="68" x2="1172" y2="68" stroke="#E6DAC5" stroke-width="1.2"/>
+  <line x1="30" y1="72" x2="1170" y2="72" stroke="#E6DAC5" stroke-width="1.2"/>
 
-  <!-- ==================== COLUMN 1: DUAL-COORDINATE CODE LIBRARY ==================== -->
-  <g transform="translate(28, 84)">
-    <rect x="0" y="0" width="340" height="448" rx="12" fill="#FFFDF8" stroke="#E2D5BE" stroke-width="1.5"/>
-    <text x="18" y="24" class="font-sans col-kicker">01 · Dual-Coordinate Library</text>
-    <text x="18" y="44" class="font-sans col-title">Ontology × Information Entropy</text>
+  <!-- ==================== ROW 1: THREE SIMPLE STEPS ==================== -->
+  <text x="32" y="98" class="font-sans section-kicker">Three-Step Workflow</text>
 
-    <!-- Coordinate 1 Box -->
-    <g transform="translate(16, 58)">
-      <rect x="0" y="0" width="308" height="184" rx="9" fill="#FBF6EC" stroke="#E2D5BE" stroke-width="1.2"/>
-      <text x="12" y="20" class="font-sans card-title">Coord 1 · Ontology Plane</text>
-      <text x="12" y="34" class="font-sans card-sub">Subjective–Objective × Abstract–Concrete</text>
-
-      <!-- 2x2 Quadrants -->
-      <rect x="10" y="44" width="140" height="62" rx="7" fill="#FFF8F1" stroke="#D96B27" stroke-width="1.4"/>
-      <text x="20" y="61" class="font-sans cell-title" fill="#D96B27">Q1 · Soul &amp; Pitch</text>
-      <text x="20" y="75" class="font-sans cell-sub">Subj × Abstract (Center)</text>
-      <text x="20" y="92" class="font-mono cell-sub">LIBRARY_PPT · S1–S5</text>
-
-      <rect x="158" y="44" width="140" height="62" rx="7" fill="#FFFDF8" stroke="#DDD0BA" stroke-width="1.2"/>
-      <text x="168" y="61" class="font-sans cell-title">Q2 · Hard Substrate</text>
-      <text x="168" y="75" class="font-sans cell-sub">Obj × Concrete</text>
-      <text x="168" y="92" class="font-mono cell-sub">6-Axis · 8-State Table</text>
-
-      <rect x="10" y="114" width="140" height="60" rx="7" fill="#FFFDF8" stroke="#DDD0BA" stroke-width="1.2"/>
-      <text x="20" y="131" class="font-sans cell-title">Q3 · Strategy Forks</text>
-      <text x="20" y="145" class="font-sans cell-sub">Subj × Concrete</text>
-      <text x="20" y="162" class="font-mono cell-sub">Fork 1–4 + Rollback</text>
-
-      <rect x="158" y="114" width="140" height="60" rx="7" fill="#FFFDF8" stroke="#DDD0BA" stroke-width="1.2"/>
-      <text x="168" y="131" class="font-sans cell-title">Q4 · Oscilloscope</text>
-      <text x="168" y="145" class="font-sans cell-sub">Obj × Abstract</text>
-      <text x="168" y="162" class="font-mono cell-sub">L1–L3 + Anti-Metrics</text>
-    </g>
-
-    <!-- Coordinate 2 Box -->
-    <g transform="translate(16, 254)">
-      <rect x="0" y="0" width="308" height="178" rx="9" fill="#FBF6EC" stroke="#E2D5BE" stroke-width="1.2"/>
-      <text x="12" y="20" class="font-sans card-title">Coord 2 · Entropy Plane (E1–E4)</text>
-      <text x="12" y="34" class="font-sans card-sub">Lossless projection across 4 reading densities</text>
-
-      <!-- E1 to E4 strips -->
-      <rect x="10" y="44" width="288" height="28" rx="6" fill="#FFF8F1" stroke="#E5B796" stroke-width="1.1"/>
-      <text x="20" y="62" class="font-mono mono-sm" fill="#D96B27">E1</text>
-      <text x="44" y="62" class="font-sans cell-title">Pitch PPT</text>
-      <text x="288" y="62" text-anchor="end" class="font-sans cell-sub">Low × Abs · 30s Zero Jargon</text>
-
-      <rect x="10" y="78" width="288" height="28" rx="6" fill="#FFFDF8" stroke="#DDD0BA" stroke-width="1.1"/>
-      <text x="20" y="96" class="font-mono mono-sm">E2</text>
-      <text x="44" y="96" class="font-sans cell-title">Formal Laws</text>
-      <text x="288" y="96" text-anchor="end" class="font-sans cell-sub">Low × Con · F1–F8 Invariants</text>
-
-      <rect x="10" y="112" width="288" height="28" rx="6" fill="#FFFDF8" stroke="#DDD0BA" stroke-width="1.1"/>
-      <text x="20" y="130" class="font-mono mono-sm">E3</text>
-      <text x="44" y="130" class="font-sans cell-title">Pseudocode</text>
-      <text x="288" y="130" text-anchor="end" class="font-sans cell-sub">High × Abs · Algorithms &amp; Traps</text>
-
-      <rect x="10" y="146" width="288" height="24" rx="6" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.1"/>
-      <text x="20" y="162" class="font-mono mono-sm" fill="#1F7A52">E4</text>
-      <text x="44" y="162" class="font-sans cell-title" fill="#1F7A52">Code Map</text>
-      <text x="288" y="162" text-anchor="end" class="font-mono cell-sub" fill="#1F7A52">AST 0 Broken Anchors</text>
-    </g>
+  <!-- Step 1 -->
+  <g transform="translate(30, 110)">
+    <rect x="0" y="0" width="354" height="122" rx="12" fill="#FFFDF8" stroke="#B6DEC7" stroke-width="1.6"/>
+    <circle cx="26" cy="28" r="13" fill="#1F7A52"/>
+    <text x="26" y="33" text-anchor="middle" class="font-sans step-num">1</text>
+    <text x="48" y="33" class="font-sans card-title">Install (~340 KB Single EXE)</text>
+    <text x="18" y="60" class="font-sans card-sub">Run GeminiPCCore_Setup.exe with zero admin prompts.</text>
+    <text x="18" y="79" class="font-sans card-sub">Auto-downloads official Python 3.12 if not installed.</text>
+    <rect x="18" y="91" width="318" height="22" rx="6" fill="#EBF5EF"/>
+    <text x="28" y="106" class="font-sans pill-text" fill="#1F7A52">No boot autostart · Quietly stays on 127.0.0.1</text>
   </g>
 
-  <!-- Connectors Col 1 <-> Col 2 -->
+  <line x1="388" y1="171" x2="418" y2="171" stroke="#D96B27" stroke-width="2.2" marker-end="url(#arrow-orange)"/>
+
+  <!-- Step 2 -->
+  <g transform="translate(423, 110)">
+    <rect x="0" y="0" width="354" height="122" rx="12" fill="#FFFDF8" stroke="#D96B27" stroke-width="1.8"/>
+    <circle cx="26" cy="28" r="13" fill="#D96B27"/>
+    <text x="26" y="33" text-anchor="middle" class="font-sans step-num">2</text>
+    <text x="48" y="33" class="font-sans card-title">Click Connect (Explicit Control)</text>
+    <text x="18" y="60" class="font-sans card-sub">Public tunnel opens only after you click Connect.</text>
+    <text x="18" y="79" class="font-sans card-sub">No-signup free route · One-click Disconnect anytime.</text>
+    <rect x="18" y="91" width="318" height="22" rx="6" fill="#FFF4E6"/>
+    <text x="28" y="106" class="font-sans pill-text" fill="#B0581D">Auto-rotates local access key on Disconnect</text>
+  </g>
+
+  <line x1="781" y1="171" x2="811" y2="171" stroke="#D96B27" stroke-width="2.2" marker-end="url(#arrow-orange)"/>
+
+  <!-- Step 3 -->
+  <g transform="translate(816, 110)">
+    <rect x="0" y="0" width="354" height="122" rx="12" fill="#FFFDF8" stroke="#E2D5BE" stroke-width="1.6"/>
+    <circle cx="26" cy="28" r="13" fill="#265978"/>
+    <text x="26" y="33" text-anchor="middle" class="font-sans step-num">3</text>
+    <text x="48" y="33" class="font-sans card-title">Copy Invitation to Gemini</text>
+    <text x="18" y="60" class="font-sans card-sub">Paste the plain-text invitation into your Gemini chat.</text>
+    <text x="18" y="79" class="font-sans card-sub">Desktop popup alerts you on entry; actions stay logged.</text>
+    <rect x="18" y="91" width="318" height="22" rx="6" fill="#E8F2F8"/>
+    <text x="28" y="106" class="font-sans pill-text" fill="#265978">Full local activity log of every tool call &amp; file transfer</text>
+  </g>
+
+  <!-- ==================== ROW 2: RUNTIME ARCHITECTURE ==================== -->
+  <text x="32" y="266" class="font-sans section-kicker">How Requests Flow Safely</text>
+
+  <!-- Cloud Gemini -->
+  <g transform="translate(30, 278)">
+    <rect x="0" y="0" width="316" height="162" rx="12" fill="#FFFDF8" stroke="#E2D5BE" stroke-width="1.5"/>
+    <text x="18" y="28" class="font-sans card-title">Cloud Gemini Agent</text>
+    <text x="18" y="47" class="font-sans card-sub">Runs in Google's cloud sandbox</text>
+    <line x1="18" y1="59" x2="298" y2="59" stroke="#EEE4D4" stroke-width="1"/>
+    <text x="18" y="81" class="font-sans card-sub">• Connects with your active access key</text>
+    <text x="18" y="102" class="font-sans card-sub">• Loads lightweight client helper over HTTPS</text>
+    <text x="18" y="123" class="font-sans card-sub">• Calls MCP tools &amp; chunked file transfer</text>
+    <text x="18" y="144" class="font-sans card-sub">• Auto-stops working once you Disconnect</text>
+  </g>
+
+  <!-- Arrow 1 -->
   <g>
-    <line x1="368" y1="220" x2="424" y2="220" stroke="#D96B27" stroke-width="2" marker-end="url(#arrow-orange)"/>
-    <text x="396" y="212" text-anchor="middle" class="font-sans arrow-label" fill="#D96B27">Derive</text>
-
-    <line x1="424" y1="378" x2="368" y2="378" stroke="#1F2328" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-ink)"/>
-    <text x="396" y="394" text-anchor="middle" class="font-sans arrow-label">Backprop</text>
+    <line x1="350" y1="352" x2="414" y2="352" stroke="#1F7A52" stroke-width="2" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/>
+    <text x="382" y="340" text-anchor="middle" class="font-sans arrow-label" fill="#1F7A52">HTTPS</text>
+    <text x="382" y="370" text-anchor="middle" class="font-sans arrow-label">MCP / Files</text>
   </g>
 
-  <!-- ==================== COLUMN 2: BIDIRECTIONAL VERIFICATION & V5 LEDGER ==================== -->
-  <g transform="translate(428, 84)">
-    <rect x="0" y="0" width="344" height="448" rx="12" fill="#FFFDF8" stroke="#D96B27" stroke-width="1.8"/>
-    <text x="18" y="24" class="font-sans col-kicker">02 · Bidirectional Verification Loop</text>
-    <text x="18" y="44" class="font-sans col-title">Serial ⇄ Parallel + V5 Anti-Early-Stop</text>
-
-    <!-- Forward 4-stage serial -->
-    <g transform="translate(16, 58)">
-      <rect x="0" y="0" width="312" height="94" rx="9" fill="#FBF6EC" stroke="#E2D5BE" stroke-width="1.2"/>
-      <text x="12" y="20" class="font-sans card-title">Forward 4-Stage Serial Pipeline (S)</text>
-      <text x="300" y="20" text-anchor="end" class="font-mono badge-text" fill="#1F7A52">13 / 13 PASS</text>
-
-      <!-- 4 stages -->
-      <rect x="10" y="34" width="66" height="44" rx="6" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1.1"/>
-      <text x="43" y="53" text-anchor="middle" class="font-sans cell-title">1. Main</text>
-      <text x="43" y="67" text-anchor="middle" class="font-mono cell-sub">P01–P02</text>
-
-      <line x1="76" y1="56" x2="84" y2="56" stroke="#1F2328" stroke-width="1.4" marker-end="url(#arrow-ink)"/>
-
-      <rect x="86" y="34" width="68" height="44" rx="6" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1.1"/>
-      <text x="120" y="53" text-anchor="middle" class="font-sans cell-title">2. Life</text>
-      <text x="120" y="67" text-anchor="middle" class="font-mono cell-sub">P03–P06</text>
-
-      <line x1="154" y1="56" x2="162" y2="56" stroke="#1F2328" stroke-width="1.4" marker-end="url(#arrow-ink)"/>
-
-      <rect x="164" y="34" width="66" height="44" rx="6" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1.1"/>
-      <text x="197" y="53" text-anchor="middle" class="font-sans cell-title">3. Guard</text>
-      <text x="197" y="67" text-anchor="middle" class="font-mono cell-sub">P07–P09</text>
-
-      <line x1="230" y1="56" x2="238" y2="56" stroke="#1F2328" stroke-width="1.4" marker-end="url(#arrow-ink)"/>
-
-      <rect x="240" y="34" width="62" height="44" rx="6" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1.1"/>
-      <text x="271" y="53" text-anchor="middle" class="font-sans cell-title">4. User</text>
-      <text x="271" y="67" text-anchor="middle" class="font-mono cell-sub">P10–P13</text>
-    </g>
-
-    <!-- Bidirectional Equivalence Bridge -->
-    <g transform="translate(16, 158)">
-      <line x1="126" y1="0" x2="126" y2="26" stroke="#1F7A52" stroke-width="1.8" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)"/>
-      <line x1="186" y1="0" x2="186" y2="26" stroke="#D96B27" stroke-width="1.8" marker-start="url(#arrow-orange)" marker-end="url(#arrow-orange)"/>
-      <rect x="38" y="3" width="236" height="20" rx="10" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.1"/>
-      <text x="156" y="16.5" text-anchor="middle" class="font-mono badge-text" fill="#1F7A52">F7 · Effect(S) == Effect(P) · 0 Mismatches</text>
-    </g>
-
-    <!-- Decoupled Parallel Box -->
-    <g transform="translate(16, 190)">
-      <rect x="0" y="0" width="312" height="82" rx="9" fill="#FBF6EC" stroke="#E2D5BE" stroke-width="1.2"/>
-      <text x="12" y="20" class="font-sans card-title">Decoupled Parallel Runtime (P)</text>
-      <text x="300" y="20" text-anchor="end" class="font-mono badge-text" fill="#1F7A52">R1–R5 × 3 Rounds</text>
-      <text x="12" y="37" class="font-sans card-sub">Anti-First-Green multi-round concurrency invariants:</text>
-
-      <rect x="10" y="46" width="54" height="24" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="37" y="62" text-anchor="middle" class="font-mono cell-sub">R1 Boot</text>
-
-      <rect x="69" y="46" width="56" height="24" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="97" y="62" text-anchor="middle" class="font-mono cell-sub">R2 Write</text>
-
-      <rect x="130" y="46" width="54" height="24" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="157" y="62" text-anchor="middle" class="font-mono cell-sub">R3 Seq</text>
-
-      <rect x="189" y="46" width="56" height="24" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="217" y="62" text-anchor="middle" class="font-mono cell-sub">R4 Probe</text>
-
-      <rect x="250" y="46" width="52" height="24" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="276" y="62" text-anchor="middle" class="font-mono cell-sub">R5 Epoch</text>
-    </g>
-
-    <!-- F8 V5 Anti-Early-Stop Ledger -->
-    <g transform="translate(16, 284)">
-      <rect x="0" y="0" width="312" height="148" rx="9" fill="#FDF8EE" stroke="#E2C38E" stroke-width="1.4"/>
-      <text x="12" y="21" class="font-sans card-title" fill="#B4690E">F8 · V5 Anti-Early-Stop Ledger</text>
-      <text x="12" y="36" class="font-sans card-sub">Low-tier PASS never masquerades as terminal T</text>
-
-      <!-- Tier 1 -->
-      <rect x="10" y="46" width="292" height="27" rx="6" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.1"/>
-      <text x="20" y="63" class="font-sans cell-title">Tier 1 · Sandbox Bidir</text>
-      <text x="292" y="63" text-anchor="end" class="font-mono badge-text" fill="#1F7A52">V5 = T  (13/13 · 0 diff)</text>
-
-      <!-- Tier 2 -->
-      <rect x="10" y="79" width="292" height="27" rx="6" fill="#FDF3E1" stroke="#E8C98F" stroke-width="1.1"/>
-      <text x="20" y="96" class="font-sans cell-title">Tier 2 · Live Public Dwell</text>
-      <text x="292" y="96" text-anchor="end" class="font-mono badge-text" fill="#B4690E">V5 = SUSP (S1,S3=T)</text>
-
-      <!-- Tier 3 -->
-      <rect x="10" y="112" width="292" height="27" rx="6" fill="#FDF3E1" stroke="#E8C98F" stroke-width="1.1"/>
-      <text x="20" y="129" class="font-sans cell-title">Tier 3 · Bare Windows</text>
-      <text x="292" y="129" text-anchor="end" class="font-mono badge-text" fill="#B4690E">S5 = SUSP (No Fake Green)</text>
-    </g>
+  <!-- Public Tunnel & Proxy -->
+  <g transform="translate(420, 278)">
+    <rect x="0" y="0" width="340" height="162" rx="12" fill="#FFFDF8" stroke="#D96B27" stroke-width="1.5"/>
+    <text x="18" y="28" class="font-sans card-title">Public Tunnel &amp; Isolation Proxy</text>
+    <text x="18" y="47" class="font-sans card-sub">No-signup free direct-connect route</text>
+    <line x1="18" y1="59" x2="322" y2="59" stroke="#EEE4D4" stroke-width="1"/>
+    <text x="18" y="81" class="font-sans card-sub">• Cloudflare Quick Tunnel + OpenSSH fallback</text>
+    <text x="18" y="102" class="font-sans card-sub">• Public admin &amp; config routes strictly 403</text>
+    <text x="18" y="123" class="font-sans card-sub">• Body size limits &amp; clean request framing</text>
+    <text x="18" y="144" class="font-sans card-sub">• Separate temporary tokens for SSH relays</text>
   </g>
 
-  <!-- Connectors Col 2 <-> Col 3 -->
+  <!-- Arrow 2 -->
   <g>
-    <line x1="772" y1="220" x2="828" y2="220" stroke="#1F7A52" stroke-width="2" marker-end="url(#arrow-green)"/>
-    <text x="800" y="212" text-anchor="middle" class="font-sans arrow-label" fill="#1F7A52">Verify</text>
-
-    <line x1="828" y1="378" x2="772" y2="378" stroke="#1F2328" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-ink)"/>
-    <text x="800" y="394" text-anchor="middle" class="font-sans arrow-label">Telemetry</text>
+    <line x1="764" y1="352" x2="828" y2="352" stroke="#3B434C" stroke-width="2" marker-start="url(#arrow-ink)" marker-end="url(#arrow-ink)"/>
+    <text x="796" y="340" text-anchor="middle" class="font-mono arrow-label">127.0.0.1</text>
+    <text x="796" y="370" text-anchor="middle" class="font-sans arrow-label">Loopback</text>
   </g>
 
-  <!-- ==================== COLUMN 3: THREE-PILLAR RUNTIME ==================== -->
-  <g transform="translate(832, 84)">
-    <rect x="0" y="0" width="340" height="448" rx="12" fill="#FFFDF8" stroke="#E2D5BE" stroke-width="1.5"/>
-    <text x="18" y="24" class="font-sans col-kicker">03 · Three-Pillar Runtime</text>
-    <text x="18" y="44" class="font-sans col-title">Minimal · Zero-Trust · Shareable</text>
+  <!-- Local Windows PC -->
+  <g transform="translate(834, 278)">
+    <rect x="0" y="0" width="336" height="162" rx="12" fill="#FFFDF8" stroke="#B6DEC7" stroke-width="1.5"/>
+    <text x="18" y="28" class="font-sans card-title">Your Windows PC (Local Core)</text>
+    <text x="18" y="47" class="font-sans card-sub">100% Python stdlib + native C# system tray</text>
+    <line x1="18" y1="59" x2="318" y2="59" stroke="#EEE4D4" stroke-width="1"/>
 
-    <!-- Pillar 1: Ingress -->
-    <g transform="translate(16, 58)">
-      <rect x="0" y="0" width="308" height="118" rx="9" fill="#FBF6EC" stroke="#E2D5BE" stroke-width="1.2"/>
-      <text x="12" y="20" class="font-sans card-title">P1 · Public Ingress (5 AST-Isolated Lines)</text>
-      <text x="12" y="36" class="font-sans card-sub">Cold-start 6→3 ladder · Auto-promote highest S_upg</text>
+    <!-- Tool tags -->
+    <rect x="18" y="70" width="60" height="22" rx="5" fill="#F6EFE2"/>
+    <text x="48" y="85" text-anchor="middle" class="font-mono tag-text">Info</text>
+    <rect x="85" y="70" width="76" height="22" rx="5" fill="#F6EFE2"/>
+    <text x="123" y="85" text-anchor="middle" class="font-mono tag-text">Observe</text>
+    <rect x="168" y="70" width="64" height="22" rx="5" fill="#F6EFE2"/>
+    <text x="200" y="85" text-anchor="middle" class="font-mono tag-text">Shell</text>
+    <rect x="239" y="70" width="79" height="22" rx="5" fill="#F6EFE2"/>
+    <text x="278" y="85" text-anchor="middle" class="font-mono tag-text">Act</text>
 
-      <rect x="10" y="46" width="140" height="26" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="80" y="63" text-anchor="middle" class="font-mono cell-sub">Cloudflare Quick (6+4)</text>
+    <rect x="18" y="99" width="144" height="22" rx="5" fill="#F6EFE2"/>
+    <text x="90" y="114" text-anchor="middle" class="font-mono tag-text">FileRead / Write / Search</text>
+    <rect x="169" y="99" width="149" height="22" rx="5" fill="#EBF5EF"/>
+    <text x="243" y="114" text-anchor="middle" class="font-mono tag-text" fill="#1F7A52">FileTransfer (SHA-256)</text>
 
-      <rect x="158" y="46" width="140" height="26" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="228" y="63" text-anchor="middle" class="font-mono cell-sub">Win OpenSSH (6+3)</text>
-
-      <rect x="10" y="78" width="164" height="28" rx="5" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.1"/>
-      <text x="92" y="96" text-anchor="middle" class="font-mono cell-sub" fill="#1F7A52">Tailscale Funnel (5+6=11)</text>
-
-      <rect x="182" y="78" width="116" height="28" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="240" y="96" text-anchor="middle" class="font-mono cell-sub">ngrok · Custom</text>
-    </g>
-
-    <!-- Connector P1 <-> P2 -->
-    <line x1="170" y1="176" x2="170" y2="196" stroke="#1F2328" stroke-width="1.6" marker-start="url(#arrow-ink)" marker-end="url(#arrow-ink)"/>
-
-    <!-- Pillar 2: Handshake & Zero-Trust -->
-    <g transform="translate(16, 198)">
-      <rect x="0" y="0" width="308" height="106" rx="9" fill="#FFF8F1" stroke="#E5B796" stroke-width="1.3"/>
-      <text x="12" y="20" class="font-sans card-title" fill="#D96B27">P2 · Handshake &amp; Zero-Trust Bus</text>
-      <text x="12" y="36" class="font-sans card-sub">F3–F6 hard boundaries · Human stays in control</text>
-
-      <rect x="10" y="46" width="140" height="22" rx="5" fill="#FFFDF8" stroke="#E2C8B2" stroke-width="1"/>
-      <text x="80" y="60.5" text-anchor="middle" class="font-mono cell-sub">6-Check Loopback</text>
-
-      <rect x="158" y="46" width="140" height="22" rx="5" fill="#FFFDF8" stroke="#E2C8B2" stroke-width="1"/>
-      <text x="228" y="60.5" text-anchor="middle" class="font-mono cell-sub">Public Admin 403</text>
-
-      <rect x="10" y="74" width="140" height="22" rx="5" fill="#FFFDF8" stroke="#E2C8B2" stroke-width="1"/>
-      <text x="80" y="88.5" text-anchor="middle" class="font-mono cell-sub">Kill Switch 423</text>
-
-      <rect x="158" y="74" width="140" height="22" rx="5" fill="#FFFDF8" stroke="#E2C8B2" stroke-width="1"/>
-      <text x="228" y="88.5" text-anchor="middle" class="font-mono cell-sub">Rule of Two 428</text>
-    </g>
-
-    <!-- Connector P2 <-> P3 -->
-    <line x1="170" y1="304" x2="170" y2="324" stroke="#1F2328" stroke-width="1.6" marker-start="url(#arrow-ink)" marker-end="url(#arrow-ink)"/>
-
-    <!-- Pillar 3: Gemini Station & Desktop Carrier -->
-    <g transform="translate(16, 326)">
-      <rect x="0" y="0" width="308" height="106" rx="9" fill="#FBF6EC" stroke="#E2D5BE" stroke-width="1.2"/>
-      <text x="12" y="20" class="font-sans card-title">P3 · Gemini Native PC Station</text>
-      <text x="12" y="36" class="font-sans card-sub">1-prompt connect · Built-in Win32/UIA MCP engine</text>
-
-      <rect x="10" y="46" width="140" height="22" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="80" y="60.5" text-anchor="middle" class="font-mono cell-sub">ENDPOINTS Failover</text>
-
-      <rect x="158" y="46" width="140" height="22" rx="5" fill="#FFFDF8" stroke="#D8CBB4" stroke-width="1"/>
-      <text x="228" y="60.5" text-anchor="middle" class="font-mono cell-sub">Scoped sshtok_*</text>
-
-      <rect x="10" y="74" width="288" height="22" rx="5" fill="#EBF5EF" stroke="#B6DEC7" stroke-width="1.1"/>
-      <text x="154" y="88.5" text-anchor="middle" class="font-mono cell-sub" fill="#1F7A52">Setup.exe · FORBIDDEN_COUNT = 0 · 23.3 MB RSS</text>
-    </g>
+    <text x="18" y="144" class="font-sans card-sub">• Single-use ticket Web UI · Full CLI support</text>
   </g>
-
-  <!-- Subtle bottom caption -->
-  <text x="600" y="548" text-anchor="middle" class="font-sans cell-sub">
-    Every code change must preserve AST 0-broken anchors (Coord 2), linearizability S ⇄ P (F7), and honest V5 tier reporting (F8).
-  </text>
 </svg>

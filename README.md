@@ -6,6 +6,8 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
+[![Latest Release](https://img.shields.io/github/v/release/zjj1280637679-ship-it/gemini-pc-core?style=flat-square&color=D96B27)](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)
+[![Windows CI](https://github.com/zjj1280637679-ship-it/gemini-pc-core/actions/workflows/ci.yml/badge.svg)](https://github.com/zjj1280637679-ship-it/gemini-pc-core/actions/workflows/ci.yml)
 ![Python >= 3.10](https://img.shields.io/badge/python-%3E%3D3.10-1F2328?style=flat-square)
 ![Zero pip Dependencies](https://img.shields.io/badge/pip%20dependencies-0%20(stdlib%20only)-1F7A52?style=flat-square)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-265978?style=flat-square)
@@ -19,6 +21,16 @@
 
 ---
 
+## Download Official Release
+
+Every release is automatically tested and packaged by GitHub Actions on `windows-latest` with SHA-256 checksums:
+
+- **[Open GitHub Releases Page (Latest)](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)**
+- **Recommended for most Windows users**: Download [**`GeminiPCCore_Setup.exe`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe) (`~345 KB`, single-file installer, no admin/UAC prompt; automatically downloads official embedded Python 3.12 if Python 3.10+ is missing).
+- **Verify integrity**: Compare against [**`SHA256SUMS.txt`**](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/SHA256SUMS.txt) or run `.\GeminiPCCore_Setup.exe --verify-only`.
+
+---
+
 > **Security & Permissions Notice**: Once you click **Connect** and share the invitation with a cloud AI agent, anyone holding that active access key can observe windows, read or write files, and run commands under your current Windows user account.
 > - **Local standby by default**: Installing or starting the app does **not** set up boot autostart and does **not** open any public tunnel until you click **Connect**.
 > - **One-click cutoff & key rotation**: Clicking **Disconnect** immediately closes all public tunnels and automatically rotates your local access key (configurable to manual mode in Advanced Settings).
@@ -28,7 +40,7 @@
 
 ## How It Works (3 Steps)
 
-1. **Install** — Run `GeminiPCCore_Setup.exe` (`~340 KB`, no admin/UAC prompt required; downloads official embedded Python 3.12 automatically if Python 3.10+ is missing).
+1. **Install** — Download and run [`GeminiPCCore_Setup.exe`](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest/download/GeminiPCCore_Setup.exe) from the [Releases page](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest).
 2. **Connect** — Open the local control panel from the Desktop icon or system tray and click **Connect** to open a temporary public endpoint.
 3. **Copy Invitation** — Click **Copy Invitation for Gemini** and paste it into your cloud Gemini chat. When finished, click **Disconnect**.
 
@@ -90,13 +102,14 @@ Outputs `dist\GeminiPCCore_Setup.exe`, `dist\GeminiPCCore_Installer.zip`, and `d
 
 ## Verification & Honest Boundaries
 
-- **Automated CI (`windows-latest`)**: Every release tag runs frontend syntax checks, documentation/module consistency checks, serial vs. concurrent behavior checks, the full automated unit test suite, and installer build + self-verification before publishing artifacts.
+- **Automated CI (`windows-latest`)**: Every release tag runs frontend syntax checks, documentation/module consistency checks, serial vs. concurrent behavior checks, the full automated unit test suite, and installer build + self-verification before publishing artifacts automatically on [Releases](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest).
 - **What automated CI does *not* claim**: CI runs offline without opening unsolicited live public tunnels, and GitHub Actions runners already have Python installed. Real-world public tunnel stability and fresh bare-metal Windows machines without Python are tested separately and welcome community feedback.
 
 ---
 
 ## Documentation & Policies
 
+- **Releases & Downloads**: [GitHub Releases](https://github.com/zjj1280637679-ship-it/gemini-pc-core/releases/latest)
 - **Security Model & Responsible Disclosure**: [`SECURITY.md`](./SECURITY.md)
 - **Changelog**: [`CHANGELOG.md`](./CHANGELOG.md)
 - **Contributing**: [`CONTRIBUTING.md`](./CONTRIBUTING.md)

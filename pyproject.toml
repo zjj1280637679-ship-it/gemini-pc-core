@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gemini-pc-core"
-version = "1.5.8"
+version = "1.5.9"
 description = "Zero-dependency Windows PC control core for cloud Gemini Agents, built on a Dual-Coordinate Code Library and Anti-Early-Stop Bidirectional Verification Loop."
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -10,7 +10,7 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.5.8`
+- `version`: `v1.5.9`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16`
 
@@ -141,7 +141,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.5.8`
+- `version`: `v1.5.9`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -222,7 +222,7 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.5.8`
+- `version`: `v1.5.9`
 - `outcomes`: `S1, S5`
 - `modules`: `M13, M17, M18, M19, M20`
 
@@ -311,7 +311,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.5.8`
+- `version`: `v1.5.9`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -416,7 +416,7 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.5.8`
+- `version`: `v1.5.9`
 - `outcomes`: `S3, S4`
 - `modules`: `M01..M23`
 
@@ -460,7 +460,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.5.8`
+- `version`: `v1.5.9`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -643,3 +643,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.5.8` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.5.8 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.5.8"`。 |
 | `v1.5.8` | `PS05` | 闭世界治理对齐 v1.5.8 | `S3, S4` | 保持 `M01–M23`（23 模块 / 31 文件）闭世界零扩张并补齐 `installer/open_panel.ps1` 回归测试。 |
 | `v1.5.8` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 34 项热调与 `M22` API 聚合拓扑不变。 |
+| `v1.5.9` | `PS01` | 契约对齐 | `S2, S3, S4, S5` | 保持运行体全部安全与连接边界不变。 |
+| `v1.5.9` | `PS02` | 契约对齐 | `S2, S3, S4, S5` | 保持纯透传代理、单次票据会话与外部未鉴权上游闭拒不变。 |
+| `v1.5.9` | `PS03` | 重绘清爽首页架构图与正式 Release 下载指引 | `S1, S5` | 重绘 `assets/architecture_hero.svg` 去除旧版本号与内部黑话，并在 `README.md`/`README.zh-CN.md` 顶部与 Release 发布模板中补齐正式版安装包直链、校验指南与文件说明表。 |
+| `v1.5.9` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.5.9 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.5.9"`。 |
+| `v1.5.9` | `PS05` | 闭世界治理与门面协作模板朴素化 | `S3, S4` | 保持 `M01–M23`（23 模块 / 31 文件）闭世界零扩张，同步更新 `docs/INDEX.md`、`CONTRIBUTING.md` 及 Issue/PR 模板去除过时版本号与术语噪音。 |
+| `v1.5.9` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 34 项热调与 `M22` API 聚合拓扑不变。 |
