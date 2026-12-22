@@ -1,6 +1,6 @@
 # Gemini PC Core · L0 当前态（STATE）
 
-> **更新时间**：`2026-12-22` · **版本**：`v1.6.0` · **当前状态**：`Public OSS Release (零第三方依赖 · 免注册免费 + 注册免费单线直连双象限就绪 · 仅本机待命启动 · 断连自动换钥 · 全量操作审计日志 · 单次票据本地控制台隔离)`  
+> **更新时间**：`2026-12-22` · **版本**：`v1.7.0` · **当前状态**：`Public OSS Release (零第三方依赖 · 免注册免费 + 注册免费4大第一梯队单线直连 · 仅本机待命启动 · 断连自动换钥 · 全量操作审计日志 · 单次票据本地控制台隔离)`  
 > **核心契约与方法论**：[README.md](./README.md) · [README.zh-CN.md](./README.zh-CN.md) · [docs/METHODOLOGY.md](./docs/METHODOLOGY.md) · [SECURITY.md](./SECURITY.md)  
 > **控制面**：`http://127.0.0.1:18095/`（严格回环六重防 DNS Rebinding · 中英双语切换 · 零第三方 `pip` 依赖）
 

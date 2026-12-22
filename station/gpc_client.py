@@ -33,7 +33,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote as _urlquote, urlsplit as _urlsplit
 
-CLIENT_SDK_VERSION = "1.6.0"
+CLIENT_SDK_VERSION = "1.7.0"
 
 _TIER_RANK: dict[str, int] = {
     "self": 3,
@@ -52,6 +52,14 @@ _NGROK_SUFFIXES: tuple[str, ...] = (
     ".ngrok-free.dev",
     ".ngrok.app",
     ".ngrok.io",
+)
+
+_DEVTUNNEL_SUFFIXES: tuple[str, ...] = (
+    ".devtunnels.ms",
+)
+
+_ZROK_SUFFIXES: tuple[str, ...] = (
+    ".zrok.io",
 )
 
 _IDEMPOTENT_METHODS: frozenset[str] = frozenset(
@@ -87,6 +95,7 @@ _REMOTE_EDGE_SERVER_HINTS: tuple[str, ...] = (
     "cloudflare",
     "pinggy",
     "ngrok",
+    "zrok",
     "nginx",
     "caddy",
 )
@@ -639,6 +648,10 @@ class GpcClient:
             h["X-Pinggy-No-Screen"] = "true"
         if host.endswith(_NGROK_SUFFIXES):
             h["ngrok-skip-browser-warning"] = "1"
+        if host.endswith(_DEVTUNNEL_SUFFIXES):
+            h["X-Tunnel-Skip-AntiPhishing-Page"] = "true"
+        if host.endswith(_ZROK_SUFFIXES):
+            h["skip_zrok_interstitial"] = "1"
         if include_epoch:
             ep_line = str(ep.get("line") or ep.get("role") or "").strip()
             if ep_line and ep_line in self.line_epochs and int(self.line_epochs[ep_line]) >= 0:

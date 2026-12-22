@@ -1153,6 +1153,8 @@ class TestPureSilverPurity(unittest.TestCase):
             try:
                 # Stub all line runners so start_fallback_cascade never touches network/binaries
                 rt.lines["tailscale_funnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["devtunnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["zrok"].runner.diagnostics = lambda: {"binary_installed": False, "enabled": False}  # type: ignore[assignment]
                 for name in ("cloudflared", "ssh_backup"):
                     slot = rt.lines[name]
                     slot.runner.diagnostics = lambda: {"binary_installed": True, "known_hosts_pinned": True, "all_pareto_pinned": True}  # type: ignore[assignment]
@@ -6662,11 +6664,261 @@ class TestPureSilverPurity(unittest.TestCase):
                 # Case C: No registered route explicitly configured -> falls back cleanly to no-signup free (cloudflared + ssh_backup)
                 started_calls.clear()
                 rt.lines["ngrok"].runner.configure(static_domain="")
+                rt.lines["devtunnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["zrok"].runner.diagnostics = lambda: {"binary_installed": False, "enabled": False}  # type: ignore[assignment]
                 rt.lines["cloudflared"].runner.diagnostics = lambda: {"binary_installed": True, "mode": "quick"}  # type: ignore[assignment]
                 rt.lines["ssh_backup"].runner.diagnostics = lambda: {"binary_installed": True, "known_hosts_pinned": True, "all_pareto_pinned": True}  # type: ignore[assignment]
                 res_fb = rt.start_fallback_cascade()
                 self.assertEqual(res_fb.get("mode"), "no_signup_fallback")
                 self.assertEqual(started_calls, ["cloudflared", "ssh_backup"])
+            finally:
+                rt.stop_all()
+
+    def test_v170_devtunnel_and_zrok_single_line_registered_routes(self) -> None:
+        """v1.7.0: Verify M24 DevTunnelLine, M25 ZrokLine, scoped bypass headers, and single-line direct start without extra routing."""
+        from unittest import mock
+        from ingress.line_devtunnel import DevTunnelConfig, DevTunnelLine
+        from ingress.line_zrok import ZrokLine, ZrokLineConfig
+        from ingress import readiness as rd
+        from station.gemini_pc_adapter import build_gemini_agent_invitation, build_gemini_agent_skill_doc
+        from station.gpc_client import GpcClient
+
+        class _FakeProc:
+            def __init__(self, lines: list[str], argv: list[str] | None = None) -> None:
+                self.stdout = iter(lines)
+                self.argv = list(argv or [])
+                self._rc: int | None = None
+                self.pid = 45678
+
+            def poll(self) -> int | None:
+                return self._rc
+
+            def terminate(self) -> None:
+                self._rc = 0
+
+            def wait(self, timeout: float | None = None) -> int:
+                self._rc = 0
+                return 0
+
+            def kill(self) -> None:
+                self._rc = -9
+
+        # 1. DevTunnelLine (M24): login probe, persistent tunnel setup, -inspect. URL filtering
+        dt_run_cmds: list[list[str]] = []
+        dt_spawn_argvs: list[list[str]] = []
+
+        def fake_dt_run(cmd: list[str], **kw: Any) -> Any:
+            dt_run_cmds.append(list(cmd))
+
+            class _R:
+                def __init__(self, rc: int, out: str) -> None:
+                    self.returncode = rc
+                    self.stdout = out
+                    self.stderr = ""
+
+            if cmd[1:4] == ["user", "show", "--json"]:
+                return _R(0, json.dumps({"loggedIn": True, "provider": "Microsoft"}))
+            if cmd[1] == "show":
+                return _R(1, "Tunnel not found")
+            return _R(0, "{}")
+
+        def fake_dt_popen(argv: list[str], **kw: Any) -> _FakeProc:
+            dt_spawn_argvs.append(list(argv))
+            return _FakeProc(
+                [
+                    "Hosting port: 18097\n",
+                    "Inspect network activity: https://gemini-pc-18097-inspect.usw2.devtunnels.ms\n",
+                    "Connect via browser: https://gemini-pc-18097.usw2.devtunnels.ms\n",
+                ],
+                argv=argv,
+            )
+
+        with tempfile.TemporaryDirectory() as td:
+            dt = DevTunnelLine(
+                state_dir=td,
+                local_port=18097,
+                config=DevTunnelConfig(tunnel_id="gemini-pc", bind_port=18097),
+                run_fn=fake_dt_run,
+                popen_fn=fake_dt_popen,
+                binary_path="devtunnel.exe",
+            )
+            self.assertEqual(dt.preferred_bind_port(), 18097)
+            d_dt = dt.diagnostics()
+            self.assertTrue(d_dt["logged_in"])
+            self.assertEqual(d_dt["provider"], "Microsoft")
+            self.assertTrue(d_dt["explicitly_configured"])
+
+            dt.start()
+            deadline = time.time() + 2.0
+            while time.time() < deadline and not dt.public_url():
+                time.sleep(0.02)
+            # Must skip -inspect. URL and capture real endpoint URL!
+            self.assertEqual(dt.public_url(), "https://gemini-pc-18097.usw2.devtunnels.ms")
+            self.assertEqual(dt_spawn_argvs[-1], ["devtunnel.exe", "host", "gemini-pc"])
+            self.assertTrue(any(c[1:4] == ["create", "gemini-pc", "--allow-anonymous"] for c in dt_run_cmds))
+            self.assertTrue(any(c[1:5] == ["port", "create", "gemini-pc", "-p"] for c in dt_run_cmds))
+            dt.stop()
+
+            # 2. ZrokLine (M25): v1 reserved share (--override-endpoint) AND v2 named share (-n)
+            zr_argvs: list[list[str]] = []
+
+            def make_zr_run(ver_str: str) -> Any:
+                def _run(cmd: list[str], **kw: Any) -> Any:
+                    class _R:
+                        def __init__(self, rc: int, out: str) -> None:
+                            self.returncode = rc
+                            self.stdout = out
+                            self.stderr = ""
+
+                    if cmd[1:2] == ["version"]:
+                        return _R(0, ver_str)
+                    if cmd[1:2] == ["status"]:
+                        return _R(0, "Config: enabled\nAccount Token: <<SET>>\nZiti Identity: id1\n")
+                    return _R(0, "")
+
+                return _run
+
+            def fake_zr_popen(argv: list[str], **kw: Any) -> _FakeProc:
+                zr_argvs.append(list(argv))
+                return _FakeProc(["access your zrok share at the following endpoints:\n https://mygemini.share.zrok.io\n"], argv=argv)
+
+            zr_v1 = ZrokLine(
+                state_dir=td,
+                local_port=29111,
+                config=ZrokLineConfig(share_name="mygemini"),
+                run_fn=make_zr_run("v1.0.4"),
+                popen_fn=fake_zr_popen,
+                binary_path="zrok.exe",
+            )
+            d_zr1 = zr_v1.diagnostics()
+            self.assertEqual(d_zr1["cli_major_version"], 1)
+            self.assertTrue(d_zr1["enabled"])
+            zr_v1.start()
+            deadline = time.time() + 2.0
+            while time.time() < deadline and not zr_v1.public_url():
+                time.sleep(0.02)
+            self.assertEqual(zr_v1.public_url(), "https://mygemini.share.zrok.io")
+            self.assertEqual(
+                zr_argvs[-1],
+                ["zrok.exe", "share", "reserved", "mygemini", "--override-endpoint", "http://127.0.0.1:29111", "--headless"],
+            )
+            zr_v1.stop()
+
+            zr_v2 = ZrokLine(
+                state_dir=td,
+                local_port=29222,
+                config=ZrokLineConfig(share_name="public:mygemini"),
+                run_fn=make_zr_run("v2.0.1"),
+                popen_fn=fake_zr_popen,
+                binary_path="zrok2.exe",
+            )
+            self.assertEqual(zr_v2.diagnostics()["cli_major_version"], 2)
+            zr_v2.start()
+            self.assertEqual(
+                zr_argvs[-1],
+                ["zrok2.exe", "share", "public", "http://127.0.0.1:29222", "--headless", "-n", "public:mygemini"],
+            )
+            zr_v2.stop()
+
+        # 3. Scoped bypass headers in GpcClient, invitation, skill_doc, and readiness
+        gc = GpcClient(
+            [
+                {"url": "https://gemini-pc-18097.usw2.devtunnels.ms", "key": "k_dt", "line": "devtunnel", "tls_tier": "provider_edge"},
+                {"url": "https://mygemini.share.zrok.io", "key": "k_zr", "line": "zrok", "tls_tier": "provider_edge"},
+                {"url": "https://my-pc.tailnet.ts.net", "key": "k_ts", "line": "tailscale_funnel", "tls_tier": "provider_edge"},
+            ],
+            renew_verify_key="rhk_testverifykey1234567890",
+        )
+        h_dt = gc._endpoint_headers(gc.endpoints[0])
+        h_zr = gc._endpoint_headers(gc.endpoints[1])
+        h_ts = gc._endpoint_headers(gc.endpoints[2])
+        self.assertEqual(h_dt.get("X-Tunnel-Skip-AntiPhishing-Page"), "true")
+        self.assertNotIn("skip_zrok_interstitial", h_dt)
+        self.assertEqual(h_zr.get("skip_zrok_interstitial"), "1")
+        self.assertNotIn("X-Tunnel-Skip-AntiPhishing-Page", h_zr)
+        self.assertNotIn("X-Tunnel-Skip-AntiPhishing-Page", h_ts)
+        self.assertNotIn("skip_zrok_interstitial", h_ts)
+
+        inv_dt = build_gemini_agent_invitation(
+            public_url="https://gemini-pc-18097.usw2.devtunnels.ms",
+            key_placeholder_or_value="k_dt",
+            primary_line="devtunnel",
+            ready_verified=True,
+            station_ready=True,
+            lang="zh",
+        )
+        self.assertIn("X-Tunnel-Skip-AntiPhishing-Page: true", inv_dt)
+        inv_zr = build_gemini_agent_invitation(
+            public_url="https://mygemini.share.zrok.io",
+            key_placeholder_or_value="k_zr",
+            primary_line="zrok",
+            ready_verified=True,
+            station_ready=True,
+            lang="en",
+        )
+        self.assertIn("skip_zrok_interstitial: 1", inv_zr)
+        sd = build_gemini_agent_skill_doc(lang="en")
+        self.assertIn("X-Tunnel-Skip-AntiPhishing-Page", sd)
+        self.assertIn("skip_zrok_interstitial", sd)
+
+        captured_reqs: list[bytes] = []
+
+        class _FakeTlsSock:
+            def __init__(self) -> None:
+                self._buf = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\n\r\n{\"ok\":true}"
+
+            def sendall(self, data: bytes) -> None:
+                captured_reqs.append(data)
+
+            def makefile(self, mode: str = "rb", *args: Any, **kwargs: Any) -> Any:
+                import io
+                return io.BytesIO(self._buf)
+
+            def close(self) -> None:
+                pass
+
+        class _FakeCtx:
+            def wrap_socket(self, raw: Any, server_hostname: str = "") -> _FakeTlsSock:
+                return _FakeTlsSock()
+
+        with mock.patch("socket.create_connection", return_value=mock.MagicMock()), mock.patch(
+            "ssl.create_default_context", return_value=_FakeCtx()
+        ):
+            st1, _ = rd._https_get_via_resolved_ip("gemini-pc-18097.usw2.devtunnels.ms", "20.1.1.1", "/health", 3.0)
+            self.assertEqual(st1, 200)
+            self.assertIn(b"X-Tunnel-Skip-AntiPhishing-Page: true\r\n", captured_reqs[-1])
+            st2, _ = rd._https_get_via_resolved_ip("mygemini.share.zrok.io", "52.1.1.1", "/health", 3.0)
+            self.assertEqual(st2, 200)
+            self.assertIn(b"skip_zrok_interstitial: 1\r\n", captured_reqs[-1])
+
+        # 4. Zero-tautology single-line direct start in CoreRuntime.start_fallback_cascade()
+        with tempfile.TemporaryDirectory() as td:
+            rt = CoreRuntime(state_dir=td, control_port=0, settle_window_s=8.0)
+            try:
+                started_calls: list[str] = []
+                for lname, slot in rt.lines.items():
+                    slot.start = (lambda n=lname, s=slot: started_calls.append(n) or s.prober.notify_started() or {"running": True})  # type: ignore[assignment]
+                    slot.runner.status = lambda: {"running": False, "public_url": None}  # type: ignore[assignment]
+                rt.lines["tailscale_funnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["devtunnel"].runner.diagnostics = lambda: {"binary_installed": True, "logged_in": True}  # type: ignore[assignment]
+                rt.lines["zrok"].runner.diagnostics = lambda: {"binary_installed": False, "enabled": False}  # type: ignore[assignment]
+
+                r_dt = rt.start_fallback_cascade()
+                self.assertEqual(r_dt.get("mode"), "direct_registered")
+                self.assertEqual(r_dt.get("selected_line"), "devtunnel")
+                self.assertEqual(started_calls, ["devtunnel"])
+                self.assertNotIn("cloudflared", r_dt)
+                self.assertNotIn("ssh_backup", r_dt)
+
+                started_calls.clear()
+                rt.lines["devtunnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["zrok"].runner.diagnostics = lambda: {"binary_installed": True, "enabled": True}  # type: ignore[assignment]
+                r_zr = rt.start_fallback_cascade()
+                self.assertEqual(r_zr.get("mode"), "direct_registered")
+                self.assertEqual(r_zr.get("selected_line"), "zrok")
+                self.assertEqual(started_calls, ["zrok"])
+                self.assertNotIn("cloudflared", r_zr)
+                self.assertNotIn("ssh_backup", r_zr)
             finally:
                 rt.stop_all()
 

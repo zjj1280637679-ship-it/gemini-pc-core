@@ -1,6 +1,6 @@
 {
   "schema": "closed-world-module-registry/v1.0",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "pseudocode_spec": "library/entropy/E3_PSEUDOCODE_NOTES.md",
   "expected_outcomes_spec": "library/LIBRARY_PPT.md",
   "covered_roots": [
@@ -46,7 +46,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -64,7 +64,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -82,7 +82,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -100,7 +100,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S3"
       ],
@@ -118,7 +118,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -136,7 +136,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2"
       ],
@@ -153,7 +153,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -172,7 +172,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2"
       ],
@@ -189,7 +189,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2"
       ],
@@ -206,7 +206,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2",
         "S3"
@@ -224,7 +224,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2"
       ],
@@ -241,7 +241,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -259,7 +259,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S1",
         "S5"
@@ -277,7 +277,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S1",
         "S2",
@@ -296,7 +296,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S3",
         "S4"
@@ -315,7 +315,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S5"
       ],
@@ -332,7 +332,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S5"
       ],
@@ -349,7 +349,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S5"
       ],
@@ -372,7 +372,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S5"
       ],
@@ -391,7 +391,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S5"
       ],
@@ -408,7 +408,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S2",
         "S3",
@@ -428,7 +428,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S3",
         "S4",
@@ -448,7 +448,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.6.0",
+      "version": "1.7.0",
       "outcome_refs": [
         "S1",
         "S2",
@@ -458,6 +458,42 @@
         "PS04"
       ],
       "rationale": "Zero-internal-dependency pure-stdlib cloud Gemini sandbox client SDK (CLIENT_SDK_VERSION == VERSION gated by distill_index.py; fetched & SHA-256 verified via POST /mcp + X-Core-Bootstrap: client_sdk): line-bucketed endpoint topology (self.lines / line_order / active_url / file_url / http_files_blocked_urls) with single-point _endpoint_headers() live token resolution and retired-URL writeback guards across 3-step self-heal, cross-wave .gpc_state bound to (initial_urls, sha256(renew_verify_key)[:16]) with strict > epoch load check (preserving same-wave epoch > cur replay protection), orthogonal never-on-wire renew_verify_key (rhk_*, zero prefix guessing, never sent in outbound headers or persisted to state cache) enforcing unconditional Fail-Closed HMAC-SHA256 X-Core-Line-Renew-Sig verification across all tiers with strict trust-lattice monotonicity and ssh_backup untrusted_relay lock, domain-SNI multi-vendor check_sandbox_network() (one.one.one.one/dns.google/gstatic.com/generate_204), line-by-line streaming SSE JSON-RPC parser, 0o600 cross-process state cache, 2x in-place upload chunk retry, unconditional high-speed in-place Range resume with Content-Length short-read detection, single-channel 30s MCP chunk halving probe (incl. 408/504/524/Time-out) + received_bytes fast-forward, single-shot Mcp-Session-Id auto-rehandshake with renew_moved tracking, gentle placeholder identity sanitization, and compact bootstrap_connect() tool signatures."
+    },
+    {
+      "id": "M24",
+      "name": "Microsoft Dev Tunnels Ingress Line",
+      "files": [
+        "ingress/line_devtunnel.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.7.0",
+      "outcome_refs": [
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "User-approved Quadrant-2 (Signup + Free) single-line direct route using standalone Microsoft Dev Tunnels CLI (devtunnel.exe, Microsoft/GitHub SSO, 5 GB/mo free, up to 10 persistent tunnels, zero VPN driver, zero VS Code dependency); idempotently manages persistent tunnel_id + fixed local proxy port, skips *-inspect.*.devtunnels.ms URLs, attaches X-Tunnel-Skip-AntiPhishing-Page: true strictly on .devtunnels.ms hosts, and connects single-line without redundant fallback routing."
+    },
+    {
+      "id": "M25",
+      "name": "OpenZiti zrok Ingress Line",
+      "files": [
+        "ingress/line_zrok.py"
+      ],
+      "role": "necessary_lifecycle",
+      "approved_by_human": true,
+      "version": "1.7.0",
+      "outcome_refs": [
+        "S2",
+        "S3"
+      ],
+      "pseudocode_refs": [
+        "PS01"
+      ],
+      "rationale": "User-approved Quadrant-2 (Signup + Free) high-bandwidth single-line direct route using OpenZiti zrok (email signup, no credit card, 5 GB/day ~ 150 GB/mo free, ideal for large file transfers); seamlessly detects and supports both zrok v1.x (reserved shares with --override-endpoint) and zrok v2.x (named shares with -n), never exposes zrok_token, attaches skip_zrok_interstitial: 1 strictly on .zrok.io hosts for Mozilla/5.0 Google-Agent parity, and connects single-line without redundant fallback routing."
     }
   ]
 }

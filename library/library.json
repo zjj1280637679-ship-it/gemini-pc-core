@@ -1,8 +1,8 @@
 {
   "schema": "distilled-code-library/v2.0",
   "project": "Gemini PC Core",
-  "version": "1.6.0",
-  "generated_at_epoch": 1797908691,
+  "version": "1.7.0",
+  "generated_at_epoch": 1797909898,
   "philosophy": {
     "center": "expected_outcomes_x_executive_ppt",
     "anti_truth_machine": true,
@@ -31,11 +31,11 @@
     "coord2_entropy_tokens_est": {
       "E1_pitch_ppt": 362,
       "E2_formal_equations": 11237,
-      "E3_pseudocode_notes": 38917,
+      "E3_pseudocode_notes": 39857,
       "E4_production_code_map": 3468
     },
-    "L3_source_files_count": 48,
-    "L3_total_code_lines": 33542
+    "L3_source_files_count": 50,
+    "L3_total_code_lines": 34872
   },
   "integrity": {
     "broken_anchors_count": 0,
@@ -46,7 +46,7 @@
     "leaked_paths": [],
     "pyproject_version_matches": true,
     "pyproject_zero_dependencies": true,
-    "client_sdk_version": "1.6.0",
+    "client_sdk_version": "1.7.0",
     "client_sdk_version_matches": true,
     "module_registry_passed": true,
     "pseudocode_governance_passed": true
@@ -54,7 +54,7 @@
   "packaging": {
     "exists": true,
     "path": "pyproject.toml",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "version_matches": true,
     "zero_dependencies": true,
     "requires_python": ">=3.10",
@@ -69,10 +69,10 @@
     "exists": true,
     "path": "library/MODULE_REGISTRY.json",
     "schema": "closed-world-module-registry/v1.0",
-    "version": "1.6.0",
-    "expected_version": "1.6.0",
+    "version": "1.7.0",
+    "expected_version": "1.7.0",
     "version_matches": true,
-    "modules_count": 23,
+    "modules_count": 25,
     "all_module_ids": [
       "M01",
       "M02",
@@ -96,10 +96,12 @@
       "M20",
       "M21",
       "M22",
-      "M23"
+      "M23",
+      "M24",
+      "M25"
     ],
-    "registered_files_count": 31,
-    "actual_covered_files_count": 31,
+    "registered_files_count": 33,
+    "actual_covered_files_count": 33,
     "unregistered_files": [],
     "missing_registered_files": [],
     "forbidden_symbol_hits": [],
@@ -121,7 +123,9 @@
         "M10",
         "M11",
         "M15",
-        "M16"
+        "M16",
+        "M24",
+        "M25"
       ],
       "PS02": [
         "M02",
@@ -184,7 +188,7 @@
   "pseudocode_governance": {
     "passed": true,
     "path": "library/entropy/E3_PSEUDOCODE_NOTES.md",
-    "expected_version": "1.6.0",
+    "expected_version": "1.7.0",
     "sections_found": [
       "PS01",
       "PS02",
@@ -194,12 +198,12 @@
       "PS06"
     ],
     "section_versions": {
-      "PS01": "v1.6.0",
-      "PS02": "v1.6.0",
-      "PS03": "v1.6.0",
-      "PS04": "v1.6.0",
-      "PS05": "v1.6.0",
-      "PS06": "v1.6.0"
+      "PS01": "v1.7.0",
+      "PS02": "v1.7.0",
+      "PS03": "v1.7.0",
+      "PS04": "v1.7.0",
+      "PS05": "v1.7.0",
+      "PS06": "v1.7.0"
     },
     "missing_sections": [],
     "ledger_has_current_version": true,
@@ -252,9 +256,9 @@
   },
   "bidirectional_verification": {
     "schema": "dual-coord-bidirectional-verification/v2.0",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "version_matches": true,
-    "generated_at_epoch": 1797908394,
+    "generated_at_epoch": 1797909895,
     "overall_passed": true,
     "sandbox_bidir_v5": "T",
     "live_public_tier2_v5": "SUSP",
@@ -612,7 +616,7 @@
       "path": "library/entropy/E3_PSEUDOCODE_NOTES.md",
       "entropy": "high_entropy",
       "abstraction": "abstract",
-      "tokens_est": 38917,
+      "tokens_est": 39857,
       "sections": [
         "PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活",
         "PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连",
@@ -622,7 +626,7 @@
         "PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑",
         "伪代码段落演进与修改理由台账"
       ],
-      "verified_anchors": 150
+      "verified_anchors": 169
     },
     "E4_production_code_map": {
       "exists": true,
@@ -1039,7 +1043,7 @@
       {
         "path": "build_installer.ps1",
         "language": "ps1",
-        "lines": 496,
+        "lines": 498,
         "summary": "",
         "symbols": [],
         "raw_imports": []
@@ -1203,7 +1207,7 @@
       {
         "path": "core/decision_kernel.py",
         "language": "python",
-        "lines": 353,
+        "lines": 359,
         "summary": "Formal Decision Kernel implementing DECISION_TOPOLOGY_THEORY.md axioms.",
         "symbols": [
           {
@@ -1223,190 +1227,190 @@
           {
             "qualname": "is_trust_strictly_higher",
             "kind": "function",
-            "line_start": 65,
-            "line_end": 69,
+            "line_start": 71,
+            "line_end": 75,
             "doc": "Return True iff `src_tier` strictly dominates `dst_tier` in the trust lattice."
           },
           {
             "qualname": "neg_t",
             "kind": "function",
-            "line_start": 72,
-            "line_end": 77,
+            "line_start": 78,
+            "line_end": 83,
             "doc": ""
           },
           {
             "qualname": "and5",
             "kind": "function",
-            "line_start": 80,
-            "line_end": 88,
+            "line_start": 86,
+            "line_end": 94,
             "doc": "Safety conjunction ∧_5: NA is identity, F is absorbing zero."
           },
           {
             "qualname": "or5",
             "kind": "function",
-            "line_start": 91,
-            "line_end": 99,
+            "line_start": 97,
+            "line_end": 105,
             "doc": "Optimistic disjunction ∨_5: NA is identity, T is absorbing zero."
           },
           {
             "qualname": "agg5",
             "kind": "function",
-            "line_start": 102,
-            "line_end": 114,
+            "line_start": 108,
+            "line_end": 120,
             "doc": "Unbiased peer evidence aggregation ⊕_5: NA < {T, F} < TOP < SUSP."
           },
           {
             "qualname": "override5",
             "kind": "function",
-            "line_start": 117,
-            "line_end": 119,
+            "line_start": 123,
+            "line_end": 125,
             "doc": "Priority override ▷_5 (non-commutative): passes through ONLY on NA."
           },
           {
             "qualname": "gate",
             "kind": "function",
-            "line_start": 122,
-            "line_end": 128,
+            "line_start": 128,
+            "line_end": 134,
             "doc": "Conditional gating functor Γ_G: lazy NA on F/NA, propagates SUSP/TOP."
           },
           {
             "qualname": "resolve_deny",
             "kind": "function",
-            "line_start": 131,
-            "line_end": 133,
+            "line_start": 137,
+            "line_end": 139,
             "doc": "CR-4 deny-overrides conflict resolution homomorphism ρ_F(TOP) = F."
           },
           {
             "qualname": "evaluate_deontic",
             "kind": "function",
-            "line_start": 136,
-            "line_end": 152,
+            "line_start": 142,
+            "line_end": 158,
             "doc": "Stage 2 orthogonal deontic interpreter over (v(α), v(¬α)) ∈ V5 × V5."
           },
           {
             "qualname": "cyclic_arc_contains",
             "kind": "function",
-            "line_start": 159,
-            "line_end": 166,
+            "line_start": 165,
+            "line_end": 172,
             "doc": "Axiom T-1: Directed half-open arc [start, end) on S^1_P (handles midnight wrap)."
           },
           {
             "qualname": "MonotonicWindow",
             "kind": "class",
-            "line_start": 170,
-            "line_end": 189,
+            "line_start": 176,
+            "line_end": 195,
             "doc": "Axioms T-2, B-1, B-2: Left-closed right-open monotonic window [start, exp)."
           },
           {
             "qualname": "MonotonicWindow.expire_mono",
             "kind": "method",
-            "line_start": 180,
-            "line_end": 181,
+            "line_start": 186,
+            "line_end": 187,
             "doc": ""
           },
           {
             "qualname": "MonotonicWindow.is_valid",
             "kind": "method",
-            "line_start": 183,
-            "line_end": 186,
+            "line_start": 189,
+            "line_end": 192,
             "doc": ""
           },
           {
             "qualname": "MonotonicWindow.remaining_s",
             "kind": "method",
-            "line_start": 188,
-            "line_end": 189,
+            "line_start": 194,
+            "line_end": 195,
             "doc": ""
           },
           {
             "qualname": "ChannelHealthState",
             "kind": "class",
-            "line_start": 196,
-            "line_end": 200,
+            "line_start": 202,
+            "line_end": 206,
             "doc": ""
           },
           {
             "qualname": "HysteresisProberState",
             "kind": "class",
-            "line_start": 203,
-            "line_end": 323,
+            "line_start": 209,
+            "line_end": 329,
             "doc": "Primitive 7' anti-Zeno state tracker bound strictly to T_mono."
           },
           {
             "qualname": "HysteresisProberState.__init__",
             "kind": "method",
-            "line_start": 212,
-            "line_end": 231,
+            "line_start": 218,
+            "line_end": 237,
             "doc": ""
           },
           {
             "qualname": "HysteresisProberState.mark_starting",
             "kind": "method",
-            "line_start": 233,
-            "line_end": 242,
+            "line_start": 239,
+            "line_end": 248,
             "doc": ""
           },
           {
             "qualname": "HysteresisProberState.mark_stopped",
             "kind": "method",
-            "line_start": 244,
-            "line_end": 253,
+            "line_start": 250,
+            "line_end": 259,
             "doc": ""
           },
           {
             "qualname": "HysteresisProberState.record_probe",
             "kind": "method",
-            "line_start": 255,
-            "line_end": 300,
+            "line_start": 261,
+            "line_end": 306,
             "doc": "Apply a probe result. Stale-epoch probes are ignored (CR-2)."
           },
           {
             "qualname": "HysteresisProberState.as_v5",
             "kind": "method",
-            "line_start": 302,
-            "line_end": 310,
+            "line_start": 308,
+            "line_end": 316,
             "doc": ""
           },
           {
             "qualname": "HysteresisProberState.snapshot",
             "kind": "method",
-            "line_start": 312,
-            "line_end": 323,
+            "line_start": 318,
+            "line_end": 329,
             "doc": ""
           },
           {
             "qualname": "EpochVector",
             "kind": "class",
-            "line_start": 330,
-            "line_end": 353,
+            "line_start": 336,
+            "line_end": 359,
             "doc": "Orthogonal 2D monotonic epoch vector e = (e_route, e_hs)."
           },
           {
             "qualname": "EpochVector.__init__",
             "kind": "method",
-            "line_start": 333,
-            "line_end": 336,
+            "line_start": 339,
+            "line_end": 342,
             "doc": ""
           },
           {
             "qualname": "EpochVector.bump_route",
             "kind": "method",
-            "line_start": 338,
-            "line_end": 341,
+            "line_start": 344,
+            "line_end": 347,
             "doc": ""
           },
           {
             "qualname": "EpochVector.bump_hs",
             "kind": "method",
-            "line_start": 343,
-            "line_end": 346,
+            "line_start": 349,
+            "line_end": 352,
             "doc": ""
           },
           {
             "qualname": "EpochVector.snapshot",
             "kind": "method",
-            "line_start": 348,
-            "line_end": 353,
+            "line_start": 354,
+            "line_end": 359,
             "doc": ""
           }
         ]
@@ -1872,28 +1876,28 @@
       {
         "path": "ingress/guidance.py",
         "language": "python",
-        "lines": 535,
+        "lines": 679,
         "summary": "Structured setup guidance, registration links, and local-Agent-assist prompts per ingress tier.",
         "symbols": [
           {
             "qualname": "compute_line_scores",
             "kind": "function",
             "line_start": 122,
-            "line_end": 306,
+            "line_end": 360,
             "doc": "Compute BOTH intrinsic 6-axis scores AND counterfactual world-modulated effective scores."
           },
           {
             "qualname": "rank_lines_for_world",
             "kind": "function",
-            "line_start": 309,
-            "line_end": 328,
+            "line_start": 363,
+            "line_end": 390,
             "doc": "Deterministically rank all channels under ANY counterfactual world context (F10)."
           },
           {
             "qualname": "build_line_guidance",
             "kind": "function",
-            "line_start": 331,
-            "line_end": 535,
+            "line_start": 393,
+            "line_end": 679,
             "doc": "Return bilingual setup guidance, registration links, and copyable local-Agent assist prompts."
           }
         ]
@@ -2120,6 +2124,126 @@
             "kind": "method",
             "line_start": 241,
             "line_end": 255,
+            "doc": ""
+          }
+        ]
+      },
+      {
+        "path": "ingress/line_devtunnel.py",
+        "language": "python",
+        "lines": 381,
+        "summary": "AST-isolated Microsoft Dev Tunnels (`devtunnel`) ingress channel line (Module M24).",
+        "symbols": [
+          {
+            "qualname": "find_devtunnel_binary",
+            "kind": "function",
+            "line_start": 31,
+            "line_end": 53,
+            "doc": "Locate standalone Microsoft `devtunnel.exe` without mutating host PATH."
+          },
+          {
+            "qualname": "DevTunnelConfig",
+            "kind": "class",
+            "line_start": 57,
+            "line_end": 59,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine",
+            "kind": "class",
+            "line_start": 62,
+            "line_end": 381,
+            "doc": "Isolated Microsoft Dev Tunnels runner (single-line stable registered route)."
+          },
+          {
+            "qualname": "DevTunnelLine.__init__",
+            "kind": "method",
+            "line_start": 68,
+            "line_end": 92,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.preferred_bind_port",
+            "kind": "method",
+            "line_start": 94,
+            "line_end": 100,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.set_local_port",
+            "kind": "method",
+            "line_start": 102,
+            "line_end": 104,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.configure",
+            "kind": "method",
+            "line_start": 106,
+            "line_end": 127,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine._probe_user_login",
+            "kind": "method",
+            "line_start": 129,
+            "line_end": 166,
+            "doc": "Read-only `devtunnel user show --json` login probe (zero PII / zero tokens)."
+          },
+          {
+            "qualname": "DevTunnelLine._ensure_persistent_tunnel",
+            "kind": "method",
+            "line_start": 168,
+            "line_end": 216,
+            "doc": "Idempotently ensure persistent tunnel ID + HTTP port mapping + anonymous access exist."
+          },
+          {
+            "qualname": "DevTunnelLine.diagnostics",
+            "kind": "method",
+            "line_start": 218,
+            "line_end": 237,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.start",
+            "kind": "method",
+            "line_start": 239,
+            "line_end": 277,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine._watch_output",
+            "kind": "method",
+            "line_start": 279,
+            "line_end": 329,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.stop",
+            "kind": "method",
+            "line_start": 331,
+            "line_end": 353,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.public_url",
+            "kind": "method",
+            "line_start": 355,
+            "line_end": 357,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine.status",
+            "kind": "method",
+            "line_start": 359,
+            "line_end": 372,
+            "doc": ""
+          },
+          {
+            "qualname": "DevTunnelLine._persist",
+            "kind": "method",
+            "line_start": 374,
+            "line_end": 381,
             "doc": ""
           }
         ]
@@ -2723,6 +2847,126 @@
         ]
       },
       {
+        "path": "ingress/line_zrok.py",
+        "language": "python",
+        "lines": 341,
+        "summary": "AST-isolated OpenZiti `zrok` ingress channel line (Module M25).",
+        "symbols": [
+          {
+            "qualname": "find_zrok_binary",
+            "kind": "function",
+            "line_start": 30,
+            "line_end": 60,
+            "doc": "Locate `zrok2` or `zrok` executable on Windows without mutating host PATH."
+          },
+          {
+            "qualname": "_has_zrok_environment_file",
+            "kind": "function",
+            "line_start": 63,
+            "line_end": 74,
+            "doc": "Boolean-only check for an enabled zrok environment file (NEVER reads/exposes zrok_token)."
+          },
+          {
+            "qualname": "ZrokLineConfig",
+            "kind": "class",
+            "line_start": 78,
+            "line_end": 79,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine",
+            "kind": "class",
+            "line_start": 82,
+            "line_end": 341,
+            "doc": "Isolated OpenZiti `zrok` runner supporting v1.x reserved shares & v2.x named shares."
+          },
+          {
+            "qualname": "ZrokLine.__init__",
+            "kind": "method",
+            "line_start": 88,
+            "line_end": 112,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine.set_local_port",
+            "kind": "method",
+            "line_start": 114,
+            "line_end": 116,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine.configure",
+            "kind": "method",
+            "line_start": 118,
+            "line_end": 129,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine._detect_major_version",
+            "kind": "method",
+            "line_start": 131,
+            "line_end": 151,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine._probe_enabled",
+            "kind": "method",
+            "line_start": 153,
+            "line_end": 177,
+            "doc": "Read-only check whether zrok environment is enabled (zero token exposure)."
+          },
+          {
+            "qualname": "ZrokLine.diagnostics",
+            "kind": "method",
+            "line_start": 179,
+            "line_end": 197,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine.start",
+            "kind": "method",
+            "line_start": 199,
+            "line_end": 241,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine._watch_output",
+            "kind": "method",
+            "line_start": 243,
+            "line_end": 290,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine.stop",
+            "kind": "method",
+            "line_start": 292,
+            "line_end": 314,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine.public_url",
+            "kind": "method",
+            "line_start": 316,
+            "line_end": 318,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine.status",
+            "kind": "method",
+            "line_start": 320,
+            "line_end": 332,
+            "doc": ""
+          },
+          {
+            "qualname": "ZrokLine._persist",
+            "kind": "method",
+            "line_start": 334,
+            "line_end": 341,
+            "doc": ""
+          }
+        ]
+      },
+      {
         "path": "ingress/proxy_listener.py",
         "language": "python",
         "lines": 1164,
@@ -2901,126 +3145,140 @@
       {
         "path": "ingress/readiness.py",
         "language": "python",
-        "lines": 352,
+        "lines": 372,
         "summary": "Active end-to-end public readiness prober bound to e_route & Primitive 7' hysteresis.",
         "symbols": [
           {
             "qualname": "_is_pinggy_host",
             "kind": "function",
-            "line_start": 36,
-            "line_end": 38,
+            "line_start": 38,
+            "line_end": 40,
             "doc": ""
           },
           {
             "qualname": "_is_ngrok_host",
             "kind": "function",
-            "line_start": 41,
-            "line_end": 43,
+            "line_start": 43,
+            "line_end": 45,
+            "doc": ""
+          },
+          {
+            "qualname": "_is_devtunnel_host",
+            "kind": "function",
+            "line_start": 48,
+            "line_end": 50,
+            "doc": ""
+          },
+          {
+            "qualname": "_is_zrok_host",
+            "kind": "function",
+            "line_start": 53,
+            "line_end": 55,
             "doc": ""
           },
           {
             "qualname": "_resolve_via_doh",
             "kind": "function",
-            "line_start": 46,
-            "line_end": 63,
+            "line_start": 58,
+            "line_end": 75,
             "doc": ""
           },
           {
             "qualname": "_https_get_via_resolved_ip",
             "kind": "function",
-            "line_start": 66,
-            "line_end": 99,
+            "line_start": 78,
+            "line_end": 115,
             "doc": "Perform a full X.509 certificate + SNI verified HTTPS GET directly against resolved edge IP."
           },
           {
             "qualname": "_validate_health_payload",
             "kind": "function",
-            "line_start": 102,
-            "line_end": 122,
+            "line_start": 118,
+            "line_end": 138,
             "doc": ""
           },
           {
             "qualname": "probe_public_health",
             "kind": "function",
-            "line_start": 125,
-            "line_end": 193,
+            "line_start": 141,
+            "line_end": 213,
             "doc": "Actively verify `<public_url>/health` returns HTTP 200 + matching plane + route_epoch."
           },
           {
             "qualname": "ActiveReadinessProber",
             "kind": "class",
-            "line_start": 196,
-            "line_end": 352,
+            "line_start": 216,
+            "line_end": 372,
             "doc": "Background active prober preventing both false-green and false-red states (Pitfall C)."
           },
           {
             "qualname": "ActiveReadinessProber.__init__",
             "kind": "method",
-            "line_start": 199,
-            "line_end": 239,
+            "line_start": 219,
+            "line_end": 259,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.apply_tuning",
             "kind": "method",
-            "line_start": 241,
-            "line_end": 256,
+            "line_start": 261,
+            "line_end": 276,
             "doc": "Hot-apply readiness probe intervals, timeout, and hysteresis parameters cleanly."
           },
           {
             "qualname": "ActiveReadinessProber.start",
             "kind": "method",
-            "line_start": 258,
-            "line_end": 263,
+            "line_start": 278,
+            "line_end": 283,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.stop",
             "kind": "method",
-            "line_start": 265,
-            "line_end": 267,
+            "line_start": 285,
+            "line_end": 287,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.notify_started",
             "kind": "method",
-            "line_start": 269,
-            "line_end": 275,
+            "line_start": 289,
+            "line_end": 295,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.notify_stopped",
             "kind": "method",
-            "line_start": 277,
-            "line_end": 289,
+            "line_start": 297,
+            "line_end": 309,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.notify_url_discovered",
             "kind": "method",
-            "line_start": 291,
-            "line_end": 297,
+            "line_start": 311,
+            "line_end": 317,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.probe_once",
             "kind": "method",
-            "line_start": 299,
-            "line_end": 334,
+            "line_start": 319,
+            "line_end": 354,
             "doc": ""
           },
           {
             "qualname": "ActiveReadinessProber.current_interval_s",
             "kind": "method",
-            "line_start": 336,
-            "line_end": 341,
+            "line_start": 356,
+            "line_end": 361,
             "doc": "Fast 4s probe during startup/degraded recovery; relax to 30s steady-state once READY_VERIFIED."
           },
           {
             "qualname": "ActiveReadinessProber._loop",
             "kind": "method",
-            "line_start": 343,
-            "line_end": 352,
+            "line_start": 363,
+            "line_end": 372,
             "doc": ""
           }
         ]
@@ -3625,7 +3883,7 @@
       {
         "path": "server.py",
         "language": "python",
-        "lines": 2491,
+        "lines": 2577,
         "summary": "Loopback-only Control Plane & Three-Pillar Coordinator (127.0.0.1:18095).",
         "symbols": [
           {
@@ -3681,7 +3939,7 @@
             "qualname": "CoreRuntime",
             "kind": "class",
             "line_start": 186,
-            "line_end": 2006,
+            "line_end": 2092,
             "doc": "Assembles Pillar 1 (Ingress), Pillar 2 (Handshake), and Pillar 3 (Gemini PC Station)."
           },
           {
@@ -3702,308 +3960,308 @@
             "qualname": "CoreRuntime._save_persisted_line_configs",
             "kind": "method",
             "line_start": 274,
-            "line_end": 336,
+            "line_end": 347,
             "doc": "Persist non-secret line prefs and local-only secrets separately under data/state/."
           },
           {
             "qualname": "CoreRuntime._restore_persisted_line_configs",
             "kind": "method",
-            "line_start": 338,
-            "line_end": 404,
+            "line_start": 349,
+            "line_end": 432,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._load_available_lines",
             "kind": "method",
-            "line_start": 406,
-            "line_end": 475,
+            "line_start": 434,
+            "line_end": 505,
             "doc": "Dynamically discover installed channel line modules (physical ablation survival)."
           },
           {
             "qualname": "CoreRuntime._get_renew_hmac_key",
             "kind": "method",
-            "line_start": 477,
-            "line_end": 479,
+            "line_start": 507,
+            "line_end": 509,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._normalize_agent_identity",
             "kind": "method",
-            "line_start": 493,
-            "line_end": 516,
+            "line_start": 523,
+            "line_end": 546,
             "doc": "Sanitize an agent identity string (zero secrets, zero control chars) and classify self_reported."
           },
           {
             "qualname": "CoreRuntime._load_agent_access_log",
             "kind": "method",
-            "line_start": 518,
-            "line_end": 568,
+            "line_start": 548,
+            "line_end": 598,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._persist_agent_access_log_locked",
             "kind": "method",
-            "line_start": 570,
-            "line_end": 579,
+            "line_start": 600,
+            "line_end": 609,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._record_agent_activity",
             "kind": "method",
-            "line_start": 581,
-            "line_end": 662,
+            "line_start": 611,
+            "line_end": 692,
             "doc": "Record sanitized cloud Agent activity from an authenticated public ingress listener."
           },
           {
             "qualname": "CoreRuntime.agent_presence_snapshot",
             "kind": "method",
-            "line_start": 664,
-            "line_end": 693,
+            "line_start": 694,
+            "line_end": 723,
             "doc": "Return zero-secret real-time cloud Agent presence telemetry for /health and /api/overview."
           },
           {
             "qualname": "CoreRuntime.get_agent_access_log",
             "kind": "method",
-            "line_start": 695,
-            "line_end": 705,
+            "line_start": 725,
+            "line_end": 735,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.clear_agent_access_log",
             "kind": "method",
-            "line_start": 707,
-            "line_end": 712,
+            "line_start": 737,
+            "line_end": 742,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._apply_runtime_tuning",
             "kind": "method",
-            "line_start": 714,
-            "line_end": 723,
+            "line_start": 744,
+            "line_end": 753,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._apply_station_tuning",
             "kind": "method",
-            "line_start": 725,
-            "line_end": 730,
+            "line_start": 755,
+            "line_end": 760,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._register_hub_nodes_and_edges",
             "kind": "method",
-            "line_start": 732,
-            "line_end": 939,
+            "line_start": 762,
+            "line_end": 971,
             "doc": "Register all participating modules and explicit directed contract edges in `self.hub` (`M22`)."
           },
           {
             "qualname": "CoreRuntime.configure_line",
             "kind": "method",
-            "line_start": 941,
-            "line_end": 985,
+            "line_start": 973,
+            "line_end": 1025,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.pin_and_start_ssh",
             "kind": "method",
-            "line_start": 987,
-            "line_end": 1002,
+            "line_start": 1027,
+            "line_end": 1042,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.generate_custom_domain_token",
             "kind": "method",
-            "line_start": 1004,
-            "line_end": 1014,
+            "line_start": 1044,
+            "line_end": 1054,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._detect_registered_direct_line",
             "kind": "method",
-            "line_start": 1016,
-            "line_end": 1055,
+            "line_start": 1056,
+            "line_end": 1103,
             "doc": "Return `(line_name, slot, already_running)` if the user has already routed/configured a stable registered path."
           },
           {
             "qualname": "CoreRuntime.start_fallback_cascade",
             "kind": "method",
-            "line_start": 1057,
-            "line_end": 1142,
+            "line_start": 1105,
+            "line_end": 1190,
             "doc": "One-click connect: direct single line for user-registered routes; fallback cascade ONLY for no-signup free."
           },
           {
             "qualname": "CoreRuntime.probe_all_running",
             "kind": "method",
-            "line_start": 1144,
-            "line_end": 1149,
+            "line_start": 1192,
+            "line_end": 1197,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.stop_all_ingress",
             "kind": "method",
-            "line_start": 1151,
-            "line_end": 1171,
+            "line_start": 1199,
+            "line_end": 1219,
             "doc": "Cleanly close all public ingress tunnels & return to loopback-only Local Standby."
           },
           {
             "qualname": "CoreRuntime.rotate_builtin_key",
             "kind": "method",
-            "line_start": 1173,
-            "line_end": 1190,
+            "line_start": 1221,
+            "line_end": 1238,
             "doc": "Atomically rotate the built-in local access key, invalidate prior sessions, and persist cleanly."
           },
           {
             "qualname": "CoreRuntime._ensure_builtin_started",
             "kind": "method",
-            "line_start": 1192,
-            "line_end": 1219,
+            "line_start": 1240,
+            "line_end": 1267,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.register_station_auto",
             "kind": "method",
-            "line_start": 1221,
-            "line_end": 1254,
+            "line_start": 1269,
+            "line_end": 1302,
             "doc": "Register PC Control upstream according to station_mode (`auto` | `builtin` | `external`)."
           },
           {
             "qualname": "CoreRuntime.set_station_mode",
             "kind": "method",
-            "line_start": 1256,
-            "line_end": 1265,
+            "line_start": 1304,
+            "line_end": 1313,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.resolve_ui_lang",
             "kind": "method",
-            "line_start": 1267,
-            "line_end": 1278,
+            "line_start": 1315,
+            "line_end": 1326,
             "doc": "Resolve effective UI language (`auto` follows Windows display language; manual `zh`/`en` overrides)."
           },
           {
             "qualname": "CoreRuntime.set_ui_lang",
             "kind": "method",
-            "line_start": 1280,
-            "line_end": 1287,
+            "line_start": 1328,
+            "line_end": 1335,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.reveal_builtin_key",
             "kind": "method",
-            "line_start": 1289,
-            "line_end": 1295,
+            "line_start": 1337,
+            "line_end": 1343,
             "doc": "Return local built-in engine key ONLY over authenticated 6-way loopback."
           },
           {
             "qualname": "CoreRuntime.primary_verified_line",
             "kind": "method",
-            "line_start": 1297,
-            "line_end": 1323,
+            "line_start": 1345,
+            "line_end": 1371,
             "doc": "Select highest-S_upg READY_VERIFIED line strictly per Formula F1 (consistent with overview())."
           },
           {
             "qualname": "CoreRuntime.overview",
             "kind": "method",
-            "line_start": 1325,
-            "line_end": 1830,
+            "line_start": 1373,
+            "line_end": 1916,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._format_engine_label",
             "kind": "method",
-            "line_start": 1832,
-            "line_end": 1843,
+            "line_start": 1918,
+            "line_end": 1929,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime._current_initial_line_epochs",
             "kind": "method",
-            "line_start": 1845,
-            "line_end": 1853,
+            "line_start": 1931,
+            "line_end": 1939,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.build_skill_doc",
             "kind": "method",
-            "line_start": 1855,
-            "line_end": 1866,
+            "line_start": 1941,
+            "line_end": 1952,
             "doc": "Build the post-auth zero-secret skill document served via `X-Core-Bootstrap: skill_doc`."
           },
           {
             "qualname": "CoreRuntime.build_prompt",
             "kind": "method",
-            "line_start": 1868,
-            "line_end": 1993,
+            "line_start": 1954,
+            "line_end": 2079,
             "doc": ""
           },
           {
             "qualname": "CoreRuntime.stop_all",
             "kind": "method",
-            "line_start": 1995,
-            "line_end": 2006,
+            "line_start": 2081,
+            "line_end": 2092,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer",
             "kind": "class",
-            "line_start": 2009,
-            "line_end": 2491,
+            "line_start": 2095,
+            "line_end": 2577,
             "doc": "Loopback-only HTTP/1.1 Control Plane enforcing R_loopback 6-way guard."
           },
           {
             "qualname": "ControlPlaneServer.__init__",
             "kind": "method",
-            "line_start": 2012,
-            "line_end": 2021,
+            "line_start": 2098,
+            "line_end": 2107,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer._mint_panel_ticket",
             "kind": "method",
-            "line_start": 2023,
-            "line_end": 2033,
+            "line_start": 2109,
+            "line_end": 2119,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer._extract_panel_cookie",
             "kind": "method",
-            "line_start": 2035,
-            "line_end": 2041,
+            "line_start": 2121,
+            "line_end": 2127,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer._mint_panel_cookie_locked",
             "kind": "method",
-            "line_start": 2043,
-            "line_end": 2051,
+            "line_start": 2129,
+            "line_end": 2137,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer._claim_panel_session",
             "kind": "method",
-            "line_start": 2053,
-            "line_end": 2073,
+            "line_start": 2139,
+            "line_end": 2159,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer.start",
             "kind": "method",
-            "line_start": 2075,
-            "line_end": 2129,
+            "line_start": 2161,
+            "line_end": 2215,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer.stop",
             "kind": "method",
-            "line_start": 2131,
-            "line_end": 2141,
+            "line_start": 2217,
+            "line_end": 2227,
             "doc": ""
           },
           {
             "qualname": "ControlPlaneServer._handle",
             "kind": "method",
-            "line_start": 2143,
-            "line_end": 2491,
+            "line_start": 2229,
+            "line_end": 2577,
             "doc": ""
           }
         ]
@@ -4362,105 +4620,105 @@
       {
         "path": "station/gemini_pc_adapter.py",
         "language": "python",
-        "lines": 659,
+        "lines": 683,
         "summary": "Spec 03 (P3) Gemini Agent PC Control Station Adapter (Module M14).",
         "symbols": [
           {
             "qualname": "get_client_sdk_bytes_and_sha256",
             "kind": "function",
-            "line_start": 40,
-            "line_end": 44,
+            "line_start": 46,
+            "line_end": 50,
             "doc": "Read `station/gpc_client.py` raw bytes and compute its SHA-256 hex digest."
           },
           {
             "qualname": "_render_bootstrap_snippet",
             "kind": "function",
-            "line_start": 47,
-            "line_end": 160,
+            "line_start": 53,
+            "line_end": 172,
             "doc": "Render the compact SHA-256-pinned bootstrap loader (zero side-effect import, offline detection)."
           },
           {
             "qualname": "_collect_endpoints_spec",
             "kind": "function",
-            "line_start": 163,
-            "line_end": 288,
+            "line_start": 175,
+            "line_end": 312,
             "doc": ""
           },
           {
             "qualname": "_build_tuning_payload",
             "kind": "function",
-            "line_start": 291,
-            "line_end": 306,
+            "line_start": 315,
+            "line_end": 330,
             "doc": ""
           },
           {
             "qualname": "build_gemini_agent_invitation",
             "kind": "function",
-            "line_start": 309,
-            "line_end": 398,
+            "line_start": 333,
+            "line_end": 422,
             "doc": "Build a minimal, zero-code, first-person invitation card for pasting to Gemini."
           },
           {
             "qualname": "build_gemini_agent_skill_doc",
             "kind": "function",
-            "line_start": 401,
-            "line_end": 499,
+            "line_start": 425,
+            "line_end": 523,
             "doc": "Build the post-auth skill document returned via `X-Core-Bootstrap: skill_doc` (zero raw secrets)."
           },
           {
             "qualname": "build_gemini_agent_sandbox_prompt",
             "kind": "function",
-            "line_start": 502,
-            "line_end": 577,
+            "line_start": 526,
+            "line_end": 601,
             "doc": "Unified compatibility dispatcher (`invitation` default | `skill_doc` | `full_client`)."
           },
           {
             "qualname": "GeminiPcStationAdapter",
             "kind": "class",
-            "line_start": 580,
-            "line_end": 659,
+            "line_start": 604,
+            "line_end": 683,
             "doc": "P3 adapter connecting the local Gemini Agent PC Control upstream to P2 HandshakeBus."
           },
           {
             "qualname": "GeminiPcStationAdapter.__init__",
             "kind": "method",
-            "line_start": 585,
-            "line_end": 596,
+            "line_start": 609,
+            "line_end": 620,
             "doc": ""
           },
           {
             "qualname": "GeminiPcStationAdapter.set_upstream_bearer",
             "kind": "method",
-            "line_start": 598,
-            "line_end": 601,
+            "line_start": 622,
+            "line_end": 625,
             "doc": "Keep an in-memory upstream bearer for untrusted_relay scoped-token swap."
           },
           {
             "qualname": "GeminiPcStationAdapter.get_upstream_bearer",
             "kind": "method",
-            "line_start": 603,
-            "line_end": 604,
+            "line_start": 627,
+            "line_end": 628,
             "doc": ""
           },
           {
             "qualname": "GeminiPcStationAdapter._probe_station_metadata",
             "kind": "method",
-            "line_start": 606,
-            "line_end": 630,
+            "line_start": 630,
+            "line_end": 654,
             "doc": "Read-only HTTP probe against upstream /health & RFC 9728 metadata (zero disk snooping)."
           },
           {
             "qualname": "GeminiPcStationAdapter.register",
             "kind": "method",
-            "line_start": 632,
-            "line_end": 650,
+            "line_start": 656,
+            "line_end": 674,
             "doc": ""
           },
           {
             "qualname": "GeminiPcStationAdapter.snapshot",
             "kind": "method",
-            "line_start": 652,
-            "line_end": 659,
+            "line_start": 676,
+            "line_end": 683,
             "doc": ""
           }
         ]
@@ -4468,308 +4726,308 @@
       {
         "path": "station/gpc_client.py",
         "language": "python",
-        "lines": 1659,
+        "lines": 1672,
         "summary": "Standalone Line-Bucketed Cloud Sandbox Client SDK for Gemini PC Core (Module M23).",
         "symbols": [
           {
             "qualname": "_get_header",
             "kind": "function",
-            "line_start": 100,
-            "line_end": 117,
+            "line_start": 109,
+            "line_end": 126,
             "doc": "Case-insensitive header lookup compatible with HTTPMessage and plain dicts."
           },
           {
             "qualname": "_read_http_error_body",
             "kind": "function",
-            "line_start": 120,
-            "line_end": 127,
+            "line_start": 129,
+            "line_end": 136,
             "doc": ""
           },
           {
             "qualname": "_ep_tls_tier",
             "kind": "function",
-            "line_start": 130,
-            "line_end": 137,
+            "line_start": 139,
+            "line_end": 146,
             "doc": ""
           },
           {
             "qualname": "_sanitize_agent_identity",
             "kind": "function",
-            "line_start": 140,
-            "line_end": 148,
+            "line_start": 149,
+            "line_end": 157,
             "doc": "Gently sanitize AGENT_IDENTITY (clear unedited placeholders without raising)."
           },
           {
             "qualname": "_safe_identity_header_value",
             "kind": "function",
-            "line_start": 151,
-            "line_end": 159,
+            "line_start": 160,
+            "line_end": 168,
             "doc": ""
           },
           {
             "qualname": "_is_placeholder_key",
             "kind": "function",
-            "line_start": 162,
-            "line_end": 164,
+            "line_start": 171,
+            "line_end": 173,
             "doc": ""
           },
           {
             "qualname": "_is_edge_waf_403_http",
             "kind": "function",
-            "line_start": 167,
-            "line_end": 171,
+            "line_start": 176,
+            "line_end": 180,
             "doc": ""
           },
           {
             "qualname": "_is_tunnel_or_edge_http_error",
             "kind": "function",
-            "line_start": 174,
-            "line_end": 183,
+            "line_start": 183,
+            "line_end": 192,
             "doc": ""
           },
           {
             "qualname": "_is_endpoint_auth_error",
             "kind": "function",
-            "line_start": 186,
-            "line_end": 187,
+            "line_start": 195,
+            "line_end": 196,
             "doc": ""
           },
           {
             "qualname": "_is_idempotent_mcp_call",
             "kind": "function",
-            "line_start": 190,
-            "line_end": 200,
+            "line_start": 199,
+            "line_end": 209,
             "doc": ""
           },
           {
             "qualname": "_is_mcp_session_expired_error",
             "kind": "function",
-            "line_start": 203,
-            "line_end": 215,
+            "line_start": 212,
+            "line_end": 224,
             "doc": "Detect MCP session expiry even when client's local session_id is currently None."
           },
           {
             "qualname": "_is_safe_pre_origin_http_error",
             "kind": "function",
-            "line_start": 218,
-            "line_end": 230,
+            "line_start": 227,
+            "line_end": 239,
             "doc": "Strict pre-origin HTTP error classifier (only proven dead-tunnel 502s are pre-origin)."
           },
           {
             "qualname": "_is_safe_pre_origin_exc",
             "kind": "function",
-            "line_start": 233,
-            "line_end": 241,
+            "line_start": 242,
+            "line_end": 250,
             "doc": ""
           },
           {
             "qualname": "_is_timeout_exc",
             "kind": "function",
-            "line_start": 244,
-            "line_end": 253,
+            "line_start": 253,
+            "line_end": 262,
             "doc": ""
           },
           {
             "qualname": "_has_remote_edge_headers",
             "kind": "function",
-            "line_start": 256,
-            "line_end": 268,
+            "line_start": 265,
+            "line_end": 277,
             "doc": ""
           },
           {
             "qualname": "_local_sha256",
             "kind": "function",
-            "line_start": 271,
-            "line_end": 279,
+            "line_start": 280,
+            "line_end": 288,
             "doc": ""
           },
           {
             "qualname": "_parse_sse_jsonrpc",
             "kind": "function",
-            "line_start": 282,
-            "line_end": 315,
+            "line_start": 291,
+            "line_end": 324,
             "doc": ""
           },
           {
             "qualname": "_read_sse_stream_jsonrpc",
             "kind": "function",
-            "line_start": 318,
-            "line_end": 370,
+            "line_start": 327,
+            "line_end": 379,
             "doc": "Stream SSE response line-by-line and return immediately once matching JSON-RPC arrives."
           },
           {
             "qualname": "_default_state_dir",
             "kind": "function",
-            "line_start": 373,
-            "line_end": 376,
+            "line_start": 382,
+            "line_end": 385,
             "doc": ""
           },
           {
             "qualname": "GpcClient",
             "kind": "class",
-            "line_start": 379,
-            "line_end": 1659,
+            "line_start": 388,
+            "line_end": 1672,
             "doc": "Line-bucketed, HMAC-verified, multi-ingress failover client for Gemini PC Core."
           },
           {
             "qualname": "GpcClient.__init__",
             "kind": "method",
-            "line_start": 382,
-            "line_end": 482,
+            "line_start": 391,
+            "line_end": 491,
             "doc": ""
           },
           {
             "qualname": "GpcClient.endpoints",
             "kind": "method",
-            "line_start": 485,
-            "line_end": 490,
+            "line_start": 494,
+            "line_end": 499,
             "doc": ""
           },
           {
             "qualname": "GpcClient._find_endpoint_by_url",
             "kind": "method",
-            "line_start": 492,
-            "line_end": 499,
+            "line_start": 501,
+            "line_end": 508,
             "doc": ""
           },
           {
             "qualname": "GpcClient._load_state",
             "kind": "method",
-            "line_start": 501,
-            "line_end": 573,
+            "line_start": 510,
+            "line_end": 582,
             "doc": ""
           },
           {
             "qualname": "GpcClient._save_state",
             "kind": "method",
-            "line_start": 575,
-            "line_end": 616,
+            "line_start": 584,
+            "line_end": 625,
             "doc": ""
           },
           {
             "qualname": "GpcClient._endpoint_headers",
             "kind": "method",
-            "line_start": 618,
-            "line_end": 651,
+            "line_start": 627,
+            "line_end": 664,
             "doc": ""
           },
           {
             "qualname": "GpcClient._ordered_endpoints",
             "kind": "method",
-            "line_start": 653,
-            "line_end": 683,
+            "line_start": 666,
+            "line_end": 696,
             "doc": ""
           },
           {
             "qualname": "GpcClient.check_sandbox_network",
             "kind": "method",
-            "line_start": 685,
-            "line_end": 740,
+            "line_start": 698,
+            "line_end": 753,
             "doc": "Proxy-aware HTTP probe resisting transparent-proxy false positives (407/synthetic 403/502)."
           },
           {
             "qualname": "GpcClient.apply_inband_renew",
             "kind": "method",
-            "line_start": 742,
-            "line_end": 859,
+            "line_start": 755,
+            "line_end": 872,
             "doc": "Apply HMAC-verified, trust-lattice-checked in-band endpoint renewal to line buckets."
           },
           {
             "qualname": "GpcClient._post_mcp",
             "kind": "method",
-            "line_start": 864,
-            "line_end": 904,
+            "line_start": 877,
+            "line_end": 917,
             "doc": ""
           },
           {
             "qualname": "GpcClient._ambiguous_http_msg",
             "kind": "method",
-            "line_start": 906,
-            "line_end": 915,
+            "line_start": 919,
+            "line_end": 928,
             "doc": ""
           },
           {
             "qualname": "GpcClient._ambiguous_exc_msg",
             "kind": "method",
-            "line_start": 917,
-            "line_end": 926,
+            "line_start": 930,
+            "line_end": 939,
             "doc": ""
           },
           {
             "qualname": "GpcClient._set_active_after_success",
             "kind": "method",
-            "line_start": 928,
-            "line_end": 935,
+            "line_start": 941,
+            "line_end": 948,
             "doc": ""
           },
           {
             "qualname": "GpcClient.mcp_call",
             "kind": "method",
-            "line_start": 937,
-            "line_end": 1135,
+            "line_start": 950,
+            "line_end": 1148,
             "doc": ""
           },
           {
             "qualname": "GpcClient._mcp_filetransfer_call",
             "kind": "method",
-            "line_start": 1137,
-            "line_end": 1159,
+            "line_start": 1150,
+            "line_end": 1172,
             "doc": ""
           },
           {
             "qualname": "GpcClient._mcp_upload_file",
             "kind": "method",
-            "line_start": 1161,
-            "line_end": 1232,
+            "line_start": 1174,
+            "line_end": 1245,
             "doc": ""
           },
           {
             "qualname": "GpcClient._mcp_download_file",
             "kind": "method",
-            "line_start": 1234,
-            "line_end": 1299,
+            "line_start": 1247,
+            "line_end": 1312,
             "doc": ""
           },
           {
             "qualname": "GpcClient._abort_http_upload",
             "kind": "method",
-            "line_start": 1301,
-            "line_end": 1313,
+            "line_start": 1314,
+            "line_end": 1326,
             "doc": ""
           },
           {
             "qualname": "GpcClient._mark_http_files_waf_blocked",
             "kind": "method",
-            "line_start": 1315,
-            "line_end": 1319,
+            "line_start": 1328,
+            "line_end": 1332,
             "doc": ""
           },
           {
             "qualname": "GpcClient.upload_file",
             "kind": "method",
-            "line_start": 1321,
-            "line_end": 1466,
+            "line_start": 1334,
+            "line_end": 1479,
             "doc": ""
           },
           {
             "qualname": "GpcClient.download_file",
             "kind": "method",
-            "line_start": 1468,
-            "line_end": 1600,
+            "line_start": 1481,
+            "line_end": 1613,
             "doc": ""
           },
           {
             "qualname": "GpcClient.format_tool_signatures",
             "kind": "method",
-            "line_start": 1603,
-            "line_end": 1627,
+            "line_start": 1616,
+            "line_end": 1640,
             "doc": "Format MCP tools/list response into compact `Name(p1, p2)` signatures."
           },
           {
             "qualname": "GpcClient.bootstrap_connect",
             "kind": "method",
-            "line_start": 1629,
-            "line_end": 1659,
+            "line_start": 1642,
+            "line_end": 1672,
             "doc": "Run full Step-0/Step-1 handshake: network probe -> initialize -> initialized -> tools/list -> Info."
           }
         ]
@@ -4885,56 +5143,56 @@
       {
         "path": "tests/test_fallback_and_guidance.py",
         "language": "python",
-        "lines": 291,
+        "lines": 296,
         "summary": "Tests for 4-tier fallback ingress, custom domain token gate, guidance & failover prompt.",
         "symbols": [
           {
             "qualname": "TestFallbackAndGuidance",
             "kind": "class",
             "line_start": 27,
-            "line_end": 287,
+            "line_end": 292,
             "doc": ""
           },
           {
             "qualname": "TestFallbackAndGuidance.test_ast_isolation_includes_custom_domain_and_guidance",
             "kind": "method",
             "line_start": 28,
-            "line_end": 48,
+            "line_end": 50,
             "doc": ""
           },
           {
             "qualname": "TestFallbackAndGuidance.test_custom_domain_url_validation_and_edge_token_stripping",
             "kind": "method",
-            "line_start": 50,
-            "line_end": 123,
+            "line_start": 52,
+            "line_end": 125,
             "doc": ""
           },
           {
             "qualname": "TestFallbackAndGuidance.test_four_tier_overview_guidance_config_redaction_and_failover_prompt",
             "kind": "method",
-            "line_start": 125,
-            "line_end": 216,
+            "line_start": 127,
+            "line_end": 221,
             "doc": ""
           },
           {
             "qualname": "TestFallbackAndGuidance.test_concurrent_multi_channel_route_epoch_monotonicity",
             "kind": "method",
-            "line_start": 218,
-            "line_end": 232,
+            "line_start": 223,
+            "line_end": 237,
             "doc": ""
           },
           {
             "qualname": "TestFallbackAndGuidance.test_adaptive_prober_backoff_and_stale_tmp_cleanup",
             "kind": "method",
-            "line_start": 234,
-            "line_end": 266,
+            "line_start": 239,
+            "line_end": 271,
             "doc": ""
           },
           {
             "qualname": "TestFallbackAndGuidance.test_tailscale_funnel_port_validation_and_status_parsing",
             "kind": "method",
-            "line_start": 268,
-            "line_end": 287,
+            "line_start": 273,
+            "line_end": 292,
             "doc": ""
           }
         ]
@@ -5071,7 +5329,7 @@
       {
         "path": "tests/test_pure_silver_purity.py",
         "language": "python",
-        "lines": 6675,
+        "lines": 6927,
         "summary": "Pure-silver element purity tests (v1.2.0 · F6 & F13).",
         "symbols": [
           {
@@ -5148,7 +5406,7 @@
             "qualname": "TestPureSilverPurity",
             "kind": "class",
             "line_start": 105,
-            "line_end": 6671,
+            "line_end": 6923,
             "doc": ""
           },
           {
@@ -5260,204 +5518,211 @@
             "qualname": "TestPureSilverPurity.test_graceful_settling_window_and_early_exit",
             "kind": "method",
             "line_start": 1150,
-            "line_end": 1191,
+            "line_end": 1193,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_pinggy_45m_rotation_token_ttl_no_401_blackout_at_3300s",
             "kind": "method",
-            "line_start": 1193,
-            "line_end": 1274,
+            "line_start": 1195,
+            "line_end": 1276,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_stability_rank_wins_even_when_slot_indices_are_reversed",
             "kind": "method",
-            "line_start": 1276,
-            "line_end": 1327,
+            "line_start": 1278,
+            "line_end": 1329,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_heterogeneous_full_lifetime_vs_homogeneous_half_cycle_stagger",
             "kind": "method",
-            "line_start": 1329,
-            "line_end": 1385,
+            "line_start": 1331,
+            "line_end": 1387,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_primary_standby_decoupled_signatures_and_honest_countdown_kinds",
             "kind": "method",
-            "line_start": 1387,
-            "line_end": 1488,
+            "line_start": 1389,
+            "line_end": 1490,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_next_rotate_reanchors_on_failover_and_unexpected_reconnect",
             "kind": "method",
-            "line_start": 1490,
-            "line_end": 1598,
+            "line_start": 1492,
+            "line_end": 1600,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_pinggy_no_screen_header_scoped_and_html_interstitial_failover",
             "kind": "method",
-            "line_start": 1600,
-            "line_end": 1702,
+            "line_start": 1602,
+            "line_end": 1704,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_change_triggered_inband_renew_via_client_line_epoch_and_strip",
             "kind": "method",
-            "line_start": 1704,
-            "line_end": 1811,
+            "line_start": 1706,
+            "line_end": 1813,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_config_redact_catches_inband_renew_key_and_header_value",
             "kind": "method",
-            "line_start": 1813,
-            "line_end": 1826,
+            "line_start": 1815,
+            "line_end": 1828,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_body_limit_primitive3_partition_mcp_4mib_vs_upload_10mib",
             "kind": "method",
-            "line_start": 1828,
-            "line_end": 1944,
+            "line_start": 1830,
+            "line_end": 1946,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v125_system_default_lang_detection_prefs_persistence_headers_and_bilingual_prompt",
             "kind": "method",
-            "line_start": 1946,
-            "line_end": 2048,
+            "line_start": 1948,
+            "line_end": 2050,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v126_sandbox_network_precheck_and_end_to_end_chunked_file_transfer_via_proxy",
             "kind": "method",
-            "line_start": 2050,
-            "line_end": 2293,
+            "line_start": 2052,
+            "line_end": 2295,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v126_settle_comparison_connected_vs_trying_lifetime_ranks",
             "kind": "method",
-            "line_start": 2295,
-            "line_end": 2373,
+            "line_start": 2297,
+            "line_end": 2375,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v127_pure_gold_waf_403_mcp_filetransfer_fallback_and_file_idx_decoupling",
             "kind": "method",
-            "line_start": 2375,
-            "line_end": 2570,
+            "line_start": 2377,
+            "line_end": 2572,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v128_google_agent_ua_failback_guard_dirty_prefix_recovery_and_files_inband_renew",
             "kind": "method",
-            "line_start": 2572,
-            "line_end": 2871,
+            "line_start": 2574,
+            "line_end": 2873,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v129_firewall_symmetry_lhr_soft_refresh_401_failover_and_custom_edge_header",
             "kind": "method",
-            "line_start": 2874,
-            "line_end": 3375,
+            "line_start": 2876,
+            "line_end": 3377,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v1210_downward_standby_sync_idempotency_resume_sse_and_guards",
             "kind": "method",
-            "line_start": 3377,
-            "line_end": 3818,
+            "line_start": 3379,
+            "line_end": 3820,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v140_hardening_and_agent_presence_regressions",
             "kind": "method",
-            "line_start": 3820,
-            "line_end": 4185,
+            "line_start": 3822,
+            "line_end": 4187,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v141_agent_self_report_identity_and_persistent_access_log",
             "kind": "method",
-            "line_start": 4187,
-            "line_end": 4341,
+            "line_start": 4189,
+            "line_end": 4343,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v141_category_error_free_hardening",
             "kind": "method",
-            "line_start": 4343,
-            "line_end": 4472,
+            "line_start": 4345,
+            "line_end": 4474,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v142_chunk_retry_idempotency_session_heal_and_non_pii_prompt",
             "kind": "method",
-            "line_start": 4474,
-            "line_end": 4731,
+            "line_start": 4476,
+            "line_end": 4733,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v150_sdk_bootstrap_line_buckets_hmac_and_all_10_fixes",
             "kind": "method",
-            "line_start": 4733,
-            "line_end": 4954,
+            "line_start": 4735,
+            "line_end": 4956,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v151_orthogonal_renew_verify_key_and_bootstrap_offline_probe",
             "kind": "method",
-            "line_start": 4956,
-            "line_end": 5175,
+            "line_start": 4958,
+            "line_end": 5177,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v153_counterfactual_self_heal_wave_isolation_and_ssot",
             "kind": "method",
-            "line_start": 5177,
-            "line_end": 5647,
+            "line_start": 5179,
+            "line_end": 5649,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v154_installer_atomic_verify_and_cloudflared_corpse_immunity",
             "kind": "method",
-            "line_start": 5649,
-            "line_end": 5754,
+            "line_start": 5651,
+            "line_end": 5756,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v155_invitation_and_post_auth_skill_doc_decoupling",
             "kind": "method",
-            "line_start": 5757,
-            "line_end": 5975,
+            "line_start": 5759,
+            "line_end": 5977,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v156_installer_and_uninstaller_bilingual_lang_sync",
             "kind": "method",
-            "line_start": 5977,
-            "line_end": 6157,
+            "line_start": 5979,
+            "line_end": 6159,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v157_audit_log_key_rotation_external_fail_closed_and_panel_tickets",
             "kind": "method",
-            "line_start": 6159,
-            "line_end": 6392,
+            "line_start": 6161,
+            "line_end": 6394,
             "doc": ""
           },
           {
             "qualname": "TestPureSilverPurity.test_v160_signup_free_stable_routes_without_extra_routing",
             "kind": "method",
-            "line_start": 6394,
-            "line_end": 6671,
+            "line_start": 6396,
+            "line_end": 6675,
             "doc": "v1.6.0: Harden Tailscale Funnel & ngrok Free AND ensure registered routes launch single-line with ZERO extra routing."
+          },
+          {
+            "qualname": "TestPureSilverPurity.test_v170_devtunnel_and_zrok_single_line_registered_routes",
+            "kind": "method",
+            "line_start": 6677,
+            "line_end": 6923,
+            "doc": "v1.7.0: Verify M24 DevTunnelLine, M25 ZrokLine, scoped bypass headers, and single-line direct start without extra routing."
           }
         ]
       },
@@ -5550,7 +5815,7 @@
       {
         "path": "ui/app.js",
         "language": "js",
-        "lines": 2738,
+        "lines": 2790,
         "summary": "",
         "symbols": [],
         "raw_imports": []
@@ -5679,182 +5944,182 @@
       {
         "path": "verify/dual_coord_bidir_harness.py",
         "language": "python",
-        "lines": 2758,
+        "lines": 2762,
         "summary": "Dual-Coordinate Serial-Parallel Bidirectional Verification Harness for Gemini PC Core.",
         "symbols": [
           {
             "qualname": "_ControlledFakeProc",
             "kind": "class",
-            "line_start": 88,
-            "line_end": 126,
+            "line_start": 90,
+            "line_end": 128,
             "doc": "Fake subprocess whose stdout lines and exit timing can be controlled deterministically."
           },
           {
             "qualname": "_ControlledFakeProc.__init__",
             "kind": "method",
-            "line_start": 91,
-            "line_end": 99,
+            "line_start": 93,
+            "line_end": 101,
             "doc": ""
           },
           {
             "qualname": "_ControlledFakeProc._iter_lines",
             "kind": "method",
-            "line_start": 101,
-            "line_end": 107,
+            "line_start": 103,
+            "line_end": 109,
             "doc": ""
           },
           {
             "qualname": "_ControlledFakeProc.poll",
             "kind": "method",
-            "line_start": 109,
-            "line_end": 110,
+            "line_start": 111,
+            "line_end": 112,
             "doc": ""
           },
           {
             "qualname": "_ControlledFakeProc.terminate",
             "kind": "method",
-            "line_start": 112,
-            "line_end": 114,
+            "line_start": 114,
+            "line_end": 116,
             "doc": ""
           },
           {
             "qualname": "_ControlledFakeProc.kill",
             "kind": "method",
-            "line_start": 116,
-            "line_end": 118,
+            "line_start": 118,
+            "line_end": 120,
             "doc": ""
           },
           {
             "qualname": "_ControlledFakeProc.wait",
             "kind": "method",
-            "line_start": 120,
-            "line_end": 126,
+            "line_start": 122,
+            "line_end": 128,
             "doc": ""
           },
           {
             "qualname": "_no_proxy_opener",
             "kind": "function",
-            "line_start": 129,
-            "line_end": 130,
+            "line_start": 131,
+            "line_end": 132,
             "doc": ""
           },
           {
             "qualname": "_http_request",
             "kind": "function",
-            "line_start": 133,
-            "line_end": 163,
+            "line_start": 135,
+            "line_end": 165,
             "doc": ""
           },
           {
             "qualname": "_extract_prompt_code",
             "kind": "function",
-            "line_start": 166,
-            "line_end": 170,
+            "line_start": 168,
+            "line_end": 172,
             "doc": ""
           },
           {
             "qualname": "_load_prompt_namespace",
             "kind": "function",
-            "line_start": 173,
-            "line_end": 186,
+            "line_start": 175,
+            "line_end": 188,
             "doc": "Compile and instantiate a v1.5.x bootstrap client block cleanly using local `station/gpc_client.py`."
           },
           {
             "qualname": "_build_full_client_prompt_from_runtime",
             "kind": "function",
-            "line_start": 189,
-            "line_end": 258,
+            "line_start": 191,
+            "line_end": 260,
             "doc": "Build the executable `mode='full_client'` client block matching `rt`'s verified endpoints (v1.5.5)."
           },
           {
             "qualname": "ProbeOutcome",
             "kind": "class",
-            "line_start": 262,
-            "line_end": 270,
+            "line_start": 264,
+            "line_end": 272,
             "doc": ""
           },
           {
             "qualname": "audit_dual_coordinates",
             "kind": "function",
-            "line_start": 278,
-            "line_end": 551,
+            "line_start": 280,
+            "line_end": 553,
             "doc": "Audit Coordinate System 1 (Ontology) x Coordinate System 2 (Entropy E1-E4)."
           },
           {
             "qualname": "_make_mock_ready_line",
             "kind": "function",
-            "line_start": 560,
-            "line_end": 615,
+            "line_start": 562,
+            "line_end": 617,
             "doc": "Attach a live local loopback proxy + deterministic READY_VERIFIED state to a CoreRuntime slot."
           },
           {
             "qualname": "_execute_probe_spec",
             "kind": "function",
-            "line_start": 618,
-            "line_end": 646,
+            "line_start": 620,
+            "line_end": 648,
             "doc": ""
           },
           {
             "qualname": "_build_probe_specs",
             "kind": "function",
-            "line_start": 649,
-            "line_end": 1973,
+            "line_start": 651,
+            "line_end": 1977,
             "doc": "Build the 12 coordinate-mapped probes shared identically by Serial and Decoupled Parallel."
           },
           {
             "qualname": "_serialize_outcomes",
             "kind": "function",
-            "line_start": 1976,
-            "line_end": 1988,
+            "line_start": 1980,
+            "line_end": 1992,
             "doc": ""
           },
           {
             "qualname": "run_forward_serial_pipeline",
             "kind": "function",
-            "line_start": 1991,
-            "line_end": 2001,
+            "line_start": 1995,
+            "line_end": 2005,
             "doc": "Execute strict 4-stage serial verification: Main -> Lifecycle -> Watchdog -> Virtual User."
           },
           {
             "qualname": "_run_parallel_stress_round",
             "kind": "function",
-            "line_start": 2009,
-            "line_end": 2287,
+            "line_start": 2013,
+            "line_end": 2291,
             "doc": "Run one full shared-runtime concurrent stress round (R1-R5)."
           },
           {
             "qualname": "run_decoupled_parallel_runtime",
             "kind": "function",
-            "line_start": 2290,
-            "line_end": 2335,
+            "line_start": 2294,
+            "line_end": 2339,
             "doc": "Run P01-P13 CONCURRENTLY + Anti-First-Green multi-round shared-runtime stress (R1-R5 x N)."
           },
           {
             "qualname": "_query_windows_process_mb",
             "kind": "function",
-            "line_start": 2343,
-            "line_end": 2367,
+            "line_start": 2347,
+            "line_end": 2371,
             "doc": "Read-only Windows process liveness & Private RAM probe."
           },
           {
             "qualname": "run_live_public_tier2",
             "kind": "function",
-            "line_start": 2370,
-            "line_end": 2490,
+            "line_start": 2374,
+            "line_end": 2494,
             "doc": "Tier 2 real-world verification: LIVE public HTTPS tunnels + sustained multi-sample dwell watchdog."
           },
           {
             "qualname": "build_terminal_expectation_ledger",
             "kind": "function",
-            "line_start": 2498,
-            "line_end": 2600,
+            "line_start": 2502,
+            "line_end": 2604,
             "doc": "Map LIBRARY_PPT S1-S5 to explicit V5 verdicts (T / SUSP / F) across Reach Tiers 1-3."
           },
           {
             "qualname": "run_bidirectional_verification",
             "kind": "function",
-            "line_start": 2603,
-            "line_end": 2722,
+            "line_start": 2607,
+            "line_end": 2726,
             "doc": "Run Coord Audit + Forward Serial + Multi-Round Decoupled Parallel + Optional Live Tier 2 + V5 Ledger."
           }
         ]
@@ -5892,6 +6157,11 @@
         "kind": "import"
       },
       {
+        "from": "ingress/line_devtunnel.py",
+        "to": "core/config_redact.py",
+        "kind": "import"
+      },
+      {
         "from": "ingress/line_ngrok.py",
         "to": "core/config_redact.py",
         "kind": "import"
@@ -5908,6 +6178,11 @@
       },
       {
         "from": "ingress/line_tailscale_funnel.py",
+        "to": "core/config_redact.py",
+        "kind": "import"
+      },
+      {
+        "from": "ingress/line_zrok.py",
         "to": "core/config_redact.py",
         "kind": "import"
       },
@@ -6198,6 +6473,11 @@
       },
       {
         "from": "tests/test_pure_silver_purity.py",
+        "to": "ingress/line_devtunnel.py",
+        "kind": "import"
+      },
+      {
+        "from": "tests/test_pure_silver_purity.py",
         "to": "ingress/line_ngrok.py",
         "kind": "import"
       },
@@ -6209,6 +6489,11 @@
       {
         "from": "tests/test_pure_silver_purity.py",
         "to": "ingress/line_tailscale_funnel.py",
+        "kind": "import"
+      },
+      {
+        "from": "tests/test_pure_silver_purity.py",
+        "to": "ingress/line_zrok.py",
         "kind": "import"
       },
       {

@@ -1,5 +1,13 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.7.0] - 2026-12-22
+
+### Added & Improved
+- **补齐「注册 + 免费」第一梯队全套 4 条正交单线直连通道（新增 Microsoft Dev Tunnels 与 zrok，均零冗余路由）**：
+  - **Microsoft Dev Tunnels（`ingress/line_devtunnel.py` · `M24`）**：支持独立 `devtunnel.exe` CLI（微软或 GitHub 免费登录，免信用卡、免 VS Code、免 VPN 驱动，5 GB/月与最多 10 条持久 `*.devtunnels.ms` 域名），支持可选持久 `tunnel_id` + 固定本机代理端口（默认 `18097`），自动过滤 `-inspect.` 辅助地址并在探活/客户端/邀请函中按域名附带 `X-Tunnel-Skip-AntiPhishing-Page: true`。
+  - **OpenZiti zrok（`ingress/line_zrok.py` · `M25`）**：支持邮箱免费注册、5 GB/天（约 150 GB/月）大流量免费额度，无缝兼容 `zrok` v1 保留共享（`--override-endpoint`）与 `zrok2` v2 命名共享（`-n`），零密钥落盘并在探活/客户端/邀请函中按域名附带 `skip_zrok_interstitial: 1` 兼容云端 `Google-Agent`。
+  - **统一单线直连与文案纠偏**：将 `devtunnel` 与 `zrok` 接入 `server.py` 单线直连检测与控制台配置抽屉（同样绝不叠加临时隧道或第三方中继），并同步更新 `ngrok` 免费版最新配额说明（1 GB/月、20,000 请求/月、最多 3 个并发 Agent）。
+
 ## [1.6.0] - 2026-12-22
 
 ### Added & Improved

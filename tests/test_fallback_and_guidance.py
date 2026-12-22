@@ -30,6 +30,8 @@ class TestFallbackAndGuidance(unittest.TestCase):
             "line_cloudflared": ROOT / "ingress" / "line_cloudflared.py",
             "line_ssh_backup": ROOT / "ingress" / "line_ssh_backup.py",
             "line_tailscale_funnel": ROOT / "ingress" / "line_tailscale_funnel.py",
+            "line_devtunnel": ROOT / "ingress" / "line_devtunnel.py",
+            "line_zrok": ROOT / "ingress" / "line_zrok.py",
             "line_ngrok": ROOT / "ingress" / "line_ngrok.py",
             "line_custom_domain": ROOT / "ingress" / "line_custom_domain.py",
             "guidance": ROOT / "ingress" / "guidance.py",
@@ -157,7 +159,10 @@ class TestFallbackAndGuidance(unittest.TestCase):
                 ov = json.loads(raw_ov)
                 self.assertEqual(r_ov.status, 200)
                 names = [l["name"] for l in ov["lines"]]
-                self.assertEqual(set(names), {"cloudflared", "ssh_backup", "tailscale_funnel", "ngrok", "custom_domain"})
+                self.assertEqual(
+                    set(names),
+                    {"cloudflared", "ssh_backup", "tailscale_funnel", "devtunnel", "zrok", "ngrok", "custom_domain"},
+                )
                 # Under F10 counterfactual ranking, configuring custom_domain promotes it to feasibility_v5='T',
                 # so it must rank strictly ahead of unconfigured SUSP lines (tailscale_funnel / ngrok)!
                 by_name = {l["name"]: l for l in ov["lines"]}

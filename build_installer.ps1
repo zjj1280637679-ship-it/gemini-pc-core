@@ -53,6 +53,8 @@ try {
         'ingress\line_cloudflared.py',
         'ingress\line_ssh_backup.py',
         'ingress\line_tailscale_funnel.py',
+        'ingress\line_devtunnel.py',
+        'ingress\line_zrok.py',
         'ingress\line_ngrok.py',
         'ingress\line_custom_domain.py',
         'ingress\guidance.py',

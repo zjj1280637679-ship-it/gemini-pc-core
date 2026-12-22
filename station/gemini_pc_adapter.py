@@ -20,7 +20,13 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from core.decision_kernel import NGROK_HOST_SUFFIXES, PINGGY_HOST_SUFFIXES, EpochVector
+from core.decision_kernel import (
+    DEVTUNNEL_HOST_SUFFIXES,
+    NGROK_HOST_SUFFIXES,
+    PINGGY_HOST_SUFFIXES,
+    ZROK_HOST_SUFFIXES,
+    EpochVector,
+)
 from handshake.bus import HandshakeBus
 
 STATION_ID = "gemini-agent-pc"
@@ -80,6 +86,8 @@ def _render_bootstrap_snippet(
 
     pinggy_lit = repr(tuple(PINGGY_HOST_SUFFIXES))
     ngrok_lit = repr(tuple(NGROK_HOST_SUFFIXES))
+    devtunnel_lit = repr(tuple(DEVTUNNEL_HOST_SUFFIXES))
+    zrok_lit = repr(tuple(ZROK_HOST_SUFFIXES))
     rk_lit = json.dumps(str(renew_verify_key or "").strip(), ensure_ascii=False)
     return f"""import hashlib, importlib.util, os, tempfile, urllib.error, urllib.request
 from urllib.parse import urlsplit as _us
@@ -113,6 +121,10 @@ def _load_gpc():
                 hdrs["X-Pinggy-No-Screen"] = "true"
             if _h_host.endswith({ngrok_lit}):
                 hdrs["ngrok-skip-browser-warning"] = "1"
+            if _h_host.endswith({devtunnel_lit}):
+                hdrs["X-Tunnel-Skip-AntiPhishing-Page"] = "true"
+            if _h_host.endswith({zrok_lit}):
+                hdrs["skip_zrok_interstitial"] = "1"
             try:
                 req = urllib.request.Request(f"{{u}}/mcp", data=b"{{}}", headers=hdrs, method="POST")
                 with urllib.request.urlopen(req, timeout=15) as r:
@@ -199,6 +211,10 @@ def _collect_endpoints_spec(
             p_line = "cloudflared"
         elif ".ts.net" in base.lower():
             p_line = "tailscale_funnel"
+        elif ".devtunnels.ms" in base.lower():
+            p_line = "devtunnel"
+        elif ".zrok.io" in base.lower():
+            p_line = "zrok"
         elif ".ngrok" in base.lower():
             p_line = "ngrok"
         else:
@@ -219,6 +235,10 @@ def _collect_endpoints_spec(
             extras.append("X-Pinggy-No-Screen: true")
         if any(s in base.lower() for s in NGROK_HOST_SUFFIXES):
             extras.append("ngrok-skip-browser-warning: 1")
+        if any(s in base.lower() for s in DEVTUNNEL_HOST_SUFFIXES):
+            extras.append("X-Tunnel-Skip-AntiPhishing-Page: true")
+        if any(s in base.lower() for s in ZROK_HOST_SUFFIXES):
+            extras.append("skip_zrok_interstitial: 1")
         if p_eh:
             extras.append(f"{p_eh}: {p_ek}" if p_ek else p_eh)
         extra_str = (" · " + ", ".join(extras)) if extras else ""
@@ -257,6 +277,10 @@ def _collect_endpoints_spec(
             extras.append("X-Pinggy-No-Screen: true")
         if any(s in u.lower() for s in NGROK_HOST_SUFFIXES):
             extras.append("ngrok-skip-browser-warning: 1")
+        if any(s in u.lower() for s in DEVTUNNEL_HOST_SUFFIXES):
+            extras.append("X-Tunnel-Skip-AntiPhishing-Page: true")
+        if any(s in u.lower() for s in ZROK_HOST_SUFFIXES):
+            extras.append("skip_zrok_interstitial: 1")
         eh_name = str(ep.get("edge_header_name") or ep.get("edge_header") or "").strip()
         eh_key = str(ep.get("edge_key") or ep.get("gateway_token") or "").strip()
         if eh_name:

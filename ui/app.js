@@ -21,7 +21,7 @@
       advShow: "密钥、地址与原文 ▾",
       advHide: "收起密钥与原文 ▴",
       ladderTitle: "公网通道选择",
-      ladderSub: "免注册通道开箱即用并自动补备；已注册的免费固定域（Tailscale / ngrok）直接单线直连，不叠加多余路由",
+      ladderSub: "免注册通道开箱即用并自动补备；已注册的免费固定域（Tailscale / Dev Tunnels / zrok / ngrok）直接单线直连，不叠加多余路由",
       coldLabel: "免注册 · 免费直连（零账号开箱即用，自动补备）",
       upgLabel: "注册且免费 · 稳定固定域 / 自有域名（单线直连，无需路由）",
       copyPrompt: "复制邀请函给 Gemini",
@@ -127,7 +127,7 @@
       advShow: "Key, URL & Prompt ▾",
       advHide: "Hide Key & Prompt ▴",
       ladderTitle: "Public Connection Routes",
-      ladderSub: "Use No-Signup Free routes for instant start (with automatic fallback), or launch a registered free fixed domain (Tailscale / ngrok) directly as a single line—no extra routing.",
+      ladderSub: "Use No-Signup Free routes for instant start (with automatic fallback), or launch a registered free fixed domain (Tailscale / Dev Tunnels / zrok / ngrok) directly as a single line—no extra routing.",
       coldLabel: "No Signup · Free Direct (Zero account, automatic fallback)",
       upgLabel: "Free Signup · Stable Fixed / Custom Domain (Single line, no extra routing)",
       copyPrompt: "Copy Invitation for Gemini",
@@ -550,6 +550,8 @@
         : "Cloudflare Quick",
       ssh_backup: lang === "en" ? "Windows Built-in OpenSSH" : "Windows 内置 OpenSSH",
       tailscale_funnel: "Tailscale Funnel",
+      devtunnel: "Microsoft Dev Tunnels",
+      zrok: "zrok (OpenZiti)",
       ngrok: "ngrok",
       custom_domain: lang === "en" ? "Custom Domain / Reverse Proxy" : "自定义域名 / 反代",
     }[ln.name] || ln.name;
@@ -594,6 +596,20 @@
       axes.appendChild(makePill(isEnCard ? "Single Line · No Routing" : "单线直连 · 无路由", ""));
       if (d.binary_installed && d.logged_in && !d.all_funnel_ports_occupied) {
         axes.appendChild(makePill(isEnCard ? "Signed In · Ready" : "已登录可直启", "hi"));
+      }
+    } else if (ln.name === "devtunnel") {
+      axes.appendChild(makePill(isEnCard ? "Free Signup (MS/GitHub)" : "免费注册 (微软/GitHub)", "hi"));
+      axes.appendChild(makePill(isEnCard ? "5 GB/mo · Persistent" : "5 GB/月 · 持久域", "hi"));
+      axes.appendChild(makePill(isEnCard ? "Single Line · No Routing" : "单线直连 · 无路由", ""));
+      if (d.binary_installed && d.logged_in) {
+        axes.appendChild(makePill(isEnCard ? "Signed In · Ready" : "已登录可直启", "hi"));
+      }
+    } else if (ln.name === "zrok") {
+      axes.appendChild(makePill(isEnCard ? "Free Signup · OSS" : "免费注册 · 开源", "hi"));
+      axes.appendChild(makePill(isEnCard ? "5 GB/day · Large Files" : "5 GB/天 · 适合大文件", "hi"));
+      axes.appendChild(makePill(isEnCard ? "Single Line · No Routing" : "单线直连 · 无路由", ""));
+      if (d.binary_installed && d.enabled) {
+        axes.appendChild(makePill(isEnCard ? "Enabled · Ready" : "环境已激活", "hi"));
       }
     } else if (ln.name === "ngrok") {
       axes.appendChild(makePill(isEnCard ? "Free Signup" : "免费注册", "hi"));
@@ -890,6 +906,34 @@
       });
       act.appendChild(bSave);
       elDrawerForm.appendChild(act);
+    } else if (ln.name === "devtunnel") {
+      const inpTid = document.createElement("input"); inpTid.type = "text"; inpTid.value = d.tunnel_id || ""; inpTid.placeholder = isEn ? "gemini-pc (optional persistent ID)" : "gemini-pc（可选，填了即固定持久域）";
+      addField(grid, isEn ? "Persistent Tunnel ID (Optional)" : "持久 Tunnel ID（可选）", inpTid);
+      const inpPort = document.createElement("input"); inpPort.type = "number"; inpPort.value = String(d.bind_port || 18097);
+      addField(grid, isEn ? "Fixed Local Port (when ID set)" : "固定本地端口（设 ID 时使用）", inpPort);
+      elDrawerForm.appendChild(grid);
+      const act = document.createElement("div"); act.className = "row"; act.style.marginTop = "10px";
+      const bSave = document.createElement("button"); bSave.className = "primary sm"; bSave.textContent = isEn ? "Save & Start Dev Tunnels" : "保存并启动 Dev Tunnels";
+      bSave.addEventListener("click", async function () {
+        const res = await api("/api/lines/devtunnel/configure", "POST", { tunnel_id: inpTid.value, bind_port: Number(inpPort.value || 18097), restart: true });
+        showNotice(res.ok ? "ok" : "err", res.ok ? (isEn ? "Microsoft Dev Tunnels started!" : "Microsoft Dev Tunnels 已启动！") : ((isEn ? "Start failed (install & run `devtunnel user login` first): " : "启动失败（请先安装并执行 `devtunnel user login`）: ") + res.error));
+        lastDrawerFormKey = ""; lastOverviewSig = ""; await refresh();
+      });
+      act.appendChild(bSave);
+      elDrawerForm.appendChild(act);
+    } else if (ln.name === "zrok") {
+      const inpSn = document.createElement("input"); inpSn.type = "text"; inpSn.value = d.share_name || ""; inpSn.placeholder = isEn ? "Optional reserved share name (v1 token or v2 name)" : "可选固定共享名（留空自动分配 *.zrok.io）";
+      addField(grid, isEn ? "Reserved Share Name (Optional)" : "固定共享名（可选）", inpSn);
+      elDrawerForm.appendChild(grid);
+      const act = document.createElement("div"); act.className = "row"; act.style.marginTop = "10px";
+      const bSave = document.createElement("button"); bSave.className = "primary sm"; bSave.textContent = isEn ? "Save & Start zrok" : "保存并启动 zrok";
+      bSave.addEventListener("click", async function () {
+        const res = await api("/api/lines/zrok/configure", "POST", { share_name: inpSn.value, restart: true });
+        showNotice(res.ok ? "ok" : "err", res.ok ? (isEn ? "zrok started!" : "zrok 已启动！") : ((isEn ? "Start failed (install & run `zrok enable <token>` first): " : "启动失败（请先安装并执行 `zrok enable <token>`）: ") + res.error));
+        lastDrawerFormKey = ""; lastOverviewSig = ""; await refresh();
+      });
+      act.appendChild(bSave);
+      elDrawerForm.appendChild(act);
     } else if (ln.name === "ngrok") {
       if (d.has_system_authtoken && !d.explicitly_configured) {
         const sysHint = document.createElement("div");
@@ -1101,6 +1145,8 @@
     const cfMode = (cfObj && cfObj.diagnostics && cfObj.diagnostics.mode) ? String(cfObj.diagnostics.mode).toLowerCase() : "quick";
     const isStableRegistered =
       fb.primary_line === "tailscale_funnel" ||
+      fb.primary_line === "devtunnel" ||
+      fb.primary_line === "zrok" ||
       fb.primary_line === "ngrok" ||
       fb.primary_line === "custom_domain" ||
       (fb.primary_line === "cloudflared" && cfMode === "named");
@@ -1110,6 +1156,10 @@
       if (cfObj && cfMode === "named" && cfObj.diagnostics && cfObj.diagnostics.has_named_token && cfObj.diagnostics.named_public_url) return "Cloudflare Named";
       const ts = findLineObj("tailscale_funnel");
       if (ts && ts.diagnostics && ts.diagnostics.binary_installed && ts.diagnostics.logged_in && !ts.diagnostics.all_funnel_ports_occupied) return "Tailscale Funnel";
+      const dt = findLineObj("devtunnel");
+      if (dt && dt.diagnostics && dt.diagnostics.binary_installed && dt.diagnostics.logged_in) return "Microsoft Dev Tunnels";
+      const zr = findLineObj("zrok");
+      if (zr && zr.diagnostics && zr.diagnostics.binary_installed && zr.diagnostics.enabled) return "zrok";
       const ng = findLineObj("ngrok");
       if (ng && ng.diagnostics && ng.diagnostics.explicitly_configured) return "ngrok";
       return "";
@@ -1182,6 +1232,8 @@
         cloudflared: "Cloudflare",
         ssh_backup: "OpenSSH",
         tailscale_funnel: "Tailscale Funnel",
+        devtunnel: "Microsoft Dev Tunnels",
+        zrok: "zrok",
         ngrok: "ngrok",
         custom_domain: isEn ? "Custom Domain" : "自定义域名",
       };

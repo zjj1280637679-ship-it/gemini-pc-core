@@ -24,8 +24,10 @@ import urllib.request
 from typing import Any, Callable
 
 from core.decision_kernel import (
+    DEVTUNNEL_HOST_SUFFIXES,
     NGROK_HOST_SUFFIXES,
     PINGGY_HOST_SUFFIXES,
+    ZROK_HOST_SUFFIXES,
     ChannelHealthState,
     EpochVector,
     HysteresisProberState,
@@ -41,6 +43,16 @@ def _is_pinggy_host(host: str) -> bool:
 def _is_ngrok_host(host: str) -> bool:
     h = (host or "").strip().lower()
     return bool(h and h.endswith(NGROK_HOST_SUFFIXES))
+
+
+def _is_devtunnel_host(host: str) -> bool:
+    h = (host or "").strip().lower()
+    return bool(h and h.endswith(DEVTUNNEL_HOST_SUFFIXES))
+
+
+def _is_zrok_host(host: str) -> bool:
+    h = (host or "").strip().lower()
+    return bool(h and h.endswith(ZROK_HOST_SUFFIXES))
 
 
 def _resolve_via_doh(host: str, timeout_s: float = 4.0) -> tuple[list[str], str]:
@@ -88,6 +100,10 @@ def _https_get_via_resolved_ip(
             hdrs["X-Pinggy-No-Screen"] = "true"
         if _is_ngrok_host(host):
             hdrs["ngrok-skip-browser-warning"] = "1"
+        if _is_devtunnel_host(host):
+            hdrs["X-Tunnel-Skip-AntiPhishing-Page"] = "true"
+        if _is_zrok_host(host):
+            hdrs["skip_zrok_interstitial"] = "1"
         conn.request("GET", path, headers=hdrs)
         resp = conn.getresponse()
         body = resp.read()
@@ -142,6 +158,10 @@ def probe_public_health(
             req_hdrs["X-Pinggy-No-Screen"] = "true"
         if _is_ngrok_host(host):
             req_hdrs["ngrok-skip-browser-warning"] = "1"
+        if _is_devtunnel_host(host):
+            req_hdrs["X-Tunnel-Skip-AntiPhishing-Page"] = "true"
+        if _is_zrok_host(host):
+            req_hdrs["skip_zrok_interstitial"] = "1"
         req = urllib.request.Request(
             url,
             method="GET",

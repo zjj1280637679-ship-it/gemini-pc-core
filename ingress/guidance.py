@@ -246,6 +246,60 @@ def compute_line_scores(
             },
         }
 
+    if line_name == "devtunnel":
+        installed = bool(d.get("binary_installed", False))
+        logged_in = bool(d.get("logged_in", False))
+        cold = {"direct": 1, "free": 2, "no_domain": 2, "total": 5}
+        upg = {"secure": 2, "fast": 2, "stable": 2, "total": 6}
+        eff_direct = 2 if (installed and logged_in) else 1
+        if installed and logged_in:
+            feas, reason = V5.T, "already_logged_in_devtunnel"
+        else:
+            feas, reason = V5.SUSP, "needs_devtunnel_install_or_login"
+        eff_cold = eff_direct + cold["free"] + cold["no_domain"]
+        return {
+            "cold": cold,
+            "upgrade": upg,
+            "total": 11,
+            "stage": "free_upgrade",
+            "badge_zh": "注册免费 · 5 GB/月 · 微软/GitHub",
+            "badge_en": "Free Signup · 5 GB/mo · MS/GitHub",
+            "effective": {
+                "feasibility_v5": feas.value,
+                "feasibility_rank": FEASIBILITY_RANK[feas.value],
+                "effective_direct": eff_direct,
+                "effective_cold": eff_cold,
+                "reason": reason,
+            },
+        }
+
+    if line_name == "zrok":
+        installed = bool(d.get("binary_installed", False))
+        enabled = bool(d.get("enabled", False))
+        cold = {"direct": 1, "free": 2, "no_domain": 2, "total": 5}
+        upg = {"secure": 2, "fast": 2, "stable": 2, "total": 6}
+        eff_direct = 2 if (installed and enabled) else 1
+        if installed and enabled:
+            feas, reason = V5.T, "already_enabled_zrok"
+        else:
+            feas, reason = V5.SUSP, "needs_zrok_install_or_enable"
+        eff_cold = eff_direct + cold["free"] + cold["no_domain"]
+        return {
+            "cold": cold,
+            "upgrade": upg,
+            "total": 11,
+            "stage": "free_upgrade",
+            "badge_zh": "注册免费 · 5 GB/天 · 开源固定域",
+            "badge_en": "Free Signup · 5 GB/day · Open Source",
+            "effective": {
+                "feasibility_v5": feas.value,
+                "feasibility_rank": FEASIBILITY_RANK[feas.value],
+                "effective_direct": eff_direct,
+                "effective_cold": eff_cold,
+                "reason": reason,
+            },
+        }
+
     if line_name == "ngrok":
         installed = bool(d.get("binary_installed", False))
         has_tok = bool(d.get("has_authtoken", False))
@@ -312,7 +366,15 @@ def rank_lines_for_world(
     policy: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Deterministically rank all channels under ANY counterfactual world context (F10)."""
-    tie_order = {"cloudflared": 1, "ssh_backup": 2, "tailscale_funnel": 3, "ngrok": 4, "custom_domain": 5}
+    tie_order = {
+        "cloudflared": 1,
+        "ssh_backup": 2,
+        "tailscale_funnel": 3,
+        "devtunnel": 4,
+        "zrok": 5,
+        "ngrok": 6,
+        "custom_domain": 7,
+    }
     scored: list[dict[str, Any]] = []
     for name, diag in world_diags.items():
         sc = compute_line_scores(name, diag, policy=policy)
@@ -457,16 +519,98 @@ def build_line_guidance(
             ),
         }
 
+    if line_name == "devtunnel":
+        installed = bool(diag.get("binary_installed"))
+        logged_in = bool(diag.get("logged_in"))
+        bin_path = diag.get("binary_path") or "devtunnel"
+        tid = diag.get("tunnel_id") or ""
+        bp = int(diag.get("bind_port") or 18097)
+        return {
+            "tier_rank": 4,
+            "zero_account": False,
+            "title_zh": "Microsoft Dev Tunnels（微软/GitHub 登录 · 5 GB/月持久固定域）",
+            "title_en": "Microsoft Dev Tunnels (Microsoft/GitHub Login · 5 GB/mo Persistent URL)",
+            "summary_zh": "Windows 原生生态的免费注册单线通道：独立单文件 CLI（无需 VS Code、无需 VPN 驱动、免信用卡），免费提供 5 GB/月流量与最多 10 条持久域名（活跃即续），单线直连不叠加多余路由。",
+            "summary_en": "Windows-native free-signup direct route: standalone CLI (no VS Code, no VPN driver, no credit card) with 5 GB/month free bandwidth and up to 10 persistent URLs. Connects as a single stable line with no extra routing.",
+            "signup_url": "https://learn.microsoft.com/en-us/azure/developer/dev-tunnels/get-started",
+            "signup_label_zh": "查看 Microsoft Dev Tunnels 官方入门文档",
+            "signup_label_en": "Open Microsoft Dev Tunnels Guide",
+            "install_cmd": "winget install Microsoft.devtunnel && devtunnel user login",
+            "steps_zh": [
+                "安装独立 CLI（复制下方命令，或从官方直链下载 `devtunnel.exe`），无需安装 VS Code。",
+                "在终端执行 `devtunnel user login`（或 `devtunnel user login -g` 使用 GitHub 登录），完成一次免费授权（免信用卡）。",
+                f"回到本控制台，可留空 Tunnel ID 直接启动，或填入自定义 Tunnel ID（如 `gemini-pc`，配对固定本地端口 {bp}）获得重启不变的持久 `*.devtunnels.ms` 地址；本程序已自动附带反钓鱼跳过头。",
+            ],
+            "steps_en": [
+                "Install the standalone `devtunnel` CLI using the command below (no VS Code required).",
+                "Run `devtunnel user login` (or `devtunnel user login -g` for GitHub) once in PowerShell (free, no credit card).",
+                f"Return here and optionally set a persistent Tunnel ID (e.g. `gemini-pc` on local port {bp}) for a stable `*.devtunnels.ms` URL across restarts; anti-phishing header bypass is handled automatically.",
+            ],
+            "agent_assist_prompt_zh": (
+                f"请帮我配置本机 Gemini PC Core 的 Microsoft Dev Tunnels 单线通道（控制面 {ctrl_url}，数据目录 {state_dir}）：\n"
+                f"1. 检查 `devtunnel.exe`（当前：{'已安装 ' + str(bin_path) if installed else '未安装'}，登录状态：{'已登录' if logged_in else '未登录'}）；若未安装，执行 `winget install Microsoft.devtunnel`。\n"
+                f"2. 若未登录，执行 `devtunnel user login`（或 `-g` 用 GitHub）引导我在浏览器完成授权，并用 `devtunnel user show --json` 核验。\n"
+                f"3. 回到 {ctrl_url} 的 Microsoft Dev Tunnels 卡片（可选填 Tunnel ID `{tid or 'gemini-pc'}`），点击「保存并启动」即可单线直连。"
+            ),
+            "agent_assist_prompt_en": (
+                f"Please help configure Microsoft Dev Tunnels in Gemini PC Core (control plane {ctrl_url}, data dir {state_dir}):\n"
+                f"1. Verify `devtunnel.exe` (installed={installed}, logged_in={logged_in}); install via `winget install Microsoft.devtunnel` if missing.\n"
+                f"2. Run `devtunnel user login` (or `-g` for GitHub) so I can sign in once, then verify with `devtunnel user show --json`.\n"
+                f"3. Start `devtunnel` from {ctrl_url} (optionally with persistent Tunnel ID `{tid or 'gemini-pc'}`) as a single direct line."
+            ),
+        }
+
+    if line_name == "zrok":
+        installed = bool(diag.get("binary_installed"))
+        enabled = bool(diag.get("enabled"))
+        bin_path = diag.get("binary_path") or "zrok"
+        major = int(diag.get("cli_major_version") or 1)
+        sn = diag.get("share_name") or ""
+        return {
+            "tier_rank": 5,
+            "zero_account": False,
+            "title_zh": "zrok（OpenZiti 开源 · 5 GB/天免费大流量固定域）",
+            "title_en": "zrok (OpenZiti Open Source · 5 GB/day Free High-Quota Fixed Domain)",
+            "summary_zh": "最适合大文件传输的免费注册单线通道：邮箱注册免信用卡，提供高达 5 GB/天（约 150 GB/月）免费额度与永久固定共享域；本程序同时兼容 zrok v1/v2 并自动附带插屏跳过头，单线直连不叠加多余路由。",
+            "summary_en": "Best free-signup route for large file transfers: email signup (no credit card), generous 5 GB/day (~150 GB/mo) free bandwidth, and persistent reserved shares. Supports both zrok v1 and v2 with automatic interstitial bypass and zero extra routing.",
+            "signup_url": "https://api-v1.zrok.io/",
+            "signup_label_zh": "打开 zrok 免费账号控制台（免信用卡）",
+            "signup_label_en": "Open zrok Console (Free, No Credit Card)",
+            "install_cmd": "winget install OpenZiti.zrok",
+            "steps_zh": [
+                "在 zrok 控制台用邮箱免费注册账号（免信用卡），获取你的 Enable Token。",
+                "安装 zrok（复制下方 winget 命令），在终端运行一次 `zrok enable <你的 Enable Token>` 完成本机环境激活。",
+                "可选固定域名：zrok v1 可先运行 `zrok reserve public http://127.0.0.1:18095 --unique-name <名称>`，zrok v2 可用 `zrok2 create name <名称>`，再将名称填入下方即可长期固定 URL（留空也会自动分配可用 `*.zrok.io` 地址）。",
+            ],
+            "steps_en": [
+                "Sign up for a free zrok account with email (no credit card) and copy your Enable Token.",
+                "Install zrok via winget below and run `zrok enable <your_token>` once in PowerShell.",
+                "Optional fixed domain: reserve a share name (`zrok reserve public ...` on v1 or `zrok2 create name ...` on v2) and enter it below, or leave blank for an instant `*.zrok.io` public share.",
+            ],
+            "agent_assist_prompt_zh": (
+                f"请帮我配置本机 Gemini PC Core 的 zrok 单线大流量通道（控制面 {ctrl_url}，数据目录 {state_dir}）：\n"
+                f"1. 检查 `zrok` / `zrok2`（当前：{'已安装 ' + str(bin_path) + ' (v' + str(major) + ')' if installed else '未安装'}，环境状态：{'已激活' if enabled else '待激活'}）；若未安装请执行 `winget install OpenZiti.zrok`。\n"
+                f"2. 若环境未激活，引导我从 zrok 控制台复制 Enable Token 并在本地终端执行 `zrok enable`（不要在聊天中回显 Token 原文）。\n"
+                f"3. 可选创建固定名称（当前：`{sn or '未设置，使用即时公网共享'}`），回到 {ctrl_url} 点击「保存并启动」单线直连。"
+            ),
+            "agent_assist_prompt_en": (
+                f"Please help configure zrok in Gemini PC Core (control plane {ctrl_url}, data dir {state_dir}):\n"
+                f"1. Verify `zrok`/`zrok2` (installed={installed}, major=v{major}, enabled={enabled}); install via `winget install OpenZiti.zrok` if absent.\n"
+                f"2. If not enabled, guide me to run `zrok enable <token>` locally without printing the token in chat.\n"
+                f"3. Optionally enter a reserved share name in {ctrl_url} and start `zrok` as a single direct line."
+            ),
+        }
+
     if line_name == "ngrok":
         installed = bool(diag.get("binary_installed"))
         bin_path = diag.get("binary_path") or "ngrok"
         return {
-            "tier_rank": 4,
+            "tier_rank": 6,
             "zero_account": False,
             "title_zh": "ngrok 免费版（免费静态固定域名 · 单线直连）",
             "title_en": "ngrok Free (Free Static Domain · Single Direct Line)",
-            "summary_zh": "ngrok 免费账号自带 1 个永久静态域名（*.ngrok-free.app/.dev），客户端与探活均自动跳过浏览器警告页；启用后直接单线直连，不叠加多余路由。注意免费版单账号同时仅允许 1 个在线会话。",
-            "summary_en": "Free ngrok accounts include 1 permanent static domain (*.ngrok-free.app/.dev) with browser-warning bypass handled automatically. Connects as a single stable line with no extra routing (1 concurrent session per free account).",
+            "summary_zh": "ngrok 免费账号自带 1 个永久静态域名（*.ngrok-free.app/.dev），客户端与探活均自动跳过浏览器警告页；启用后直接单线直连，不叠加多余路由。注意免费版每月额度为 1 GB 流量、20,000 次请求（最多 3 个并发 Agent），更适合轻度操控。",
+            "summary_en": "Free ngrok accounts include 1 permanent static domain (*.ngrok-free.app/.dev) with browser-warning bypass handled automatically. Connects as a single stable line with no extra routing (free quota: 1 GB/month, 20,000 requests/month, up to 3 concurrent agents).",
             "signup_url": "https://dashboard.ngrok.com/get-started/your-authtoken",
             "signup_label_zh": "去 ngrok 官网获取 Authtoken 与免费静态域名",
             "signup_label_en": "Open ngrok Dashboard (Authtoken & Static Domain)",
@@ -500,7 +644,7 @@ def build_line_guidance(
     bind_port = int(diag.get("bind_port") or snap.get("bind_port") or 18096)
     hname = str(diag.get("header_name") or "X-Gateway-Token")
     return {
-        "tier_rank": 5,
+        "tier_rank": 7,
         "zero_account": False,
         "title_zh": "自定义域名（自有 VPS / Frp / Caddy / Nginx / 网关密钥管理）",
         "title_en": "Custom Domain (Own VPS / Frp / Caddy / Nginx + Gateway Token)",

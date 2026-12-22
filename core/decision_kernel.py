@@ -60,6 +60,12 @@ NGROK_HOST_SUFFIXES: tuple[str, ...] = (
     ".ngrok.app",
     ".ngrok.io",
 )
+DEVTUNNEL_HOST_SUFFIXES: tuple[str, ...] = (
+    ".devtunnels.ms",
+)
+ZROK_HOST_SUFFIXES: tuple[str, ...] = (
+    ".zrok.io",
+)
 
 
 def is_trust_strictly_higher(src_tier: str, dst_tier: str) -> bool:

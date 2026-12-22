@@ -70,8 +70,10 @@ Public tunneling spans **(no signup vs. free signup) × (free vs. paid)**. Gemin
 | :--- | :--- | :--- | :--- |
 | **No Signup · Free** | **Cloudflare Quick Tunnel** | Supported | Temporary random HTTPS URL with zero account required. |
 | **No Signup · Free** | **Built-in OpenSSH Fallback** | Supported | Uses Windows' built-in `ssh.exe` (`a.pinggy.io` / `localhost.run`) as automatic fallback for the no-signup path. *Note: free public relays terminate TLS at the relay server; separate temporary credentials are used, and sensitive tasks are better run over a direct or registered fixed route.* |
-| **Free Signup · Free** | **Tailscale Funnel** | Supported (single line) | Free personal tier (Google sign-in supported) gives a permanent `*.ts.net` HTTPS domain with zero interstitial page. Runs directly as a single stable line with no extra routing. |
-| **Free Signup · Free** | **ngrok Free** | Supported (single line) | Free account includes 1 permanent static domain (`*.ngrok-free.app/.dev`) with browser-warning bypass handled automatically. Runs directly as a single stable line with no extra routing. |
+| **Free Signup · Free** | **Tailscale Funnel** | Supported (single line) | Free personal tier (Google sign-in supported) gives a permanent `*.ts.net` HTTPS domain with zero interstitial page; great for lightweight everyday control. |
+| **Free Signup · Free** | **Microsoft Dev Tunnels** | Supported (single line) | Free with a Microsoft or GitHub account (no credit card, no VS Code or VPN driver required): **5 GB/month** free bandwidth, up to 10 persistent `*.devtunnels.ms` URLs, automatic anti-phishing header bypass. |
+| **Free Signup · Free** | **zrok (OpenZiti Open Source)** | Supported (single line) | Free email signup (no credit card) with **5 GB/day (~150 GB/month)** free bandwidth and persistent shares—best for large file transfers; supports both zrok v1 and v2 with automatic interstitial bypass. |
+| **Free Signup · Free** | **ngrok Free** | Supported (single line) | Includes 1 permanent static domain (`*.ngrok-free.app/.dev`) with automatic browser-warning bypass; free monthly quota is **1 GB bandwidth / 20,000 requests** (up to 3 concurrent agents), best for light usage. |
 | **Advanced / Own Domain** | **Custom Domain / Cloudflare Named** | Optional | Point your own HTTPS reverse proxy (Caddy / Nginx / Frp / Cloudflare Named Tunnel) to a fixed local port; also single-line direct. |
 
 ---

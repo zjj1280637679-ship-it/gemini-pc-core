@@ -64,6 +64,8 @@ CHANNEL_FILES = (
     "ingress/line_cloudflared.py",
     "ingress/line_ssh_backup.py",
     "ingress/line_tailscale_funnel.py",
+    "ingress/line_devtunnel.py",
+    "ingress/line_zrok.py",
     "ingress/line_ngrok.py",
     "ingress/line_custom_domain.py",
 )
@@ -1517,6 +1519,8 @@ def _build_probe_specs() -> list[tuple[str, str, str, str, Any]]:
                 rt.lines["cloudflared"].runner.diagnostics = lambda: {"mode": "quick", "binary_installed": False, "cooldown_remaining_s": 0}  # type: ignore[assignment]
                 rt.lines["ssh_backup"].runner.diagnostics = lambda: {"binary_installed": True, "provider": "localhost.run"}  # type: ignore[assignment]
                 rt.lines["tailscale_funnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["devtunnel"].runner.diagnostics = lambda: {"binary_installed": False, "logged_in": False}  # type: ignore[assignment]
+                rt.lines["zrok"].runner.diagnostics = lambda: {"binary_installed": False, "enabled": False}  # type: ignore[assignment]
                 rt.lines["ngrok"].runner.diagnostics = lambda: {"binary_installed": False, "has_authtoken": False}  # type: ignore[assignment]
                 rt.lines["custom_domain"].runner.diagnostics = lambda: {"configured": False}  # type: ignore[assignment]
                 live_w1_top = rt.overview()["lines"][0]["name"]

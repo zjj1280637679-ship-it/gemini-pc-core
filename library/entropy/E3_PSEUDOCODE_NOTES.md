@@ -10,9 +10,9 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.6.0`
+- `version`: `v1.7.0`
 - `outcomes`: `S2, S3, S4, S5`
-- `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16`
+- `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16, M24, M25`
 
 ```text
 ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
@@ -26,7 +26,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
   //    - 已注册稳定通道（custom_domain / cloudflared Named / tailscale_funnel 已登录 / ngrok 显式配置）由用户注册即已完成路由 -> 单线直连，严禁叠加多余路由或 12s 收集窗！
   //    - 仅当无任何已注册通道时，走免注册免费路径（cloudflared Quick + ssh_backup 自动兜底 + 12s 优雅扫描收集窗）
   ON human_click_connect():
-    reg = detect_registered_direct_line()                  // custom_domain > cloudflared(named) > tailscale_funnel(logged_in) > ngrok(explicitly_configured)
+    reg = detect_registered_direct_line()                  // custom_domain > cloudflared(named) > tailscale_funnel > devtunnel > zrok > ngrok(explicit)
     if reg is not None:
       start_or_reprobe_single(reg)                         // 单线直连，settle_until = 0，绝不顺带拉起 cloudflared Quick 或 ssh_backup
       return direct_registered(reg)
@@ -143,7 +143,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.6.0`
+- `version`: `v1.7.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -224,7 +224,7 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.6.0`
+- `version`: `v1.7.0`
 - `outcomes`: `S1, S5`
 - `modules`: `M13, M17, M18, M19, M20`
 
@@ -313,7 +313,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.6.0`
+- `version`: `v1.7.0`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -418,9 +418,9 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.6.0`
+- `version`: `v1.7.0`
 - `outcomes`: `S3, S4`
-- `modules`: `M01..M23`
+- `modules`: `M01..M25`
 
 ```text
 ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
@@ -462,7 +462,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.6.0`
+- `version`: `v1.7.0`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -657,3 +657,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.6.0` | `PS04` | 客户端与邀请函原生适配 ngrok 跳过提示页 | `S1, S2, S3` | `M01`（`core/decision_kernel.py`）导出 `NGROK_HOST_SUFFIXES`；`M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.6.0"`、严格仅对 ngrok 域附加 `ngrok-skip-browser-warning: 1` 并补齐 `err_ngrok_3200` 离线特征；`M14`（`station/gemini_pc_adapter.py`）在邀请函与引导加载器同步附带该头并优化单线直连状态文案。 |
 | `v1.6.0` | `PS05` | 闭世界治理与文档对齐 v1.6.0 | `S3, S4` | 保持 `M01–M23`（23 模块 / 31 文件）闭世界零扩张，同步更新 `README.md`、`README.zh-CN.md`、`assets/architecture_hero.svg`、`CHANGELOG.md`、`STATE.md`、`docs/INDEX.md` 正式启用「注册 + 免费」象限说明（保持平实零黑话）。 |
 | `v1.6.0` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 34 项热调与 `M22` API 聚合拓扑不变。 |
+| `v1.7.0` | `PS01` | 扩编第一梯队单线注册免费通道 M24/M25 | `S2, S3, S4, S5` | 经用户明确批准（方案 A），新增 AST 物理隔离模块 `M24`（`ingress/line_devtunnel.py`：Microsoft Dev Tunnels 独立 CLI，支持持久 `tunnel_id` + 固定本地端口并过滤 `-inspect.` 地址）与 `M25`（`ingress/line_zrok.py`：OpenZiti zrok 同时兼容 v1 保留共享与 v2 命名共享，5 GB/天免费大流量）；`M15`（`server.py`）将二者纳入 `_detect_registered_direct_line()` 严格单线直连不叠加冗余路由；`M05`（`ingress/readiness.py`）对 `.devtunnels.ms` 与 `.zrok.io` 精准注入跳过提示头。 |
+| `v1.7.0` | `PS02` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M04` 透明流式反代、公网 `403`、单次票据会话与外部未鉴权上游闭拒边界不变。 |
+| `v1.7.0` | `PS03` | 控制台与打包白名单纳入 Dev Tunnels 与 zrok | `S1, S5` | `M17/M18`（`ui/index.html`、`ui/app.js`）与 `M11`（`ingress/guidance.py`）补齐 Microsoft Dev Tunnels 与 zrok 卡片、配置抽屉与单线状态文案，并同步修正 ngrok 免费版最新配额说明（1 GB/月、20,000 请求/月、最多 3 并发）；`M20`（`build_installer.ps1`）将 `ingress/line_devtunnel.py` 与 `ingress/line_zrok.py` 纳入白名单。 |
+| `v1.7.0` | `PS04` | 客户端 SDK 与邀请函适配 Dev Tunnels / zrok 跳过头 | `S1, S2, S3` | `M01`（`core/decision_kernel.py`）导出 `DEVTUNNEL_HOST_SUFFIXES` 与 `ZROK_HOST_SUFFIXES`；`M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.7.0"` 并严格按域名后缀附加 `X-Tunnel-Skip-AntiPhishing-Page: true` 与 `skip_zrok_interstitial: 1`；`M14`（`station/gemini_pc_adapter.py`）同步邀请函与引导加载器请求头。 |
+| `v1.7.0` | `PS05` | 人工批准闭世界扩编至 M01–M25（25 模块 / 33 文件） | `S3, S4` | 经用户明确批准（方案 A），闭世界注册表 `library/MODULE_REGISTRY.json` 正式扩编为 `M01–M25`（25 模块 / 33 文件），同步升级 `README.md`、`README.zh-CN.md`、`CHANGELOG.md`、`STATE.md`、`docs/INDEX.md`、`assets/architecture_hero.svg` 完整呈现 4 大第一梯队免费注册单线方案。 |
+| `v1.7.0` | `PS06` | ApiHub 接入 M24/M25 节点与关系边 | `S2, S3, S4, S5` | `M15`/`M22`（`core/api_hub.py`）将 `ingress.devtunnel`（`M24`）与 `ingress.zrok`（`M25`）纳入模块拓扑节点与契约边管理，保持 `M21` 34 项热调 Schema 不变。 |

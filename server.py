@@ -307,6 +307,17 @@ class CoreRuntime:
                 prefs["tailscale_funnel"] = {
                     "https_port": int(ts.runner.config.https_port or 443),
                 }
+            dt = self.lines.get("devtunnel")
+            if dt is not None:
+                prefs["devtunnel"] = {
+                    "tunnel_id": dt.runner.config.tunnel_id,
+                    "bind_port": int(dt.runner.config.bind_port or 18097),
+                }
+            zr = self.lines.get("zrok")
+            if zr is not None:
+                prefs["zrok"] = {
+                    "share_name": zr.runner.config.share_name,
+                }
             ng = self.lines.get("ngrok")
             if ng is not None:
                 prefs["ngrok"] = {
@@ -378,6 +389,23 @@ class CoreRuntime:
         except Exception:
             pass
         try:
+            if "devtunnel" in self.lines and isinstance(prefs.get("devtunnel"), dict):
+                p = prefs["devtunnel"]
+                slot = self.lines["devtunnel"]
+                slot.runner.configure(
+                    tunnel_id=p.get("tunnel_id"),
+                    bind_port=p.get("bind_port"),
+                )
+                slot.proxy.set_preferred_bind_port(slot.runner.preferred_bind_port())
+        except Exception:
+            pass
+        try:
+            if "zrok" in self.lines and isinstance(prefs.get("zrok"), dict):
+                p = prefs["zrok"]
+                self.lines["zrok"].runner.configure(share_name=p.get("share_name"))
+        except Exception:
+            pass
+        try:
             if "ngrok" in self.lines and isinstance(prefs.get("ngrok"), dict):
                 p = prefs["ngrok"]
                 self.lines["ngrok"].runner.configure(
@@ -409,6 +437,8 @@ class CoreRuntime:
             ("cloudflared", "ingress.line_cloudflared", "CloudflaredLine", "provider_edge", False),
             ("ssh_backup", "ingress.line_ssh_backup", "SshBackupLine", "untrusted_relay", True),
             ("tailscale_funnel", "ingress.line_tailscale_funnel", "TailscaleFunnelLine", "provider_edge", False),
+            ("devtunnel", "ingress.line_devtunnel", "DevTunnelLine", "provider_edge", False),
+            ("zrok", "ingress.line_zrok", "ZrokLine", "provider_edge", False),
             ("ngrok", "ingress.line_ngrok", "NgrokLine", "provider_edge", False),
             ("custom_domain", "ingress.line_custom_domain", "CustomDomainLine", "self", False),
         ]
@@ -813,6 +843,8 @@ class CoreRuntime:
             "cloudflared": ("M06", "Cloudflare 通道", "Cloudflare Ingress"),
             "ssh_backup": ("M07", "纯银 OpenSSH 双槽通道", "Pure-Silver OpenSSH Dual-Slot"),
             "tailscale_funnel": ("M08", "Tailscale Funnel 通道", "Tailscale Funnel Ingress"),
+            "devtunnel": ("M24", "Microsoft Dev Tunnels 通道", "Microsoft Dev Tunnels Ingress"),
+            "zrok": ("M25", "zrok 通道", "zrok Ingress"),
             "ngrok": ("M09", "ngrok 通道", "ngrok Ingress"),
             "custom_domain": ("M10", "自有域名网关", "Custom Domain Gateway"),
         }
@@ -957,6 +989,14 @@ class CoreRuntime:
             )
         elif line_name == "tailscale_funnel":
             slot.runner.configure(https_port=payload.get("https_port"))
+        elif line_name == "devtunnel":
+            slot.runner.configure(
+                tunnel_id=payload.get("tunnel_id"),
+                bind_port=payload.get("bind_port"),
+            )
+            slot.proxy.set_preferred_bind_port(slot.runner.preferred_bind_port())
+        elif line_name == "zrok":
+            slot.runner.configure(share_name=payload.get("share_name"))
         elif line_name == "ngrok":
             slot.runner.configure(
                 authtoken=payload.get("authtoken"),
@@ -1016,12 +1056,12 @@ class CoreRuntime:
     def _detect_registered_direct_line(self) -> tuple[str, Any, bool] | None:
         """Return `(line_name, slot, already_running)` if the user has already routed/configured a stable registered path.
 
-        Registered routes (`custom_domain`, `cloudflared` named mode, `tailscale_funnel`, `ngrok`)
+        Registered routes (`custom_domain`, `cloudflared` named mode, `tailscale_funnel`, `devtunnel`, `zrok`, `ngrok`)
         are already pre-selected by the user (if a service cannot work in their network, they cannot
         register/configure it). Launching ephemeral fallback routing on top of them would be pure tautology.
         """
         candidates: list[tuple[str, Any]] = []
-        for lname in ("custom_domain", "cloudflared", "tailscale_funnel", "ngrok"):
+        for lname in ("custom_domain", "cloudflared", "tailscale_funnel", "devtunnel", "zrok", "ngrok"):
             slot = self.lines.get(lname)
             if slot is None:
                 continue
@@ -1047,6 +1087,14 @@ class CoreRuntime:
             elif lname == "tailscale_funnel":
                 diag = slot.runner.diagnostics()
                 if diag.get("binary_installed") and diag.get("logged_in") and not diag.get("all_funnel_ports_occupied"):
+                    return lname, slot, False
+            elif lname == "devtunnel":
+                diag = slot.runner.diagnostics()
+                if diag.get("binary_installed") and diag.get("logged_in"):
+                    return lname, slot, False
+            elif lname == "zrok":
+                diag = slot.runner.diagnostics()
+                if diag.get("binary_installed") and diag.get("enabled"):
                     return lname, slot, False
             elif lname == "ngrok":
                 cfg = slot.runner.config
@@ -1588,6 +1636,36 @@ class CoreRuntime:
                 "next_event": "none",
                 "standby_countdown": standby_countdown,
             }
+        elif primary_line_name == "devtunnel":
+            dt_fixed = bool((primary.get("diagnostics") or {}).get("tunnel_id"))
+            primary_countdown = {
+                "line": "devtunnel",
+                "provider": "devtunnel",
+                "label": "Microsoft Dev Tunnels",
+                "kind": "fixed_domain" if dt_fixed else "session_unbounded",
+                "uptime_s": primary.get("uptime_s"),
+                "expected_lifetime_s": None,
+                "remaining_s": None,
+                "hard_remaining_s": None,
+                "next_rotate_in_s": None,
+                "next_event": "none",
+                "standby_countdown": standby_countdown,
+            }
+        elif primary_line_name == "zrok":
+            zr_fixed = bool((primary.get("diagnostics") or {}).get("share_name"))
+            primary_countdown = {
+                "line": "zrok",
+                "provider": "zrok",
+                "label": "zrok",
+                "kind": "fixed_domain" if zr_fixed else "session_unbounded",
+                "uptime_s": primary.get("uptime_s"),
+                "expected_lifetime_s": None,
+                "remaining_s": None,
+                "hard_remaining_s": None,
+                "next_rotate_in_s": None,
+                "next_event": "none",
+                "standby_countdown": standby_countdown,
+            }
         else:
             ng_static = bool((primary.get("diagnostics") or {}).get("static_domain"))
             primary_countdown = {
@@ -1640,6 +1718,14 @@ class CoreRuntime:
                 return "session_unbounded", 3, "Cloudflare Quick"
             if ln == "tailscale_funnel":
                 return "fixed_domain", 4, "Tailscale Funnel"
+            if ln == "devtunnel":
+                if d.get("tunnel_id"):
+                    return "fixed_domain", 4, "Microsoft Dev Tunnels"
+                return "session_unbounded", 3, "Microsoft Dev Tunnels"
+            if ln == "zrok":
+                if d.get("share_name"):
+                    return "fixed_domain", 4, "zrok Reserved"
+                return "session_unbounded", 3, "zrok"
             if ln == "custom_domain":
                 return "fixed_domain", 4, "Custom Domain"
             if ln == "ngrok":
