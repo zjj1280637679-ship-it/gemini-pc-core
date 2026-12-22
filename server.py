@@ -576,6 +576,8 @@ class CoreRuntime:
                         "agent_identity": norm_id,
                         "self_reported": bool(item.get("self_reported")) and self_rep,
                         "path": str(item.get("path") or "")[:64],
+                        "status": int(item.get("status") or 200),
+                        "body_bytes": max(0, int(item.get("body_bytes") or 0)),
                         "rpc_method": str(item.get("rpc_method") or "")[:64],
                         "tool_name": str(item.get("tool_name") or "")[:64],
                         "action_summary": clean_sum,
@@ -619,6 +621,9 @@ class CoreRuntime:
         plane = str(event.get("plane") or "").strip()[:32]
         tls_tier = str(event.get("tls_tier") or "").strip()[:32]
         path = str(event.get("path") or "").strip()[:64]
+        method = str(event.get("method") or "").strip().upper()[:12]
+        http_status = int(event.get("status") or 200)
+        body_bytes = max(0, int(event.get("body_bytes") or 0))
         rpc_method = str(event.get("rpc_method") or "").strip()[:64]
         tool_name = str(event.get("tool_name") or "").strip()[:64]
         raw_sum = str(event.get("action_summary") or "").strip()
@@ -666,12 +671,33 @@ class CoreRuntime:
                 self._agent_entry_seq += 1
                 self._agent_last_entry_at = now_ts
 
+            # Fail-closed audit logging: ALWAYS log every tools/call (regardless of body size),
+            # every /files/* op, AND any unparsed / non-discovery POST /mcp (never silently drop!)
+            pure_discovery_rpcs = (
+                "initialize",
+                "notifications/initialized",
+                "tools/list",
+                "ping",
+                "resources/list",
+                "prompts/list",
+            )
             is_tool_call = rpc_method == "tools/call"
             is_file_op = path.startswith("/files/")
-            if is_new_entry or is_tool_call or is_file_op:
-                ev_type = "entry" if is_new_entry else ("tool_call" if is_tool_call else "file_transfer")
+            is_non_discovery_mcp = (path == "/mcp" and method == "POST" and rpc_method not in pure_discovery_rpcs)
+            if is_new_entry or is_tool_call or is_file_op or is_non_discovery_mcp:
+                if is_tool_call:
+                    ev_type = "tool_call"
+                elif is_file_op:
+                    ev_type = "file_transfer"
+                elif is_non_discovery_mcp:
+                    ev_type = "mcp_unparsed" if rpc_method in ("", "(unparsed_mcp)", "(unknown_mcp)") else "mcp_call"
+                else:
+                    ev_type = "entry"
                 entry_id = norm_id if self_rep else self._agent_last_agent_identity
                 entry_self_rep = True if self_rep else self._agent_last_self_reported
+                logged_rpc = rpc_method if rpc_method else ("(unparsed_mcp)" if (path == "/mcp" and method == "POST") else "")
+                logged_tool = tool_name if tool_name else ("(unparsed)" if ev_type == "mcp_unparsed" else "")
+                logged_sum = clean_sum or (f"{logged_rpc} ({body_bytes}B)" if ev_type == "mcp_unparsed" else "")
                 entry = {
                     "entry_seq": self._agent_entry_seq,
                     "event_type": ev_type,
@@ -681,10 +707,12 @@ class CoreRuntime:
                     "tls_tier": tls_tier,
                     "agent_identity": entry_id,
                     "self_reported": entry_self_rep,
-                    "path": self._agent_last_path,
-                    "rpc_method": rpc_method or self._agent_last_rpc_method,
-                    "tool_name": tool_name,
-                    "action_summary": clean_sum,
+                    "path": path or self._agent_last_path,
+                    "status": http_status,
+                    "body_bytes": body_bytes,
+                    "rpc_method": logged_rpc,
+                    "tool_name": logged_tool,
+                    "action_summary": logged_sum,
                 }
                 self._agent_access_log.insert(0, entry)
                 if len(self._agent_access_log) > 300:

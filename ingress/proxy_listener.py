@@ -800,8 +800,88 @@ class IsolatedProxyListener:
             return True
         return s.lower() == "gemini-agent-sandbox"
 
-    @staticmethod
+    @classmethod
+    def _summarize_tool_call(cls, tool_name: str, args: dict[str, Any]) -> str:
+        """Build a concise single-tool summary across all 15 built-in tools (including unpacked Batch steps)."""
+        if tool_name == "Shell":
+            mode = str(args.get("mode") or "sync").strip().lower()
+            cmd = str(args.get("command") or args.get("cmd") or "").strip()
+            return f"[async] {cmd}" if (mode == "async" and cmd) else cmd
+        if tool_name in ("ShellTask", "ShellTaskKill"):
+            op = str(args.get("op") or ("kill" if tool_name == "ShellTaskKill" else "poll")).strip()
+            tid = str(args.get("task_id") or "").strip()
+            return f"{op} {tid}".strip()
+        if tool_name in ("FileRead", "FileWrite", "FileEdit"):
+            return str(args.get("path") or "").strip()
+        if tool_name == "Rollback":
+            op = str(args.get("op") or "undo").strip()
+            tid = str(args.get("tx_id") or "").strip()
+            return f"{op} {tid}".strip()
+        if tool_name == "FileSearch":
+            mode = str(args.get("mode") or "files").strip()
+            d = str(args.get("directory") or "").strip()
+            q = str(args.get("query") or args.get("pattern") or "").strip()
+            prefix = f"[{mode}] " if mode and mode != "files" else ""
+            return f"{prefix}{d} ({q})" if (d and q) else f"{prefix}{d or q}"
+        if tool_name == "FileTransfer":
+            op = str(args.get("op") or "").strip()
+            tgt = str(args.get("path") or args.get("upload_id") or "").strip()
+            return f"{op} {tgt}".strip()
+        if tool_name == "Act":
+            act = str(args.get("action") or "").strip()
+            tgt = str(
+                args.get("target")
+                or args.get("app")
+                or args.get("url")
+                or args.get("title_contains")
+                or args.get("window_title")
+                or args.get("hotkey")
+                or args.get("keys")
+                or args.get("op")
+                or ""
+            ).strip()
+            return f"{act} {tgt}".strip()
+        if tool_name == "Observe":
+            parts: list[str] = []
+            if args.get("include_screenshot"):
+                parts.append("screenshot")
+            if args.get("include_uia"):
+                parts.append("uia")
+            lim = args.get("limit")
+            base = f"limit={lim}" if lim is not None else "windows"
+            return f"{base}+{'+'.join(parts)}" if parts else base
+        if tool_name == "Batch":
+            steps = args.get("steps")
+            if isinstance(steps, list) and steps:
+                parts = []
+                for st in steps[:6]:
+                    if not isinstance(st, dict):
+                        continue
+                    sn = str(st.get("tool") or st.get("name") or "?").strip()
+                    sa = st.get("arguments") if isinstance(st.get("arguments"), dict) else {}
+                    inner = cls._summarize_tool_call(sn, sa) if sn != "Batch" else "nested"
+                    parts.append(f"{sn}:{inner[:32]}" if inner else sn)
+                extra = f"+{len(steps) - 6} more" if len(steps) > 6 else ""
+                return f"steps={len(steps)} [{'; '.join(parts)}{('; ' + extra) if extra else ''}]"
+            return "steps=0"
+        if tool_name == "AgyDelegate":
+            op = str(args.get("op") or "status").strip()
+            detail = str(args.get("task_id") or args.get("prompt") or "").strip()
+            return f"{op} {detail}".strip()
+        if tool_name == "Browser":
+            op = str(args.get("op") or "status").strip()
+            route = str(args.get("route") or "auto").strip()
+            detail = str(args.get("url") or args.get("action") or args.get("method") or args.get("mode") or "").strip()
+            return f"{op}({route}) {detail}".strip()
+        for k in ("path", "command", "action", "op", "url", "target", "prompt"):
+            v = args.get(k)
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+        return ""
+
+    @classmethod
     def _summarize_action(
+        cls,
         *,
         method: str,
         raw_path: str,
@@ -810,59 +890,49 @@ class IsolatedProxyListener:
         tool_name: str,
         tool_args: dict[str, Any] | None,
         body: bytes,
+        fallback_summary: str = "",
+        status: int = 200,
     ) -> str:
-        """Build a short, single-line, secret-redacted audit summary for tools/call and /files/*."""
+        """Build a short, single-line, secret-redacted audit summary for tools/call, /files/*, and fallbacks."""
         summary = ""
         args = tool_args if isinstance(tool_args, dict) else {}
-        if rpc_method == "tools/call" and tool_name:
-            if tool_name == "Shell":
-                cmd = str(args.get("command") or args.get("cmd") or "").strip()
-                summary = cmd
-            elif tool_name in ("FileRead", "FileWrite"):
-                summary = str(args.get("path") or "").strip()
-            elif tool_name == "FileSearch":
-                d = str(args.get("directory") or "").strip()
-                pat = str(args.get("pattern") or "").strip()
-                summary = f"{d} ({pat})" if (d and pat) else (d or pat)
-            elif tool_name == "FileTransfer":
-                op = str(args.get("op") or "").strip()
-                tgt = str(args.get("path") or args.get("upload_id") or "").strip()
-                summary = f"{op} {tgt}".strip()
-            elif tool_name == "Act":
-                act = str(args.get("action") or "").strip()
-                tgt = str(args.get("target") or args.get("app") or args.get("window_title") or args.get("keys") or "").strip()
-                summary = f"{act} {tgt}".strip()
-            elif tool_name == "Observe":
-                lim = args.get("limit")
-                summary = f"limit={lim}" if lim is not None else "windows"
-            else:
-                for k in ("path", "command", "action", "op", "url", "target"):
-                    v = args.get(k)
-                    if isinstance(v, str) and v.strip():
-                        summary = v.strip()
-                        break
+        if fallback_summary:
+            summary = fallback_summary
+        elif rpc_method == "tools/call" and tool_name:
+            summary = cls._summarize_tool_call(tool_name, args)
         elif clean_path.startswith("/files/"):
             if clean_path == "/files/download":
                 qs = urllib.parse.parse_qs(urllib.parse.urlsplit(raw_path).query)
                 p = (qs.get("path") or [""])[0].strip()
                 summary = f"download {p}".strip()
-            elif clean_path == "/files/upload/init" and body and len(body) <= 16384:
+            elif clean_path == "/files/upload/init" and body:
                 try:
                     j = json.loads(body.decode("utf-8", "replace"))
                     if isinstance(j, dict) and j.get("path"):
                         summary = f"upload_init {str(j['path']).strip()}"
+                    else:
+                        summary = f"upload_init ({len(body)}B)"
                 except Exception:
-                    summary = "upload_init"
+                    summary = f"upload_init ({len(body)}B)"
             else:
                 summary = f"{method} {clean_path}"
         if not summary:
-            return ""
+            if len(body) <= 16384 and status != 504:
+                return ""
+            summary = tool_name or rpc_method or clean_path or method
         clean = " ".join(summary.replace("\r", " ").replace("\n", " ").replace("\t", " ").split())
         clean = "".join(ch for ch in clean if ord(ch) >= 32 and ord(ch) != 127)
         clean = redact_text_by_value(clean)
-        if len(clean) > 140:
-            clean = clean[:137] + "..."
-        return clean
+        suffix_tags: list[str] = []
+        if len(body) > 16384 and f"{len(body)}B" not in clean:
+            suffix_tags.append(f"{len(body)}B")
+        if status == 504:
+            suffix_tags.append("timeout:504")
+        tag_str = (" [" + ", ".join(suffix_tags) + "]") if suffix_tags else ""
+        max_main = max(32, 140 - len(tag_str))
+        if len(clean) > max_main:
+            clean = clean[: max_main - 3] + "..."
+        return (clean + tag_str)[:140]
 
     def _emit_agent_activity(
         self,
@@ -881,28 +951,72 @@ class IsolatedProxyListener:
         tool_name = ""
         tool_args: dict[str, Any] | None = None
         client_name = ""
-        if method == "POST" and clean_path == "/mcp" and body and len(body) <= 16384:
-            try:
-                obj = json.loads(body.decode("utf-8", "replace"))
-                if isinstance(obj, dict):
-                    rpc_method = str(obj.get("method") or "").strip()[:64]
-                    params = obj.get("params")
-                    if isinstance(params, dict):
-                        if rpc_method == "tools/call":
-                            tool_name = str(params.get("name") or "").strip()[:64]
-                            raw_args = params.get("arguments")
-                            if isinstance(raw_args, dict):
-                                tool_args = raw_args
-                        cinfo = params.get("clientInfo")
-                        if isinstance(cinfo, dict):
-                            cname = str(cinfo.get("name") or "").strip()
-                            acct = str(cinfo.get("account") or cinfo.get("platform") or "").strip()
-                            if cname and acct and acct.lower() not in cname.lower():
-                                client_name = f"{cname} ({acct})"[:120]
+        fallback_summary = ""
+        body_len = len(body or b"")
+        if method == "POST" and clean_path == "/mcp":
+            # Always parse bounded /mcp bodies (already strictly framed <= max_body_bytes);
+            # NEVER silently skip audit logging on >16 KiB payloads, JSON-RPC arrays, or parse errors!
+            if not body:
+                rpc_method = "(unparsed_mcp)"
+                tool_name = "(unparsed)"
+                fallback_summary = "empty_mcp_body (0B)"
+            else:
+                try:
+                    obj = json.loads(body.decode("utf-8", "replace"))
+                    if isinstance(obj, dict):
+                        rpc_method = str(obj.get("method") or "").strip()[:64]
+                        params = obj.get("params")
+                        if isinstance(params, dict):
+                            if rpc_method == "tools/call":
+                                tool_name = str(params.get("name") or "").strip()[:64] or "(unnamed_tool)"
+                                raw_args = params.get("arguments")
+                                if isinstance(raw_args, dict):
+                                    tool_args = raw_args
+                            cinfo = params.get("clientInfo")
+                            if isinstance(cinfo, dict):
+                                cname = str(cinfo.get("name") or "").strip()
+                                acct = str(cinfo.get("account") or cinfo.get("platform") or "").strip()
+                                if cname and acct and acct.lower() not in cname.lower():
+                                    client_name = f"{cname} ({acct})"[:120]
+                                else:
+                                    client_name = cname[:120]
+                        if not rpc_method:
+                            rpc_method = "(unknown_mcp)"
+                            tool_name = "(unparsed)"
+                            fallback_summary = f"missing_method ({body_len}B)"
+                    elif isinstance(obj, list):
+                        # JSON-RPC 2.0 batch array: unpack every inner tool/method so nothing hides in a batch!
+                        inner_parts: list[str] = []
+                        has_tool_call = False
+                        for item in obj[:10]:
+                            if not isinstance(item, dict):
+                                inner_parts.append("non_dict")
+                                continue
+                            im = str(item.get("method") or "").strip()
+                            ip = item.get("params") if isinstance(item.get("params"), dict) else {}
+                            if im == "tools/call":
+                                has_tool_call = True
+                                itn = str(ip.get("name") or "?").strip()[:32]
+                                ita = ip.get("arguments") if isinstance(ip.get("arguments"), dict) else {}
+                                isum = self._summarize_tool_call(itn, ita)
+                                inner_parts.append(f"{itn}:{isum[:28]}" if isum else itn)
                             else:
-                                client_name = cname[:120]
-            except Exception:
-                pass
+                                inner_parts.append(im or "unknown")
+                        rpc_method = "tools/call" if has_tool_call else "jsonrpc_batch"
+                        tool_name = f"BatchRPC({len(obj)})"
+                        extra = f"+{len(obj) - 10} more" if len(obj) > 10 else ""
+                        fallback_summary = (
+                            f"batch[{'; '.join(inner_parts)}{('; ' + extra) if extra else ''}] ({body_len}B)"
+                        )
+                    else:
+                        rpc_method = "(unparsed_mcp)"
+                        tool_name = "(unparsed)"
+                        fallback_summary = f"non_object_mcp ({body_len}B)"
+                except Exception as exc:
+                    rpc_method = "(unparsed_mcp)"
+                    tool_name = "(unparsed)"
+                    raw_snip = body[:96].decode("utf-8", "replace")
+                    fallback_summary = f"unparsed_mcp ({body_len}B, {type(exc).__name__}): {raw_snip}"
         hdr_id = (header_identity or "").strip()
         if hdr_id and "%" in hdr_id:
             try:
@@ -924,6 +1038,8 @@ class IsolatedProxyListener:
             tool_name=tool_name,
             tool_args=tool_args,
             body=body,
+            fallback_summary=fallback_summary,
+            status=int(status),
         )
         try:
             cb(
@@ -933,6 +1049,7 @@ class IsolatedProxyListener:
                     "path": clean_path,
                     "method": method,
                     "status": int(status),
+                    "body_bytes": body_len,
                     "rpc_method": rpc_method,
                     "tool_name": tool_name,
                     "action_summary": action_summary,
@@ -1130,6 +1247,15 @@ class IsolatedProxyListener:
                         extra_headers=pass_headers,
                     )
         except (TimeoutError, socket.timeout) as exc:
+            if sent_to_upstream and (not is_unauth_discovery) and self._on_agent_activity is not None:
+                self._emit_agent_activity(
+                    method=method,
+                    raw_path=raw_path,
+                    clean_path=clean_path,
+                    status=504,
+                    body=body,
+                    header_identity=header_agent_identity,
+                )
             if not response_started:
                 if sent_to_upstream:
                     send_json_framed(

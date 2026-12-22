@@ -33,7 +33,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote as _urlquote, urlsplit as _urlsplit
 
-CLIENT_SDK_VERSION = "1.9.1"
+CLIENT_SDK_VERSION = "1.9.2"
 
 _TIER_RANK: dict[str, int] = {
     "self": 3,

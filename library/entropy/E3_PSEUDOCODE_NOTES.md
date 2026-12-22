@@ -10,7 +10,7 @@
 
 ### PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活
 
-- `version`: `v1.9.1`
+- `version`: `v1.9.2`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M01, M05, M06, M07, M08, M09, M10, M11, M15, M16, M24, M25`
 
@@ -143,7 +143,7 @@ ALGORITHM CarrierMotionBootPureSilverDualSlotAndProbe():
 
 ### PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连
 
-- `version`: `v1.9.1`
+- `version`: `v1.9.2`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M02, M03, M04, M12, M15, M21, M22`
 
@@ -178,7 +178,7 @@ ALGORITHM HandlePublicRequestInBandRenewAndCutoff(conn, req):
 
   // 5. 纯透传上游（剥离内部协商头 X-Core-Line-Epoch 与 X-Core-Agent-Identity，零网关启发式拦截，强设 Accept-Encoding: identity 防 SSE 缓冲卡死）
   // 公网管理面硬拒 /api/agent-log (403)；连前 vs 发后异常区分：先 connect() 再置 sent_to_upstream=True；发后超时返 504 upstream_timeout、发后断连返 502 upstream_post_send_error、仅连前失败返 502 upstream_unreachable
-  // 公网已鉴权请求在 resp.status < 400 时提取 X-Core-Agent-Identity / clientInfo / tool_name 并轻量触发 on_agent_activity 零密钥回调（由 M15 规范化脱敏并持久化至 state/agent_access_log.json）
+  // 公网已鉴权请求在 resp.status < 400 或发后 504 超时时无条件解析受限 /mcp 包体（废除 16 KiB 解析悬崖），提取 15 工具含 Batch 展开/JSON-RPC 批数组或 Fail-Closed 未解析兜底，触发 on_agent_activity 零密钥回调（由 M15 规范化脱敏并持久化至 state/agent_access_log.json，绝不静默漏记）
   // M12 (handshake/bus.py) issue_token() 持锁超过 256 条时惰性清理过期 _tokens
   client_line_epoch = parse_nonneg_int_or_none(req.headers.pop("X-Core-Line-Epoch", None))
   upstream_resp = forward_to_upstream(req, body, forward_bearer, x_forwarded_host=public_host)
@@ -224,7 +224,7 @@ ALGORITHM PhysicalDisconnectAll():
 
 ### PS03 · Windows 脱离桌面载体、内置原生 MCP 工位、强语气四态复制计数 UI 与原生托盘
 
-- `version`: `v1.9.1`
+- `version`: `v1.9.2`
 - `outcomes`: `S1, S5`
 - `modules`: `M13, M17, M18, M19, M20, M26, M27, M28, M29, M30, M31, M32, M33`
 
@@ -323,7 +323,7 @@ ALGORITHM DetachedDesktopCarrierAnd3StepUX():
 
 ### PS04 · 云端 Gemini 沙盒独立 SDK 引导、按线分桶反粘滞与 HMAC 续租验签
 
-- `version`: `v1.9.1`
+- `version`: `v1.9.2`
 - `outcomes`: `S1, S2, S3`
 - `modules`: `M04, M07, M14, M23`
 
@@ -428,7 +428,7 @@ ALGORITHM SandboxMcpCallWithAntiGreshamFailback(method, params):
 
 ### PS05 · 闭世界编号模块注册表与反压缩漂移机检门禁
 
-- `version`: `v1.9.1`
+- `version`: `v1.9.2`
 - `outcomes`: `S3, S4`
 - `modules`: `M01..M33`
 
@@ -472,7 +472,7 @@ ALGORITHM AuditClosedWorldRegistryAndPseudocodeGovernance(repo_root):
 
 ### PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑
 
-- `version`: `v1.9.1`
+- `version`: `v1.9.2`
 - `outcomes`: `S2, S3, S4, S5`
 - `modules`: `M21, M22`
 
@@ -691,3 +691,9 @@ ALGORITHM DataDrivenTuningAndApiHub():
 | `v1.9.1` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.9.1 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.9.1"`。 |
 | `v1.9.1` | `PS05` | 闭世界治理对齐 v1.9.1 | `S3, S4` | 保持 `M01–M33`（33 模块 / 44 文件）闭世界零扩张并同步 `CHANGELOG.md`/`STATE.md`/`docs/INDEX.md`。 |
 | `v1.9.1` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 41 项 / 8 分组热调与 `M22` `ApiHub` 拓扑不变。 |
+| `v1.9.2` | `PS01` | 持久化审计状态与包体字节数 | `S2, S3, S4, S5` | `M15`（`server.py`）将 `_record_agent_activity` 与 `_load_agent_access_log` 升级为 Fail-Closed 审计：除纯发现类只读 RPC 外一切已鉴权 `POST /mcp`（含超长包体、未解析载荷与 JSON-RPC 批数组）一律持久化至 `state/agent_access_log.json`（保留 `status` 与 `body_bytes` 且绝不借用上一请求的 `rpc_method` 污染当前条目）。 |
+| `v1.9.2` | `PS02` | 根治 16 KiB 审计漏记绕过与 504 超时补记 | `S2, S3, S4, S5` | `M04`（`ingress/proxy_listener.py`）彻底移除 `/mcp` 与 `/files/upload/init` 的 `<=16384` 字节审计解析上限（依赖框架已严格限制 `<= max_body_bytes`），新增覆盖全部 15 工具且自动展开 `Batch` 内层步骤与 JSON-RPC 2.0 批数组的 `_summarize_tool_call()`，对非 JSON/缺 `method` 载荷 Fail-Closed 记录脱敏前缀与字节数，并在发后上游 `TimeoutError`（`504`）分支同样补记审计条目（标注 `timeout:504`）。 |
+| `v1.9.2` | `PS03` | 控制台适配未解析/批处理审计标签 | `S1, S5` | `M18`（`ui/app.js`）为接入记录面板补齐 `mcp_unparsed` 与 `mcp_call` 中英文标签，确保异常/未解析请求在本地控制台清晰可见。 |
+| `v1.9.2` | `PS04` | CLIENT_SDK_VERSION 对齐 v1.9.2 | `S1, S2, S3` | `M23`（`station/gpc_client.py`）同步 `CLIENT_SDK_VERSION = "1.9.2"`。 |
+| `v1.9.2` | `PS05` | 闭世界治理对齐 v1.9.2 | `S3, S4` | 保持 `M01–M33`（33 模块 / 44 文件）闭世界零扩张，新增 `>16 KiB` 空格填充 `Shell`/`FileWrite`/`Batch`/未解析载荷/`504` 超时全量回归单测并同步公开文档与安全声明。 |
+| `v1.9.2` | `PS06` | 契约对齐 | `S2, S3, S4, S5` | 保持 `M21` 41 项 / 8 分组热调与 `M22` `ApiHub` 拓扑不变。 |

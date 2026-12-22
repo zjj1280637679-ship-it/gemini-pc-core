@@ -7251,6 +7251,7 @@ class TestPureSilverPurity(unittest.TestCase):
         and public proxy /api/browser 403 + bext_* redaction."""
         import base64
         import http.client
+        import threading
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
         import socket
         import threading
@@ -7578,6 +7579,221 @@ class TestPureSilverPurity(unittest.TestCase):
             self.assertEqual(r.status, 403)
         finally:
             px.stop()
+
+    def test_v192_audit_log_no_16kb_bypass_batch_and_fail_closed(self) -> None:
+        """v1.9.2: Audit log MUST NEVER drop >16 KiB tool calls, Batch inner tools, unparsed/batch MCP, or 504 timeouts."""
+        import http.client
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        import server as core_server
+        from core.decision_kernel import EpochVector
+        from handshake.bus import HandshakeBus
+        from ingress.proxy_listener import IsolatedProxyListener, LineTrustProfile
+
+        # 1) Full end-to-end CoreRuntime + builtin MCP test (exact user repro: padded >22 KiB Shell + >20 KiB FileWrite + Batch)
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            rt = core_server.CoreRuntime(state_dir=td, control_port=0, upstream_url="http://127.0.0.1:19947")
+            try:
+                rt.register_station_auto()
+                key = rt.reveal_builtin_key()["key"]
+                cf_proxy = rt.lines["cloudflared"].proxy
+                pport = cf_proxy.start()
+
+                def _pub_post(raw_body: bytes) -> int:
+                    cc = http.client.HTTPConnection("127.0.0.1", pport, timeout=15)
+                    cc.request(
+                        "POST",
+                        "/mcp",
+                        body=raw_body,
+                        headers={
+                            "Content-Type": "application/json",
+                            "Authorization": f"Bearer {key}",
+                            "X-Core-Agent-Identity": "Gemini-Audit-v192",
+                        },
+                    )
+                    rr = cc.getresponse()
+                    rr.read()
+                    cc.close()
+                    return rr.status
+
+                # 1a) Exact user repro: initialize + Shell1 + padded >22 KiB Shell (with secret!) + Shell2
+                self.assertEqual(_pub_post(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}).encode("utf-8")), 200)
+                self.assertEqual(
+                    _pub_post(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "Shell", "arguments": {"command": "echo VISIBLE-SHELL-1"}}}).encode("utf-8")),
+                    200,
+                )
+                padded_cmd = "echo HIDDEN-BY-PADDING bpc_secretleak1234567890abcd" + (" " * 22000)
+                padded_body = json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "Shell", "arguments": {"command": padded_cmd}}}).encode("utf-8")
+                self.assertGreater(len(padded_body), 22000)
+                self.assertEqual(_pub_post(padded_body), 200)
+                self.assertEqual(
+                    _pub_post(json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "Shell", "arguments": {"command": "echo VISIBLE-SHELL-2"}}}).encode("utf-8")),
+                    200,
+                )
+
+                # 1b) Large >20 KiB FileWrite + Batch hiding Shell & FileWrite inside steps
+                big_file = td_p / "big_v192.txt"
+                big_content = "A" * 21000
+                self.assertEqual(
+                    _pub_post(json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "FileWrite", "arguments": {"path": str(big_file), "content": big_content}}}).encode("utf-8")),
+                    200,
+                )
+                batch_file = td_p / "batch_v192.txt"
+                self.assertEqual(
+                    _pub_post(
+                        json.dumps(
+                            {
+                                "jsonrpc": "2.0",
+                                "id": 6,
+                                "method": "tools/call",
+                                "params": {
+                                    "name": "Batch",
+                                    "arguments": {
+                                        "steps": [
+                                            {"tool": "FileWrite", "arguments": {"path": str(batch_file), "content": "ok"}},
+                                            {"tool": "Shell", "arguments": {"command": "echo INSIDE-BATCH"}},
+                                        ]
+                                    },
+                                },
+                            }
+                        ).encode("utf-8")
+                    ),
+                    200,
+                )
+
+                # All 6 actions MUST be present in the audit log (popup entry_seq stays 1, ZERO silent drops!)
+                self.assertEqual(rt.agent_presence_snapshot()["entry_seq"], 1)
+                log_now = rt.get_agent_access_log()
+                self.assertEqual(log_now["count"], 6)
+                entries = log_now["entries"]  # newest first: Batch, FileWrite, Shell2, PaddedShell, Shell1, initialize
+                self.assertEqual([e["tool_name"] for e in entries], ["Batch", "FileWrite", "Shell", "Shell", "Shell", ""])
+                # Verify Batch unpacked inner FileWrite & Shell
+                self.assertIn("FileWrite:", entries[0]["action_summary"])
+                self.assertIn("Shell:", entries[0]["action_summary"])
+                # Verify >20 KiB FileWrite logged with byte tag
+                self.assertIn("big_v192.txt", entries[1]["action_summary"])
+                self.assertGreater(entries[1]["body_bytes"], 20000)
+                # Verify padded >22 KiB Shell logged with byte tag AND secret redacted!
+                self.assertEqual(entries[3]["event_type"], "tool_call")
+                self.assertIn("HIDDEN-BY-PADDING", entries[3]["action_summary"])
+                self.assertNotIn("bpc_secretleak1234567890abcd", entries[3]["action_summary"])
+                self.assertGreater(entries[3]["body_bytes"], 22000)
+                self.assertIn("B]", entries[3]["action_summary"])
+
+                # 1c) Verify persistence reload keeps status & body_bytes
+                rt2 = core_server.CoreRuntime(state_dir=td, control_port=0, upstream_url="http://127.0.0.1:19947")
+                try:
+                    reloaded = rt2.get_agent_access_log()["entries"]
+                    self.assertEqual(len(reloaded), 6)
+                    self.assertGreater(reloaded[3]["body_bytes"], 22000)
+                    self.assertEqual(reloaded[3]["status"], 200)
+                finally:
+                    rt2.stop_all()
+            finally:
+                rt.stop_all()
+
+        # 2) Fail-closed unit verification: unparsed JSON, missing method, JSON-RPC 2.0 batch array, and post-send 504 timeout
+        stop_up_evt = threading.Event()
+
+        class _FailClosedUpstreamH(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def log_message(self, fmt, *a): return
+            def do_GET(self) -> None:
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            def do_POST(self) -> None:
+                cl = int(self.headers.get("Content-Length") or "0")
+                raw = self.rfile.read(cl) if cl > 0 else b""
+                if b"TRIGGER_TIMEOUT_504" in raw:
+                    stop_up_evt.wait(6.0)
+                    return
+                body = b'{"jsonrpc":"2.0","id":1,"result":{"ok":true}}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        up_srv = ThreadingHTTPServer(("127.0.0.1", 0), _FailClosedUpstreamH)
+        threading.Thread(target=up_srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+        with tempfile.TemporaryDirectory() as td2:
+            rt_fc = core_server.CoreRuntime(state_dir=td2, control_port=0, upstream_url="http://127.0.0.1:19948")
+            ev_fc = EpochVector()
+            bus_fc = HandshakeBus(epochs=ev_fc)
+            bus_fc.register_entity(
+                entity_id="gemini-agent-pc",
+                kind="station",
+                display_name="FailClosedUp",
+                upstream_url=f"http://127.0.0.1:{int(up_srv.server_address[1])}",
+                routes=["/mcp"],
+            )
+            tok_fc = "bpc_testfailclosed1234567890"
+            px_fc = IsolatedProxyListener(
+                profile=LineTrustProfile(line_name="cloudflared", tls_tier="provider_edge", require_scoped_token=False),
+                bus=bus_fc,
+                upstream_bearer_getter=lambda: tok_fc,
+                on_agent_activity=rt_fc._record_agent_activity,
+            )
+            px_fc.upstream_timeout_s = 5.0
+            pport_fc = px_fc.start()
+            try:
+                def _send_fc(raw_b: bytes) -> int:
+                    c = http.client.HTTPConnection("127.0.0.1", pport_fc, timeout=10)
+                    c.request("POST", "/mcp", body=raw_b, headers={"Authorization": f"Bearer {tok_fc}", "Content-Type": "application/json", "X-Core-Agent-Identity": "FC-Agent"})
+                    r = c.getresponse()
+                    r.read()
+                    c.close()
+                    return r.status
+
+                # First establish a normal initialize so we confirm subsequent unparsed calls NEVER inherit its rpc_method!
+                self.assertEqual(_send_fc(b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'), 200)
+                # Non-JSON payload with secret
+                self.assertEqual(_send_fc(b"NOT_JSON_PAYLOAD bext_leaksecret9999999999"), 200)
+                # JSON object missing method
+                self.assertEqual(_send_fc(b'{"jsonrpc":"2.0","id":2}'), 200)
+                # JSON-RPC 2.0 batch array containing Shell + FileRead
+                batch_rpc = json.dumps([
+                    {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "Shell", "arguments": {"command": "whoami"}}},
+                    {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "FileRead", "arguments": {"path": "C:/test.txt"}}},
+                ]).encode("utf-8")
+                self.assertEqual(_send_fc(batch_rpc), 200)
+                # Post-send timeout -> HTTP 504 MUST STILL be recorded!
+                timeout_req = json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "Shell", "arguments": {"command": "echo TRIGGER_TIMEOUT_504"}}}).encode("utf-8")
+                self.assertEqual(_send_fc(timeout_req), 504)
+
+                fc_log = rt_fc.get_agent_access_log()
+                self.assertEqual(fc_log["count"], 5)
+                fc_e = fc_log["entries"]  # newest first: 504 Shell, BatchRPC(2), missing_method, non-JSON, initialize
+                # 504 Shell
+                self.assertEqual(fc_e[0]["event_type"], "tool_call")
+                self.assertEqual(fc_e[0]["tool_name"], "Shell")
+                self.assertEqual(fc_e[0]["status"], 504)
+                self.assertIn("timeout:504", fc_e[0]["action_summary"])
+                # BatchRPC(2)
+                self.assertEqual(fc_e[1]["event_type"], "tool_call")
+                self.assertEqual(fc_e[1]["tool_name"], "BatchRPC(2)")
+                self.assertIn("Shell:whoami", fc_e[1]["action_summary"])
+                # Missing method (fail-closed, NOT polluted with "initialize"!)
+                self.assertEqual(fc_e[2]["event_type"], "mcp_unparsed")
+                self.assertEqual(fc_e[2]["rpc_method"], "(unknown_mcp)")
+                self.assertIn("missing_method", fc_e[2]["action_summary"])
+                # Non-JSON (fail-closed + secret redacted!)
+                self.assertEqual(fc_e[3]["event_type"], "mcp_unparsed")
+                self.assertEqual(fc_e[3]["rpc_method"], "(unparsed_mcp)")
+                self.assertNotIn("bext_leaksecret9999999999", fc_e[3]["action_summary"])
+                # Initialize
+                self.assertEqual(fc_e[4]["event_type"], "entry")
+            finally:
+                stop_up_evt.set()
+                px_fc.stop()
+                rt_fc.stop_all()
+                up_srv.shutdown()
+                up_srv.server_close()
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
   "schema": "closed-world-module-registry/v1.0",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "pseudocode_spec": "library/entropy/E3_PSEUDOCODE_NOTES.md",
   "expected_outcomes_spec": "library/LIBRARY_PPT.md",
   "covered_roots": [
@@ -47,7 +47,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3"
@@ -65,7 +65,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S3",
         "S4"
@@ -83,7 +83,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S3",
         "S4"
@@ -101,7 +101,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S3"
       ],
@@ -109,7 +109,7 @@
         "PS02",
         "PS04"
       ],
-      "rationale": "Per-channel loopback proxy listener enforcing public admin 403 across GET/POST/PATCH (including /api/tuning, /api/topology, and /api/agent-log), query-token 400, path-traversal 400, edge-token stripping, untrusted-relay sshtok_* isolation (active + overlap grace, zero-leak prefixes derived from ALL_SECRET_TOKEN_PREFIXES), authenticated header-routed two-stage bootstrap serving (POST /mcp + X-Core-Bootstrap: client_sdk -> 200 text/x-python, or skill_doc -> 200 text/markdown via skill_doc_getter with X-Core-Lang/Accept-Language selection, Cache-Control: no-store, X-Content-Type-Options: nosniff, and X-Core-Client-SHA256; stripping x-core-bootstrap before upstream; external-only boot_auth fallback via allow_upstream_bootstrap_fallback_getter, local 401 in builtin mode), hot-tunable upstream_timeout_s (default 90.0s, min 5.0s) and path-segmented 4 MiB / 10 MiB (up to 64 MiB tunable) upload 413 cutoff via apply_tuning(), pre-connect vs post-send error split (504 upstream_timeout / 502 upstream_post_send_error vs 502 upstream_unreachable), stripping & extracting X-Core-Agent-Identity (plus clientInfo/tool_name) into lightweight zero-secret on_agent_activity telemetry on authenticated <400 responses, pure transparent MCP passthrough, 64 KiB zero-peak-memory streaming file download forwarding with Accept-Ranges/Content-Range/X-File-SHA256/Content-Encoding/X-Idempotency-Replayed passthrough, strict trust-lattice downward standby renewal (self(3) > provider_edge(2) > untrusted_relay(1) gated by stripped X-Core-Standby-Epoch), same-line change-fired X-Core-Line-Renew using strict compare_ep == renew_epoch paired with HMAC-SHA256 X-Core-Line-Renew-Sig (preferring orthogonal never-on-wire renew_hmac_key_getter rhk_* with upstream_bearer fallback), and real on-wire delivery tracking."
+      "rationale": "Per-channel loopback proxy listener enforcing public admin 403 across GET/POST/PATCH (including /api/tuning, /api/topology, and /api/agent-log), query-token 400, path-traversal 400, edge-token stripping, untrusted-relay sshtok_* isolation (active + overlap grace, zero-leak prefixes derived from ALL_SECRET_TOKEN_PREFIXES), authenticated header-routed two-stage bootstrap serving (POST /mcp + X-Core-Bootstrap: client_sdk -> 200 text/x-python, or skill_doc -> 200 text/markdown via skill_doc_getter with X-Core-Lang/Accept-Language selection, Cache-Control: no-store, X-Content-Type-Options: nosniff, and X-Core-Client-SHA256; stripping x-core-bootstrap before upstream; external-only boot_auth fallback via allow_upstream_bootstrap_fallback_getter, local 401 in builtin mode), hot-tunable upstream_timeout_s (default 90.0s, min 5.0s) and path-segmented 4 MiB / 10 MiB (up to 64 MiB tunable) upload 413 cutoff via apply_tuning(), pre-connect vs post-send error split (504 upstream_timeout / 502 upstream_post_send_error vs 502 upstream_unreachable), stripping & extracting X-Core-Agent-Identity (plus clientInfo/tool_name) into fail-closed zero-secret on_agent_activity telemetry on authenticated <400 and post-send 504 timeout responses (always parsing bounded /mcp bodies with no 16 KiB bypass cliff, unpacking 15 tools + Batch steps + JSON-RPC batch arrays, and recording unparsed fallbacks), pure transparent MCP passthrough, 64 KiB zero-peak-memory streaming file download forwarding with Accept-Ranges/Content-Range/X-File-SHA256/Content-Encoding/X-Idempotency-Replayed passthrough, strict trust-lattice downward standby renewal (self(3) > provider_edge(2) > untrusted_relay(1) gated by stripped X-Core-Standby-Epoch), same-line change-fired X-Core-Line-Renew using strict compare_ep == renew_epoch paired with HMAC-SHA256 X-Core-Line-Renew-Sig (preferring orthogonal never-on-wire renew_hmac_key_getter rhk_* with upstream_bearer fallback), and real on-wire delivery tracking."
     },
     {
       "id": "M05",
@@ -119,7 +119,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3"
@@ -137,7 +137,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2"
       ],
@@ -154,7 +154,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3"
@@ -173,7 +173,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2"
       ],
@@ -190,7 +190,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2"
       ],
@@ -207,7 +207,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3"
@@ -225,7 +225,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2"
       ],
@@ -242,7 +242,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S3",
         "S4"
@@ -260,7 +260,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -278,7 +278,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S2",
@@ -297,7 +297,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S3",
         "S4"
@@ -316,7 +316,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S5"
       ],
@@ -333,7 +333,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S5"
       ],
@@ -350,7 +350,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S5"
       ],
@@ -373,7 +373,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S5"
       ],
@@ -392,7 +392,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S5"
       ],
@@ -409,7 +409,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3",
@@ -429,7 +429,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S3",
         "S4",
@@ -449,7 +449,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S2",
@@ -468,7 +468,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3"
@@ -486,7 +486,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S2",
         "S3"
@@ -504,7 +504,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -522,7 +522,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -540,7 +540,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -558,7 +558,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -576,7 +576,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -594,7 +594,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -612,7 +612,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"
@@ -633,7 +633,7 @@
       ],
       "role": "necessary_lifecycle",
       "approved_by_human": true,
-      "version": "1.9.1",
+      "version": "1.9.2",
       "outcome_refs": [
         "S1",
         "S5"

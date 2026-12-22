@@ -1,5 +1,13 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.9.2] - 2026-12-22
+
+### Fixed & Hardened
+- **彻底封堵大请求体审计日志漏记绕过（`ingress/proxy_listener.py`、`server.py`、`ui/app.js`）**：
+  - **移除 `16 KiB` 解析上限**：取消公网代理对 `/mcp` 与 `/files/upload/init` 审计解析的 `len(body) <= 16384` 限制（请求体已由传输层严格限制在配置上限内），彻底杜绝通过在命令后填充大量空格或提交超大 `FileWrite` 使调用从审计日志中静默消失的问题，并在超 16 KiB 摘要末尾标注实际字节数。
+  - **Fail-Closed 兜底记录**：任何已鉴权的非发现类 `POST /mcp` 请求——包括畸形/非 JSON 请求体、缺少 `method` 的对象以及 JSON-RPC 2.0 批数组——一律写入本地审计日志（标记为 `mcp_unparsed` 或 `BatchRPC(N)` 并附脱敏前缀与大小），绝不静默跳过，也不再被上一条请求的 `rpc_method` 污染。
+  - **15 工具完整摘要与 `Batch` 展开 + `504` 超时补记**：扩展摘要提取覆盖全部 15 个内置工具（含 `FileEdit`、`Rollback`、`ShellTask`、`AgyDelegate`、`Browser` 等），自动展开 `Batch` 内层步骤防止藏匿 `Shell`/`FileWrite`，并在请求已发往本机后遭遇代理超时（HTTP `504`）时依然补记审计记录（标注 `timeout:504`）。
+
 ## [1.9.1] - 2026-12-22
 
 ### Fixed

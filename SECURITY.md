@@ -12,7 +12,7 @@ Gemini PC Core bridges a cloud AI agent to a personal Windows PC. Because granti
 
 - **Local standby by default**: Installing or starting the service does not register boot autostart and does not open any public network listener (`--start-line none`). Public connectivity starts only when you click **Connect** (or run `connect`).
 - **One-click disconnect & automatic key rotation**: Clicking **Disconnect** closes all active public tunnels and listeners immediately. By default (**Auto mode**), disconnecting also rotates the local access key so any previously shared invitation stops working right away. Users who prefer keeping a fixed key can switch to **Manual mode** in Advanced Settings and use the **Rotate Key** button (or `python run_core.py rotate-key`) whenever needed.
-- **Local visibility & audit trail**: When a cloud agent enters, a non-intrusive desktop notification appears with quick **Disconnect** and **Stop** actions. Every connection, tool call (with a short redacted summary of the target path or command), and file transfer is stored locally in `data/state/agent_access_log.json` and viewable in the console or via `python run_core.py agent-log`.
+- **Local visibility & fail-closed audit trail**: When a cloud agent enters, a non-intrusive desktop notification appears with quick **Disconnect** and **Stop** actions. Every connection, tool call (regardless of request body size, including `Batch` inner steps and post-send upstream timeouts), unparsed non-discovery `/mcp` request, and file transfer is recorded fail-closed in `data/state/agent_access_log.json` with a redacted summary and viewable in the console or via `python run_core.py agent-log`.
 
 ## 3. Local Control Panel & Multi-User Protection
 

@@ -88,6 +88,8 @@
       evEntry: "接入",
       evTool: "工具",
       evFile: "文件",
+      evUnparsed: "未解析",
+      evMcp: "MCP",
       selfReportedYes: "已自报",
       selfReportedNo: "未自报",
       unnamedAgent: "匿名 Agent",
@@ -195,6 +197,8 @@
       evEntry: "Entry",
       evTool: "Tool",
       evFile: "File",
+      evUnparsed: "Unparsed",
+      evMcp: "MCP",
       selfReportedYes: "Self-Reported",
       selfReportedNo: "Unnamed",
       unnamedAgent: "Unnamed Agent",
@@ -2673,8 +2677,14 @@
       actHead.className = "row";
       actHead.style.gap = "5px";
       const evType = String(ent.event_type || "entry");
-      const evLabel = evType === "tool_call" ? t("evTool") : (evType === "file_transfer" ? t("evFile") : t("evEntry"));
-      actHead.appendChild(makePill(evLabel, evType === "tool_call" ? "hi" : ""));
+      const evLabel = evType === "tool_call"
+        ? t("evTool")
+        : (evType === "file_transfer"
+          ? t("evFile")
+          : (evType === "mcp_unparsed"
+            ? t("evUnparsed")
+            : (evType === "mcp_call" ? t("evMcp") : t("evEntry"))));
+      actHead.appendChild(makePill(evLabel, (evType === "tool_call" || evType === "mcp_unparsed") ? "hi" : ""));
       const actParts = [];
       if (ent.rpc_method) actParts.push(ent.rpc_method);
       if (ent.tool_name) actParts.push("[" + ent.tool_name + "]");
