@@ -1,5 +1,10 @@
 # CHANGELOG — Gemini PC Core
 
+## [1.5.8] - 2026-12-22
+
+### Fixed
+- **桌面快捷方式与系统托盘免手动解锁（`installer/open_panel.ps1`）**：修复启动器解析 `state/cli_session.token` JSON 时字段名对齐为 `token`，确保通过桌面图标或系统托盘打开本地控制台时无缝完成一次性票据授权，无需手动粘贴会话码。
+
 ## [1.5.7] - 2026-12-22
 
 ### Fixed & Hardened

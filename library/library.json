@@ -1,8 +1,8 @@
 {
   "schema": "distilled-code-library/v2.0",
   "project": "Gemini PC Core",
-  "version": "1.5.7",
-  "generated_at_epoch": 1797905213,
+  "version": "1.5.8",
+  "generated_at_epoch": 1797905551,
   "philosophy": {
     "center": "expected_outcomes_x_executive_ppt",
     "anti_truth_machine": true,
@@ -31,11 +31,11 @@
     "coord2_entropy_tokens_est": {
       "E1_pitch_ppt": 362,
       "E2_formal_equations": 11237,
-      "E3_pseudocode_notes": 37059,
+      "E3_pseudocode_notes": 37462,
       "E4_production_code_map": 3468
     },
     "L3_source_files_count": 48,
-    "L3_total_code_lines": 32966
+    "L3_total_code_lines": 32975
   },
   "integrity": {
     "broken_anchors_count": 0,
@@ -46,7 +46,7 @@
     "leaked_paths": [],
     "pyproject_version_matches": true,
     "pyproject_zero_dependencies": true,
-    "client_sdk_version": "1.5.7",
+    "client_sdk_version": "1.5.8",
     "client_sdk_version_matches": true,
     "module_registry_passed": true,
     "pseudocode_governance_passed": true
@@ -54,7 +54,7 @@
   "packaging": {
     "exists": true,
     "path": "pyproject.toml",
-    "version": "1.5.7",
+    "version": "1.5.8",
     "version_matches": true,
     "zero_dependencies": true,
     "requires_python": ">=3.10",
@@ -69,8 +69,8 @@
     "exists": true,
     "path": "library/MODULE_REGISTRY.json",
     "schema": "closed-world-module-registry/v1.0",
-    "version": "1.5.7",
-    "expected_version": "1.5.7",
+    "version": "1.5.8",
+    "expected_version": "1.5.8",
     "version_matches": true,
     "modules_count": 23,
     "all_module_ids": [
@@ -184,7 +184,7 @@
   "pseudocode_governance": {
     "passed": true,
     "path": "library/entropy/E3_PSEUDOCODE_NOTES.md",
-    "expected_version": "1.5.7",
+    "expected_version": "1.5.8",
     "sections_found": [
       "PS01",
       "PS02",
@@ -194,12 +194,12 @@
       "PS06"
     ],
     "section_versions": {
-      "PS01": "v1.5.7",
-      "PS02": "v1.5.7",
-      "PS03": "v1.5.7",
-      "PS04": "v1.5.7",
-      "PS05": "v1.5.7",
-      "PS06": "v1.5.7"
+      "PS01": "v1.5.8",
+      "PS02": "v1.5.8",
+      "PS03": "v1.5.8",
+      "PS04": "v1.5.8",
+      "PS05": "v1.5.8",
+      "PS06": "v1.5.8"
     },
     "missing_sections": [],
     "ledger_has_current_version": true,
@@ -252,9 +252,9 @@
   },
   "bidirectional_verification": {
     "schema": "dual-coord-bidirectional-verification/v2.0",
-    "version": "1.5.7",
+    "version": "1.5.8",
     "version_matches": true,
-    "generated_at_epoch": 1797905034,
+    "generated_at_epoch": 1797905550,
     "overall_passed": true,
     "sandbox_bidir_v5": "T",
     "live_public_tier2_v5": "SUSP",
@@ -612,7 +612,7 @@
       "path": "library/entropy/E3_PSEUDOCODE_NOTES.md",
       "entropy": "high_entropy",
       "abstraction": "abstract",
-      "tokens_est": 37059,
+      "tokens_est": 37462,
       "sections": [
         "PS01 · 载体/运动分离、纯银帕累托防劣币双槽重叠与多通道单调探活",
         "PS02 · 纯透传公网代理、Keep-Alive 4 MiB 帧安全、真实送达带内续租与物理断连",
@@ -622,7 +622,7 @@
         "PS06 · 数据驱动运行期热调节与独立 API 聚合拓扑",
         "伪代码段落演进与修改理由台账"
       ],
-      "verified_anchors": 126
+      "verified_anchors": 129
     },
     "E4_production_code_map": {
       "exists": true,
@@ -3015,7 +3015,7 @@
       {
         "path": "installer/open_panel.ps1",
         "language": "ps1",
-        "lines": 139,
+        "lines": 143,
         "summary": "",
         "symbols": [],
         "raw_imports": []
@@ -5043,7 +5043,7 @@
       {
         "path": "tests/test_pure_silver_purity.py",
         "language": "python",
-        "lines": 6390,
+        "lines": 6395,
         "summary": "Pure-silver element purity tests (v1.2.0 · F6 & F13).",
         "symbols": [
           {
@@ -5120,7 +5120,7 @@
             "qualname": "TestPureSilverPurity",
             "kind": "class",
             "line_start": 105,
-            "line_end": 6386,
+            "line_end": 6391,
             "doc": ""
           },
           {
@@ -5421,7 +5421,7 @@
             "qualname": "TestPureSilverPurity.test_v157_audit_log_key_rotation_external_fail_closed_and_panel_tickets",
             "kind": "method",
             "line_start": 6158,
-            "line_end": 6386,
+            "line_end": 6391,
             "doc": ""
           }
         ]

@@ -6223,6 +6223,11 @@ class TestPureSilverPurity(unittest.TestCase):
                 self.assertEqual(r_ck.status, 200)
                 self.assertEqual(d_ck["session_token"], rt.session_token)
 
+                # Verify installer/open_panel.ps1 parses {"token": ...} matching _write_cli_session_token()
+                op_src = (Path(__file__).resolve().parent.parent / "installer" / "open_panel.ps1").read_text(encoding="utf-8-sig")
+                self.assertIn("$parsedTok.token", op_src)
+                self.assertIn("/api/panel/bootstrap-ticket", op_src)
+
                 # Public proxy hard-blocks /api/panel/* with 403!
                 c_pub_chk = http.client.HTTPConnection("127.0.0.1", pport, timeout=5)
                 for p_adm in ("/api/panel/bootstrap-ticket", "/api/panel/claim-ticket", "/api/station/rotate-builtin-key"):

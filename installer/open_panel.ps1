@@ -108,7 +108,11 @@ try {
         $tok = $rawTok
         try {
             $parsedTok = $rawTok | ConvertFrom-Json
-            if ($parsedTok -and $parsedTok.session_token) { $tok = [string]$parsedTok.session_token }
+            if ($parsedTok -and $parsedTok.token) {
+                $tok = [string]$parsedTok.token
+            } elseif ($parsedTok -and $parsedTok.session_token) {
+                $tok = [string]$parsedTok.session_token
+            }
         } catch {}
         if ($tok) {
             $resp = Invoke-RestMethod -Uri "http://127.0.0.1:$activePort/api/panel/bootstrap-ticket" -Method Post -Headers @{ 'X-Core-Token' = $tok } -Body '{}' -ContentType 'application/json' -TimeoutSec 2 -ErrorAction Stop
